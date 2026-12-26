@@ -153,8 +153,8 @@ func start(mode: String, rom_path: String, host: Node) -> String:
 		player.queue_free()
 		player = null
 		return UiText.t("opt.missing")
+	if cheevos: player.before_run = cheevos.begin
 	if player.start(FileAccess.get_file_as_bytes(rom_path)):
-		if cheevos: cheevos.begin(player.core)          # before the first step
 		return _connect_gate()
 	var why := player.message.text
 	player.queue_free()

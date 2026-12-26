@@ -223,6 +223,7 @@ func _take(d: Dictionary) -> void:
 			_say(UiText.t("cheevo.got") % [d.title, int(d.points)])
 			points += int(d.points)
 			ask_list()
+		"late": _say(UiText.t("cheevo.next"))
 		"finished": _say(UiText.t("cheevo.all"))
 		"offline": _say(UiText.t("cheevo.waits"))
 		"online": _say(UiText.t("cheevo.sent"))

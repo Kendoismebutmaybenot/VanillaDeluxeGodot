@@ -18,7 +18,7 @@ extern "C" int rom_has_extras(void);  // sys_romdata.cpp: the file is another ve
 
 static rc_client_t *client;
 static std::deque<std::string> messages;
-static bool allowed, was_allowed, signed_in, loading;
+static bool allowed, was_allowed, told_late, signed_in, loading;
 static int steps;
 struct Waiting {
     rc_client_server_callback_t callback;
@@ -163,7 +163,7 @@ static void forget(void *p, size_t size) {               // a password. volatile
 void ra_close(void) {
     if (client) rc_client_destroy(client);
     client = nullptr;
-    signed_in = loading = false;
+    signed_in = loading = told_late = false;
     ds_heap_wanted = 0;
     waiting.clear();
     messages.clear();
@@ -229,8 +229,10 @@ void ra_game_starts(int yes) {
 
 void ra_step(uint32_t step) {
     if (!client || !rc_client_is_game_loaded(client)) return ra_idle();
-    if (ds_begin(step) != 0 || !allowed || !ds_heap_followed()) {
+    const bool here = ds_begin(step) == 0, followed = here && ds_heap_followed();
+    if (!followed || !allowed) {
         ds_end();
+        if (here && allowed && !told_late && step > 60) told_late = true, say("\"late\"");
         was_allowed = false;
         return ra_idle();
     }
