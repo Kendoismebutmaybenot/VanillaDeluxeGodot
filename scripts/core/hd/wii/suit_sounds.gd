@@ -14,6 +14,7 @@ const NAMES := ["SE_PLY_THROW_ICEBALL", "SE_OBJ_PNGN_ICE_FREEZE", "SE_OBJ_PNGN_I
 	"SE_PLY_CHANGE_MSSB", "SE_PLY_PRPL_JUMP", "SE_VOC_MA_PRPL_JUMP", "SE_VOC_LU_PRPL_JUMP", "SE_PLY_PRPL_FLY", "SE_PLY_PRPL_LETDOWN_SPIN",
 	"SE_PLY_PRPL_LETDOWN_FAST", "SE_PLY_PRPL_LETDOWN_FAST_LAND", "SE_PLY_MSSB_JUMP", "SE_PLY_MSSB_FLYING", "SE_PLY_MSSB_FALL", "SE_PLY_MSSB_CATCHWALL",
 	"SE_PLY_MSSB_WALLJUMP"]
+const VOICES := ["SE_VOC_MA_PRPL_JUMP", "SE_VOC_LU_PRPL_JUMP"]      # a copy without one of the brothers is fine
 const PACK := "suit_sounds.bin"
 const MARK := 0x31535644          # "DVS1"
 ## Attacks of the fastest settings, 127 down to 109
@@ -30,6 +31,10 @@ var _chance := RandomNumberGenerator.new()
 
 # ---------------------------------------------------------------- the pack of finished sounds
 
+## Can these be used in place of the DS sounds? found: a dictionary with the names.
+static func enough(found: Dictionary) -> bool: return NAMES.all(func(n: String) -> bool: return found.has(n) or n in VOICES)
+
+
 ## Reads the archive, makes all sounds, writes them to a file. true = done. Takes some seconds: for a worker thread.
 static func make(archive: PackedByteArray, to: String) -> bool:
 	var s: RefCounted = new()
@@ -39,6 +44,7 @@ static func make(archive: PackedByteArray, to: String) -> bool:
 	f.store_32(MARK)
 	for n: String in NAMES:
 		var v: PackedVector2Array = s.sound(n)
+		if v.is_empty(): continue
 		var b := PackedByteArray()
 		b.resize(v.size() * 4)
 		for i in v.size():
@@ -134,7 +140,7 @@ func open(archive: PackedByteArray) -> bool:
 		var q := all[i] + _to(d, all[i])
 		if _u(d, q + 4) != 0xffffffff: _files[i] = [p[0x2002] + 8 + _u(d, q + 4), _u(d, q + 8)]
 	for i: int in _files.keys(): _group(_files[i][0])
-	return _names.size() == NAMES.size()
+	return enough(_names)
 
 
 # Files that are only inside of a group

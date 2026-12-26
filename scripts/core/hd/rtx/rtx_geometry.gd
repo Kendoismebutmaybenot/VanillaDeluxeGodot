@@ -606,7 +606,7 @@ func _take_pieces(feed: HdFeed, pieces: HdPieces) -> void:
 		var o := i * HdFeed.Batch.SIZE
 		var object := b[o + HdFeed.Batch.OBJECT]
 		if b[o + HdFeed.Batch.KIND] > HdPieces.Kind.CUTOUT or b[o + HdFeed.Batch.VERTICES] == 0 or object != 0 and pieces.hidden_objects.has(object): continue
-		if pieces.hide_blocks and pieces._is_block(feed, b, l.d3_batch_f, i): continue
+		if pieces.hide_blocks and (pieces._is_block(feed, b, l.d3_batch_f, i) or feed.block_pictures.has(b[o + HdFeed.Batch.MODEL])): continue
 		jobs.append(o)
 		total += b[o + HdFeed.Batch.INDICES] / 3
 	if _pieces == null:
@@ -638,7 +638,20 @@ func _take_pieces(feed: HdFeed, pieces: HdPieces) -> void:
 		for i in 2: _pieces.blas[i] = _new_blas(_pieces.first[i], room, true)
 		_pieces.instances = [_instance(_pieces)]
 	_pieces.count = total
-	for bytes: PackedByteArray in [l.d3_place, l.d3_index, l.d3_look, PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]).to_byte_array()]:
+	var places: PackedByteArray = l.d3_place
+	var looks: PackedByteArray = l.d3_look
+	if not feed.inside.is_empty():          # in a pipe or behind a block: moved back like in HdPieces
+		places = places.duplicate()
+		looks = looks.duplicate()
+		for o: int in jobs:
+			var back: Vector3 = feed.inside.get(b[o + HdFeed.Batch.OBJECT], Vector3.ZERO)
+			if back == Vector3.ZERO: continue
+			for v in b[o + HdFeed.Batch.VERTICES]:
+				var p := b[o + HdFeed.Batch.PLACE] + v * 12 + 8
+				var q := b[o + HdFeed.Batch.LOOK] + v * 24 + 20
+				places.encode_float(p, places.decode_float(p) + back.z)
+				looks.encode_float(q, looks.decode_float(q) + back.z)
+	for bytes: PackedByteArray in [places, l.d3_index, looks, PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]).to_byte_array()]:
 		var whole := bytes
 		if whole.size() & 3 or whole.is_empty(): whole.resize(maxi((whole.size() + 3) & ~3, 16))
 		_piece_buffers.append(rd.storage_buffer_create(whole.size(), whole))

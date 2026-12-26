@@ -61,6 +61,17 @@ var _running := false
 var _warming := false
 var _preparing := false           # Deluxe gets a new place ready while the DS picture is shown
 var _warm_since := 0
+## The card "World 1-1" stays until the scenery of the level is ready, so that the old picture never shows at its start.
+const CARD_STEPS := 80           # the card is fully there, and does not fade yet
+const CARD_MS := 8000
+var _card_from := -1             # step at which the card came
+var _card_since := -1            # the game waits at the card since then
+var _card_over := false
+## A place opens out of black. If its scenery is not ready by then (a pipe, a door) the game waits there, still black. Online nothing can wait: there it stays black for a moment while the game goes on.
+const CURTAIN_MS := 2500
+const CURTAIN_ONLINE_MS := 700
+var _curtain_since := -1
+var _curtain_over := false        # it took too long here: the DS picture is shown until the scenery is there
 const WARM_HOLD_MS := 3000
 var _warm_told := -1
 var _waits := false
@@ -263,6 +274,9 @@ func _process(_delta: float) -> void:
 		_warm_up()
 		if _waits:          # the game stands still. Else it is played on with the DS picture
 			return
+	if _curtain_since >= 0 or _card_from >= 0:        # also between two steps: no new one tells that it is ready
+		_choose_picture()
+		if (_curtain_since >= 0 or _card_since >= 0) and not online and not ahead.active: return
 	if ahead.active:
 		_draw_ahead()
 		return
@@ -309,7 +323,7 @@ func _draw_ahead() -> void:
 			left_game.emit()
 			return
 	if ahead.steps > 0:
-		audio.feed(core)
+		audio.feed(core, ahead.steps)
 		var before := steps_done
 		steps_done += ahead.steps
 		if steps_done / SAVE_CHECK_STEPS != before / SAVE_CHECK_STEPS:
@@ -388,6 +402,8 @@ func _choose_picture() -> void:
 	# After Classic it knows only an old moment (a level left since then, a closing mask): not before it saw the game again
 	var ready := wanted and deluxe != null and deluxe.can_show() and not _warming and _fed > 1 and not only_ds
 	view.visible = not ready
+	_wait_at_card(wanted and deluxe != null and not only_ds and deluxe.on_card())
+	_draw_curtain(wanted and deluxe != null and not ready and not _warming and not only_ds and deluxe.comes())
 	if deluxe:
 		_preparing = not ready and not _warming and wanted and deluxe.prepares()
 		deluxe.visible = ready or _warming or _preparing      # below the DS picture. Without 3D the engine does not make the shaders of a new place
@@ -398,6 +414,46 @@ func _choose_picture() -> void:
 		var wide := not ready and view.wants_wide()
 		var parts := wide or not ready and CoreOptions.classic_look() > 0 and ClassicDraw.available()
 		core.set_output((LISTS if wanted and deluxe else 0) | (0 if ready else PICTURES) | (CLASSIC if parts else 0), WIDE if wanted else CoreView.WIDEST if wide else 256 if parts else 0)
+
+
+func _wait_at_card(here: bool) -> void:
+	var was := _card_since >= 0
+	if not here:
+		_card_from = -1
+		_card_since = -1
+		_card_over = false
+	else:
+		if _card_from < 0: _card_from = steps_done
+		var busy := not online and not _card_over and (deluxe.is_coming() or _warming)
+		if not was and busy and steps_done - _card_from >= CARD_STEPS:
+			_card_since = Time.get_ticks_msec()
+		elif was and (not busy or Time.get_ticks_msec() - _card_since > CARD_MS):
+			_card_since = -1
+			_card_over = true
+	if was == (_card_since >= 0): return
+	clock.reset()
+	_hold()
+
+
+func _draw_curtain(waits: bool) -> void:
+	var was := _curtain_since >= 0
+	if not waits:
+		_curtain_since = -1
+		_curtain_over = false
+	elif not was and not _curtain_over and deluxe.is_black():
+		_curtain_since = Time.get_ticks_msec()
+	elif was and Time.get_ticks_msec() - _curtain_since > (CURTAIN_ONLINE_MS if online else CURTAIN_MS):
+		_curtain_since = -1
+		_curtain_over = true
+	if was == (_curtain_since >= 0): return
+	clock.reset()
+	_hold()
+
+
+## The DS picture is not for the eyes now: an old one, or one that would jump to the new look in a moment. The window shows black.
+const CARD_NEW := 4              # steps: its first pictures still show the map
+func is_covered() -> bool:
+	return _curtain_since >= 0 or _card_from >= 0 and steps_done - _card_from < CARD_NEW
 
 
 ## Ray traced light in Deluxe, docs/RTX.md. It looks after areas, styles and characters by itself.
@@ -454,7 +510,7 @@ func _hold() -> void:
 	# A game that already runs is never stopped for it, and a small PC needs too long to wait for
 	var wait := _warming and steps_done == 0 and not GfxStart.is_small() and Time.get_ticks_msec() - _warm_since < WARM_HOLD_MS
 	_waits = wait and not online
-	ahead.hold((paused or wait) and not online)
+	ahead.hold((paused or wait or _curtain_since >= 0 or _card_since >= 0) and not online)
 
 
 ## The graphics card gets everything ready that Deluxe uses. It began behind the menu. If it is not done the game waits a
@@ -489,6 +545,8 @@ func _show_deluxe() -> void:
 func _close_deluxe() -> void:
 	# The window's picture settings go back to what they were, for the menu and for the next game.
 	_fed = 0
+	_wait_at_card(false)
+	_draw_curtain(false)
 	if rays: rays.preset = HdRtx.Preset.OFF
 	if upscale: upscale.stop()
 	if is_inside_tree(): get_viewport().scaling_3d_scale = 1.0

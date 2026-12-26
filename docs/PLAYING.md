@@ -58,7 +58,7 @@ There are two downloads. They hold the same game and play together online.
 Without an RTX card, take the first one. Everything else works the same.
 
 ## Vanilla and Deluxe
-**Vanilla** is the original game. **Deluxe** is the same game with three more power-ups: the Ice Flower (freezes enemies), the Propeller Mushroom (press jump again in the air) and the Super Acorn (hold jump to glide, press run in the air for one push up). Each has its own files.
+**Vanilla** is the original game. **Deluxe** is the same game with three more power-ups: the Ice Flower (freezes enemies), the Propeller Mushroom (press jump again in the air) and the Super Acorn (hold jump to glide, press run in the air for one push up). Each has its own files. You do not want them? Options, Game, New Power-Ups: Off.
 
 In Deluxe, some blocks that hold a Fire Flower in Vanilla hold one of the three others. You can see which one it is: a blue flower, an orange mushroom with a propeller, or an acorn.
 

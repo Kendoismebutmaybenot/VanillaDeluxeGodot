@@ -181,6 +181,7 @@ const TABLE := {
 	"opt.wall.paper": "壁纸", "opt.wall.scene": "风景", "opt.wall.black": "黑色",
 	"opt.touch": "触摸部分", "opt.touch.help": "小游戏和其他触摸部分里，两个屏幕的显示方式。",
 	"opt.touch.big": "下屏较大", "opt.touch.even": "大小相同", "opt.touch.stack": "上下排列",
+	"opt.powers": "新道具", "opt.powers.help": "Deluxe 存档中的冰花、螺旋桨蘑菇和超级橡果。关闭后只有原版道具。下次开始存档时生效。",
 	"opt.boot": "启动时", "opt.boot.help": "从标题画面开始，或直接进入上次的存档。",
 	"opt.boot.last": "上次的存档", "opt.boot.title": "标题画面",
 	"opt.lang": "语言", "opt.lang.help": "这些菜单的语言。", "opt.lang.auto": "自动", "opt.lang.en": "English", "opt.lang.zh": "简体中文",

@@ -63,6 +63,7 @@ static func _run(path: String) -> void:
 	var r := _import(path.replace("\\", "/").trim_suffix("/"))
 	if r.key not in ["cancelled", "space"]: _clear(PART)      # else the next try goes on where this one ended
 	r.text = words(r)
+	if r.get("quiet", false): r.text += " The sounds of the new power-ups were not among them (content/CAFE/sound), so these keep the DS sounds."
 	_result = r
 	_share = 1.0
 
@@ -132,7 +133,9 @@ static func _import(path: String) -> Dictionary:
 	if by == null or not by.store_string("%d\n%s" % [MADE_NOW, path]): return _answer("space")
 	by.close()
 	if DirAccess.rename_absolute(PART, COPY) != OK or not _note(COPY): return _answer("space")
-	return _count(good, COPY)
+	var out := _count(good, COPY)
+	out.quiet = not FileAccess.file_exists(COPY.path_join("suit_sounds.bin"))
+	return out
 
 
 # The sounds of the new suits. Not every copy of the files has them: then the DS sounds stay.
@@ -141,6 +144,18 @@ static func _make_sounds(from: Dictionary, zip: RefCounted) -> void:
 	var s: GDScript = load(SOUNDS)
 	var d: PackedByteArray = zip.read(from.sounds) if zip else FileAccess.get_file_as_bytes(from.sounds)
 	if d.size(): s.make(d, PART.path_join(s.PACK))
+
+
+## The sound file out of the place the files once came from, when it is still there. For files that were read by an older version.
+static func sound_archive() -> PackedByteArray:
+	if root() == "": return PackedByteArray()
+	var path := FileAccess.get_file_as_string(root().path_join(MADE_BY)).get_slice("\n", 1).strip_edges()
+	if path == "" or not (FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path)): return PackedByteArray()
+	var from := _source(path)
+	if from.sounds == "": return PackedByteArray()
+	if from.zip == "": return FileAccess.get_file_as_bytes(from.sounds)
+	var zip = load(ZIP).new()
+	return zip.read(from.sounds) if zip.open(from.zip) else PackedByteArray()
 
 
 # Pictures and letters for the menus of the Wii U style.

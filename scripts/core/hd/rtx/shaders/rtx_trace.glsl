@@ -126,6 +126,14 @@ vec3 sun_at(vec3 at, vec3 n, uint flags, uint mask) {
 	if (k <= 0.0 || blocked(at + n * (c > 0.0 ? 0.06 : -0.06), d, FAR, mask)) return vec3(0.0);
 	return s.sun.rgb * k;
 }
+// What stands where the game is played (figures, blocks, a fence) is far in front of the hills: its shadow would fall behind the ground, where
+// nobody sees it. So the scenery behind also gets it as a cloth would that hangs right behind the stage. 1 = no shadow.
+const float CLOTH = -20.0, CLOTH_REACH = 90.0;
+float stage_shadow(vec3 at, vec3 eye) {
+	if (s.extra.y != 0 || at.z > CLOTH - 6.0) return 1.0;
+	vec3 cloth = eye + (at - eye) * ((CLOTH - eye.z) / (at.z - eye.z));
+	return blocked(cloth, to_sun(), CLOTH_REACH, EVERYTHING) ? 0.0 : 1.0;
+}
 // Light that comes along a ray, with everything it touched on its way.
 vec3 follow(vec3 from, vec3 to, int bounces, uint mask, out float first) {
 	vec3 sum = vec3(0.0), left = vec3(1.0);
@@ -184,15 +192,16 @@ void main() {
 	if (dot(geo, n) < 0.0) geo = n;
 	int paths = max(s.how.x, 1);
 	vec3 light = vec3(0.0), gloss = vec3(0.0);
-	float reach = 0.0, first;
+	float reach = 0.0, first, cloth = 0.0;
 	for (int i = 0; i < paths; i++) {
+		cloth += (flags & FIGURE) == 0u ? stage_shadow(at, eye) : 1.0;
 		light += sun_at(start - geo * 0.02, n, flags, mask) + lamps_at(start - geo * 0.02, n, flags, mask);
 		vec3 d = around(n);
 		if (dot(d, geo) < 0.0) d = reflect(d, geo);
 		light += follow(start, d, s.how.y, mask, first);
 		reach += 1.0 / max(first, 0.01);
 	}
-	light /= float(paths);
+	light *= mix(0.52, 1.0, cloth / float(paths)) / float(paths);
 	if ((flags & SHINY) != 0u && s.how.z != 0) {
 		float a = max(parts[me.part].rough * parts[me.part].rough, 0.002);
 		float u = rnd(), v = rnd() * 6.2831853, c = sqrt((1.0 - u) / (1.0 + (a * a - 1.0) * u));

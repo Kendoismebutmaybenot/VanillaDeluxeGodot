@@ -749,3 +749,10 @@ extern "C" uint32_t wide_memory_address(uint32_t offset) {
     }
     return (uint32_t) hw_vram + offset;
 }
+
+// The colours that the level gives to every figure that has no flash: diffuse, ambient, emission. 15 bit each.
+extern u16 gMaterialDiffuse, gMaterialAmbient, gMaterialEmission;
+extern "C" int level_colours(uint16_t *out) {
+    out[0] = gMaterialDiffuse, out[1] = gMaterialAmbient, out[2] = gMaterialEmission;
+    return 1;
+}

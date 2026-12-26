@@ -72,6 +72,7 @@ func _ready() -> void:
 	test_nav()
 	await _frames(2)   # the menu actions it sent must not reach the next test
 	test_audio_amount()
+	test_suit_sounds()
 	await test_controls_screen()
 	if CoreNative.available():
 		await test_native()
@@ -694,6 +695,47 @@ func test_audio_amount() -> void:
 
 
 # ---------------------------------------------------------------- the controls screen, used with a controller only
+## The sounds of the suits must not depend on how fast the PC draws: with fewer than 60 pictures per second they once began again and again.
+class SuitCore extends RefCounted:
+	var rows := PackedInt32Array()
+	func set_suit_sounds(_on: bool) -> void: pass
+	func get_lists() -> Dictionary: return {"deluxe": rows}
+
+func test_suit_sounds() -> void:
+	const Voice := preload("res://scripts/core/suit_voice.gd")
+	const Sounds := preload("res://scripts/core/hd/wii/suit_sounds.gd")
+	var full := {}
+	for n: String in Sounds.NAMES: full[n] = AudioStreamWAV.new()
+	check(Sounds.enough(full), "all sounds are enough")
+	var less := full.duplicate()
+	less.erase("SE_VOC_LU_PRPL_JUMP")
+	check(Sounds.enough(less), "one voice may be missing")
+	less.erase("SE_PLY_MSSB_FLYING")
+	check(not Sounds.enough(less) and not Sounds.enough({}), "but nothing else")
+	var plan := [[20, 60, 1], [60, 160, 2], [200, 420, 4], [420, 460, 5], [460, 478, 6], [478, 560, 7], [600, 640, 8]]       # from step, to step, move
+	var first := {}
+	for per in [1, 2, 3, 4]:
+		var v := Voice.new()
+		add_child(v)
+		v._streams = full
+		v.ready_now = true
+		var c := SuitCore.new()
+		var count := {}
+		Voice.told = func(n: String, on: bool) -> void: if on: count[n] = count.get(n, 0) + 1
+		var t := 0
+		while t < 700:
+			t += per
+			c.rows = PackedInt32Array()
+			for p: Array in plan: if t >= p[0] and t < p[1]: c.rows.append_array([3, 99, p[2] | (t - p[0]) << 8])
+			if t >= 580 and t < 592: c.rows.append_array([4, 1, t - 580])
+			v.step(c, 1.0, per)
+		Voice.told = Callable()
+		v.free()
+		if per == 1: first = count
+		check(count.get("SE_PLY_MSSB_FLYING") == 2 and count.get("SE_PLY_PRPL_JUMP") == 1 and count.get("SE_PLY_THROW_ICEBALL") == 1, "%d steps per picture: %s" % [per, count])
+		check(count.size() == first.size() and count.keys().all(func(n: String) -> bool: return count[n] <= first[n]), "no sound more often than at full speed")
+
+
 func test_controls_screen() -> void:
 	var engine := FakeEngine.new()
 	engine.list = [0]

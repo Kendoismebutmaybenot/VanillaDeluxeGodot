@@ -24,6 +24,7 @@ var world: HdWorld
 var _look := {}                 # picture -> what can be seen in it, see _study
 var _gone := {}                 # cell -> [kind, step]
 var _kind := {}                 # object -> kind of its block or piece
+var _tones := {}                # colour of a piece -> kind of the block it is from
 var _angle := {}                # object and number -> [now, last]
 var _step := 0
 var _pool := {}                 # shape -> [node, ...]
@@ -82,6 +83,7 @@ func step(feed: HdFeed, s: PackedInt32Array, keys: PackedInt64Array, reader: Ref
 	_used.clear()
 	if world != _of:
 		_of = world
+		_tones.clear()
 		for n: String in _pool.keys():
 			if n.begins_with("tile "):
 				for m: Node in _pool[n]: m.queue_free()
@@ -165,8 +167,12 @@ func _what(s: PackedInt32Array, o: int, q: Dictionary, w: Array, extra: int, fee
 	if name == "piece":
 		if world == null: return []
 		var id := s[o + C.OBJECT] << 8 | s[o + C.PART]
-		if not _kind.has(s[o + C.OBJECT]): _kind[s[o + C.OBJECT]] = _near(s, o, feed, 40.0)
-		var was: String = _kind[s[o + C.OBJECT]]
+		var tone := (w[4] as Color).to_html(false)          # one object throws the pieces of all blocks, only the colour of a picture tells them apart
+		if not _tones.has(tone):
+			var from := _near(s, o, feed, 14.0)              # it begins in the middle of its block
+			if from != "": _tones[tone] = from
+		var was: String = _tones.get(tone, "")
+		if was == "" and w[4].b > w[4].r * 0.25 and w[4].b < w[4].r * 0.5: was = "stone"
 		if was == "" and w[4].b < w[4].r * 1.5 and (w[4].r < w[4].g * 1.25 or w[4].g < w[4].b * 1.1):   # bricks are brown or blue on the DS, this is a piece of something else, in its own colour
 			return ["piece #" + (w[4] as Color).to_html(false), Vector3.ONE, 10.0, 0.001 - TAU * w[1] / 32.0]
 		return ["tile piece_" + (was if was != "" else "brick") + str(absi(id) % 3), Vector3.ONE, 10.0, 0.001 - TAU * w[1] / 32.0]
@@ -295,7 +301,9 @@ func _piece(what: String) -> Mesh:
 	var kind := what.left(-1); var look: HdTheme = world.look
 	var paint: String = {"brick": "brick", "question": "gold", "used": "used"}.get(kind, "block")
 	var m := HdMesh.new()
-	_chunk(m, look.colour("colours." + {"brick": "brick", "question": "gold", "used": "used"}.get(kind, "block")), int(what.right(1)))
+	var tint: Color = look.colour("colours." + {"brick": "brick", "question": "gold", "used": "used"}.get(kind, "block"))
+	var own: Color = world.things.shapes.tone(kind) if kind != "brick" and world.things.shapes.has_method("tone") else Color.BLACK
+	_chunk(m, own if own != Color.BLACK else tint, int(what.right(1)))
 	return m.build(null, look.material(paint))
 
 

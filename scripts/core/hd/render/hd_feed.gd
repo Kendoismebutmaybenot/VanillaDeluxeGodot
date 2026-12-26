@@ -101,10 +101,11 @@ func update(core: RefCounted) -> void:
 	geometry_is_new = d3.size() > 1 and d3[1] != 0
 	_pieces_in_level = d3.size() > 6 and d3[6] != 0
 	_find_inside()
+	_find_growing()
 
 
 ## Things that stand behind the level: Mario in a pipe, a plant that comes out of one. The DS then draws the tiles in front of them once
-## more as 3D squares. Here they really go into the pipe: id -> true, see INTO.
+## more as 3D squares. Here they really go into the pipe: id -> how far.
 const LEVEL_MAP := 0x12f        # class of the object that draws those squares
 const INTO := Vector3(0, 0, -15)
 var inside := {}
@@ -132,8 +133,27 @@ func _find_inside() -> void:
 		if object(row, Obj.Z) < 0 and boxes.has(id):
 			for s in squares:
 				if s.intersects(boxes[id]):
-					inside[id] = true
+					inside[id] = INTO
 					break
+
+
+## A Mega Mushroom grows out of its block, and a vine: for that time the DS holds a flat picture of the used block in front of it. The scenery
+## has a real block there, so this picture is left out (row of d3_model -> true) and the mushroom grows behind the block.
+const ITEM := 0x1f              # class of everything that comes out of a block
+const USED_BLOCK := "I_hatena_block"
+const BEHIND_BLOCK := Vector3(0, 0, -24)
+var block_pictures := {}
+
+func _find_growing() -> void:
+	block_pictures.clear()
+	var m: PackedInt32Array = lists.get("d3_model", PackedInt32Array())
+	var names := PackedStringArray()
+	for i in m.size() / 12:
+		if m[i * 12 + 3] != ITEM: continue
+		if names.is_empty(): names = String(lists.get("d3_names", "")).split("\n")
+		if i < names.size() and names[i].get_slice("\t", 0) == USED_BLOCK:
+			block_pictures[i] = true
+			inside[m[i * 12 + 2]] = BEHIND_BLOCK
 
 
 func in_level() -> bool:

@@ -1,6 +1,6 @@
 # Seimy: start here
 
-The handoff for Vanilla Deluxe. State: version 1.0.6, 26 December 2026. This page replaces every older handoff. You can work on every part of the project.
+The handoff for Vanilla Deluxe. State: version 1.0.7, 26 December 2026. This page replaces every older handoff. You can work on every part of the project.
 
 ## Where things are
 | What | Where |
@@ -72,6 +72,7 @@ Hero has the big test set and an RTX 5070. Ask him before a public release: he r
 - Credit is always "Seimy and Hero88go".
 
 ## What the last versions brought
+- **1.0.7:** see the [release notes](https://github.com/seiiimy/VanillaDeluxeGodot/releases/tag/v1.0.7).
 - **1.0.6:** see the [release notes](https://github.com/seiiimy/VanillaDeluxeGodot/releases/tag/v1.0.6).
 - **1.0.5:** the style Original Widescreen (scripts/ui/play/hud_ds.gd, scripts/port/menu/menu_ds_parts.gd), a page of styles with real pictures (style_preview.gd, style_picture.gd), menu pictures made of the graphics of each style, and a world map of its own for the Wii U style. The Wii U style also has the display of the Wii U game (scripts/ui/play/hud_wiiu.gd) and the right ground tiles (scripts/core/hd/wii/wiiu_ground.gd). The adventure for up to 4 players, on one PC and online (docs/COOP.md). A message that explains Windows error 4551. RecompLauncher can install, set up and start the game (pull request 14). `recomplauncher.json` tells it how: keep its settings in step with the options.
 - **1.0.4:** four styles (Original as the first choice, Original + New UI, Wii U, Deluxe), the Chinese version (iQue), a crash with ray tracing fixed, knocked Goombas, shorter options, easier invitations, portable data, and pull requests 15 and 17 to 22.

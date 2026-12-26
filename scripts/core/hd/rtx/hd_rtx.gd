@@ -173,6 +173,12 @@ func _find_lamps() -> void:
 	_near = near.slice(0, HdRtxEffect.MOST_LAMPS)
 
 
+## Outdoors the sun of the rays stands lower, more to the side and to the front than the one of the engine: that one stands so steeply that
+## the shadows of figures and blocks fall behind the ground, where nobody sees them. Less light from the sky makes them darker.
+const SUN_TO := Vector3(-0.55, 0.62, 0.56)
+const SUN_MORE := 1.2
+const SKY_LESS := 0.62
+static var test_sun := []         # x, y, z, sun, sky, to try others
 func _read_light() -> void:
 	var look: HdTheme = _world.look
 	var sun: DirectionalLight3D = scene.light.sun
@@ -181,6 +187,10 @@ func _read_light() -> void:
 	effect.sun_size = deg_to_rad(maxf(look.num("light.softness", 1.5), 0.5) * 0.5)
 	var ambient: Color = _kept.values.ambient_light_color.srgb_to_linear()
 	effect.hall = not look.get_at("outdoors", false)
+	var t: Array = test_sun if test_sun.size() == 5 else [SUN_TO.x * signf(-effect.sun_to.x if effect.sun_to.x else 1.0), SUN_TO.y, SUN_TO.z, SUN_MORE, SKY_LESS]
+	if not effect.hall:
+		effect.sun_to = Vector3(t[0], t[1], t[2]).normalized()
+		effect.sun *= t[3]
 	if effect.hall:
 		var a := ambient * float(_kept.values.ambient_light_energy) * 1.6      # some of it is lost in corners now
 		effect.sky = {"high": a, "middle": a, "horizon": a, "glow": Color.BLACK, "glow_size": 0.1, "below": a, "power": 1.0}
@@ -188,4 +198,4 @@ func _read_light() -> void:
 	var from := func(path: String, other: Color) -> Color: return look.colour(path, other).srgb_to_linear()
 	effect.sky = {"high": from.call("materials.sky.high", ambient), "middle": from.call("materials.sky.middle", ambient),
 		"horizon": from.call("materials.sky.horizon", ambient), "glow": from.call("materials.sky.sun", Color.WHITE) * 1.5, "glow_size": 0.12,
-		"below": from.call("haze", ambient) * 0.25, "power": 1.0}
+		"below": from.call("haze", ambient) * 0.25, "power": t[4]}

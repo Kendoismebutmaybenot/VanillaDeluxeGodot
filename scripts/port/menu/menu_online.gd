@@ -139,7 +139,8 @@ func _settings() -> Dictionary:
 			s.own_camera = true
 		s.file = SaveVault.file_text("deluxe" if deluxe else "vanilla", file)
 		if deluxe:
-			s.deluxe = true
+			s.files = "deluxe"
+			if UiSettings.num("powers") == 1: s.deluxe = true      # the new power-ups, for everybody in the room
 	return s
 
 
