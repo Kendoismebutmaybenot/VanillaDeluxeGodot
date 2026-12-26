@@ -3,7 +3,7 @@
 const repo = 'seiiimy/VanillaDeluxeGodot';
 const releases = 'https://github.com/' + repo + '/releases';
 const preview = 'v1.0.4-ports.1';
-const windows = releases + '/download/v1.0.4/VanillaDeluxe-1.0.4';
+const windows = releases + '/download/v1.0.6/VanillaDeluxe-1.0.6-Windows-x64';
 const guide = 'https://github.com/' + repo + '/blob/ports/1.0.4/docs/CAMPAIGN_PORT.md';
 const screenshots = [
   ['hero', 'World 4-3 · Windows Deluxe', 'Mario and Luigi crossing treetops in World 4-3 on Windows'],
@@ -34,8 +34,8 @@ document.querySelector('figure').onkeydown = e => {
 
 const platforms = {
   windows: ['Windows', 'Windows 10 and 11', 'x86-64 · Crossplay preview', 'For rooms with Mac, Android, Linux and iOS, use the matching Windows Crossplay ZIP. Keep vd.dll beside VanillaDeluxe.exe. The stable release uses separate online rooms.', 'Get Crossplay ZIP', 'Windows.zip'],
-  android: ['Android', 'Android preview', 'ARM64 and x86-64 · Debug signed', 'Install the APK, then select your own game file. Touch controls work in portrait and landscape. Tested in the Android emulator.', 'Download APK', 'Android.apk'],
-  mac: ['Mac', 'macOS 11 or later', 'Apple silicon and Intel · Ad hoc signed', 'Extract the ZIP and open Vanilla Deluxe. The app passed a headless launch on Apple silicon. This preview has not been notarized, so macOS may block it.', 'Download ZIP', 'Mac.zip'],
+  android: ['Android', 'Android preview', 'ARM64 and x86-64 · Release signed', 'Install the APK and select your own game file. Coming from a debug build? Back up saves first. Android requires a fresh install when the signing key changes.', 'Download APK', 'Android.apk'],
+  mac: ['Mac', 'macOS 11 or later', 'Apple silicon and Intel · Ad hoc signed', 'Extract the ZIP and open Vanilla Deluxe. The launcher was verified on Apple silicon and under Rosetta 2. This preview has not been notarized, so macOS may block it.', 'Download ZIP', 'Mac.zip'],
   ios: ['iOS', 'iPhone and iPad', 'iOS 15 or later · Xcode project', 'This is a developer project for a Mac with Xcode. It requires signing before installation. There is no public TestFlight invite yet.', 'Get Xcode project', 'iOS-Xcode.zip'],
   linux: ['Linux', 'Linux preview', 'x86-64 · ZIP archive', 'Extract the ZIP. Keep libvd.so beside the executable, give the executable permission to run and open it to choose your game file.', 'Download ZIP', 'Linux.zip']
 };
@@ -57,10 +57,10 @@ function show(id) {
   const asset = 'Vanilla-Deluxe-1.0.4-' + file;
   const available = published.has(asset);
   const url = available ? releases + '/download/' + preview + '/' + asset : releases;
-  const sub = isWindows ? [windows + '.zip', 'Windows stable 1.0.4 ↗']
+  const sub = isWindows ? [windows + '.zip', 'Windows stable 1.0.6 ↗']
     : available && published.has('SHA256SUMS.txt') ? [releases + '/download/' + preview + '/SHA256SUMS.txt', 'Verify SHA-256 ↗']
     : [guide, 'Portable guide ↗'];
-  const captures = id === 'ios' ? ['iPhone', 'iPad'] : id === 'android' ? ['Android'] : [];
+  const captures = id === 'mac' ? ['Mac'] : id === 'ios' ? ['iPhone', 'iPad'] : id === 'android' ? ['Android'] : [];
   const links = captures.map(kind => '<a href="assets/' + kind + '.png">' + kind + ' menu ↗</a>').join('');
   el('details').innerHTML = '<div><h3>' + title + '</h3><span class="label">' + label +
     '</span><p>' + copy + '</p>' + (links ? '<div class="captures">' + links + '</div>' : '') +
