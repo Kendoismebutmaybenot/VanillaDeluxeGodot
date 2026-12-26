@@ -82,3 +82,10 @@ common/physics_interpolation=false
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/vd_herramientas/plugin.cfg")
+
+[shader_globals]
+
+hd_rays={
+"type": "float",
+"value": 0.0
+}

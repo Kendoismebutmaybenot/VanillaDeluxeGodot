@@ -14,6 +14,7 @@ extends RefCounted
 ## Wii: the folder that has Object/ in it. Encrypted files are not opened.
 
 const Packs := preload("packs.gd")
+const Stages := preload("wiiu_stages.gd")
 const Table := preload("table.gd")
 const Brres := preload("brres.gd")
 const Bfres := preload("bfres.gd")
@@ -282,6 +283,7 @@ func _read(key) -> void:
 				data = x[1].model(at.model)
 				clips.push_front(x[1])
 			else: clips.append(x[1])
+		if data != null and at.source == "wiiu": _steps(data, files, at.model)
 		if data != null and entry(key).has("tiles"):
 			for m in data.materials: m.cutout = true; m.soft = false; m.cull = 0
 		if data != null:
@@ -305,6 +307,14 @@ func _read(key) -> void:
 	_lock.lock()
 	_ready[key] = [m]
 	_lock.unlock()
+
+
+# The programs that draw a Wii U model stand in a file beside it, see wiiu_stages.gd.
+static func _steps(data: Data, files: Dictionary, model: String) -> void:
+	for f: String in files:
+		if not f.ends_with(".sharc") or f.get_file().get_basename() != model: continue
+		var all: Dictionary = Stages.programs(files[f], data.materials.map(func(m: Dictionary) -> String: return m.get("program", m.name)))
+		for m in data.materials: m.steps = all.get(m.get("program", m.name), {})
 
 
 func _note(s: String) -> void:

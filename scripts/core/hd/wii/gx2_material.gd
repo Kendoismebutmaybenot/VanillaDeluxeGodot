@@ -2,9 +2,12 @@ extends RefCounted
 ## Shader for a Wii U material: base colour, normal, shine and glow pictures with the engine's own light.
 
 const Tev := preload("tev.gd")
+const Stages := preload("wiiu_stages.gd")
 
 
+## With the program of the game beside the model it is drawn exactly by that. The rest is for files that have none.
 static func build(m: Dictionary) -> Dictionary:
+	if Stages.has_steps(m): return Stages.figure(m)
 	var soft: bool = m.get("soft", false)
 	var code := "shader_type spatial;\nrender_mode %s, blend_mix, depth_draw_opaque, diffuse_lambert, ambient_light_disabled;\n" % ["cull_disabled", "cull_front", "cull_back", "cull_disabled"][m.cull]
 	code += "#include \"res://scripts/core/hd/wii/shaders/hd_char.gdshaderinc\"\n#include \"res://scripts/core/hd/render/shaders/hd_character_light.gdshaderinc\"\n"
@@ -37,8 +40,14 @@ static func build(m: Dictionary) -> Dictionary:
 	code += "\tfloat white = (1.0 - smoothstep(0.05, 0.16, tint)) * smoothstep(0.3, 0.62, hi);\n\tc.rgb = mix(c.rgb, 1.0 - (1.0 - c.rgb) * 0.4, white);\n"
 	# Ears, hair, soles and the sides of the players' faces have the shade of the other game's light painted in. With the light here on
 	# top they were too dark: the dark tones are lifted, the brown of the hair most, the bright ones stay.
-	if String(m.get("name", "")).begins_with("mat_player") and m.name != "mat_player_eye":
-		code += "\tfloat dark = 1.0 - smoothstep(0.30, 0.78, max(c.r, max(c.g, c.b)));\n\tfloat share = c.g / max(c.r, 0.02), brown = smoothstep(0.12, 0.24, share) * (1.0 - smoothstep(0.42, 0.62, share)) * (1.0 - smoothstep(0.42, 0.60, c.r));\n\tc.rgb = min(c.rgb * (1.0 + 0.45 * dark + 0.75 * brown) + 0.02 * dark + vec3(0.03, 0.03, 0.015) * brown, vec3(1.0));\n"
+	if String(m.get("name", "")).begins_with("mat_player"):
+		code += "\tfloat dark = 1.0 - smoothstep(0.30, 0.78, max(c.r, max(c.g, c.b)));\n\tfloat share = c.g / max(c.r, 0.02), low = c.b / max(c.r, 0.02), brown = smoothstep(0.12, 0.24, share) * (1.0 - smoothstep(0.42, 0.62, share)) * (1.0 - smoothstep(0.42, 0.60, c.r));\n"
+		code += "\tfloat skin = smoothstep(0.44, 0.54, share) * (1.0 - smoothstep(0.80, 0.90, share)) * smoothstep(0.24, 0.36, low) * (1.0 - smoothstep(0.74, 0.86, low)) * smoothstep(0.12, 0.22, c.r) * (1.0 - brown);\n"
+		if m.name != "mat_player_eye":       # that one also has the mouth, in the same skin
+			code += "\tc.rgb = c.rgb * (1.0 + 0.45 * dark + 0.45 * brown) + 0.02 * dark;\n"
+			code += "\tc.rgb = mix(c.rgb, c.r * vec3(1.0, 0.45, 0.23), brown * 0.9);\n"
+		# Measured in pictures of the other game: skin a fifth to a third lighter and never yellow, hair a dark brown that is not orange.
+		code += "\tc.rgb = mix(c.rgb, c.r * vec3(1.0, 0.675, 0.51), skin * 0.65);\n\tc.rgb *= 1.0 + skin * 0.22 * (1.0 - smoothstep(0.55, 0.98, c.r));\n"
 	if m.get("corner_colors", false): code += "\tc *= in_col;\n"
 	if m.get("cutout", false): code += "\tif (c.a < %s) discard;\n" % str(m.get("alpha_ref", 0.5)).pad_decimals(3)
 	if maps.has("normal"):                # without stored tangents: worked out from the picture position
@@ -49,6 +58,7 @@ static func build(m: Dictionary) -> Dictionary:
 	code += "\tc.rgb = mix(c.rgb * hd_tint.rgb, hd_flash.rgb, hd_flash.a);\n\tvec3 base = hd_linear(c.rgb);\n"
 	code += "\tfloat own = clamp(hd_glow + hd_tint.a - 1.0, 0.0, 1.0);\n\tALBEDO = base * (1.0 - own); EMISSION = base * own + character_light(NORMAL, VIEW, base) * (1.0 - own);\n"
 	code += "\tEMISSION += base * white * 0.2 * (1.0 - own);\n"      # and it is never quite in the shade
+	if code.contains("float skin"): code += "\tEMISSION += base * skin * 0.34 * (1.0 - clamp(dot(NORMAL, vec3(-0.42, 0.62, 0.66)), 0.0, 1.0)) * (1.0 - own);\n"
 	if maps.has("glow"): code += "\tEMISSION += hd_linear(texture(t_glow, in_uv).rgb);\n"
 	code += "\tROUGHNESS = %s; SPECULAR = hd_shine; METALLIC = hd_metal;\n" % \
 		("clamp(hd_rough - 0.35 * texture(t_shine, in_uv).r, 0.15, 1.0)" if maps.has("shine") else "hd_rough")

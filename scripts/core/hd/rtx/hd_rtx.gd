@@ -110,6 +110,7 @@ const REST := {"ambient_light_source": Environment.AMBIENT_SOURCE_COLOR, "ambien
 
 func _take_over() -> void:
 	active = true
+	RenderingServer.global_shader_parameter_set(&"hd_rays", 1.0)      # figures that bring their own light, see wiiu_stages.gd
 	var e: Environment = scene.light.environment
 	var camera: Camera3D = scene.camera
 	_kept = {"values": {}, "compositor": camera.compositor, "msaa": camera.get_viewport().msaa_3d, "camera": camera, "environment": e, "lights": {}, "stage": true}
@@ -150,6 +151,7 @@ func _give_back() -> void:
 	if effect: effect.set_lamps([])
 	if not active: return
 	active = false
+	RenderingServer.global_shader_parameter_set(&"hd_rays", 0.0)
 	for l in _kept.lights: if is_instance_valid(l): l.visible = true
 	for l in _lamps: if is_instance_valid(l): l.visible = true
 	_lamps.clear()
