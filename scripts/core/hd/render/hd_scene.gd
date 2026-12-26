@@ -332,6 +332,7 @@ func _is_settled() -> bool:
 func _settled() -> void:
 	_settling = null
 	if world and world != _ready_world: world.visible = true
+	_build_ahead()
 
 
 func _knows_all() -> bool:
@@ -370,6 +371,25 @@ func warm_up_progress() -> float:
 ## False where Deluxe has nothing to show yet: outside of levels, or without scenery for this one.
 func can_show() -> bool:
 	return (feed.in_level() and world != null or _on_map) and _is_settled() and _far_is_there()
+
+
+## Is there scenery for this place, or is it being made?
+func comes() -> bool: return feed.in_level() and (world != null or _tasks.has(_area))
+
+
+func on_card() -> bool: return feed.scene == CARD
+
+
+## The level after the card is known and still being made ready. Ask once per drawn picture.
+func is_coming() -> bool:
+	if _ready_world: return not _is_settled()
+	return _coming != "" and _tasks.has(_coming)
+
+
+## The game's own picture is black: a level begins, or the player goes through a pipe or a door.
+func is_black() -> bool:
+	var w: PackedInt32Array = feed.lists.get("w_wipe", PackedInt32Array())
+	return w.size() > 9 and (w[0] != 0 and w[5] >= 4096 or w[9] <= -16)
 
 
 ## The far scenery of a new place is finished pictures: they are taken before the place is shown, which needs 2 to 8 drawn pictures.
@@ -748,8 +768,9 @@ static func _same_level(a: String, b: String) -> bool:
 
 
 ## The other places of this level (behind pipes and doors), one after the other, so that nobody has to wait for them.
+## Not while a place gets ready: that ends when all threads are free at the same time, and these would keep one of them busy.
 func _build_ahead() -> void:
-	if not builds_ahead or _rom == null or _area == "" or not _tasks.is_empty() or not _worlds.has(_area):
+	if _settling or not builds_ahead or _rom == null or _area == "" or not _tasks.is_empty() or not _worlds.has(_area):
 		return
 	for i in range(1, 6):
 		var next := "%s_%d" % [_area.get_slice("_", 0), i]

@@ -25,7 +25,7 @@ var _streams := {}
 var _task := -1
 var _step := 0
 var _heard := {}                  # what -> step it belongs to
-var _moves := {}                  # slot -> [move, step it began, player of the sound that goes on, next step for it]
+var _moves := {}                  # slot -> [move, its age in steps, player of the sound that goes on, age at which it comes again]
 var _pool: Array[AudioStreamPlayer] = []
 var _last := 0
 
@@ -54,12 +54,13 @@ func _exit_tree() -> void:
 
 static func _find() -> Dictionary:
 	var out: Dictionary = Sounds.read(Files.COPY.path_join(Sounds.PACK))
-	if out.is_empty(): out = Sounds.read(OWN)
-	if out.size() == Sounds.NAMES.size(): return out
+	if not Sounds.enough(out): out = Sounds.read(OWN)
+	if Sounds.enough(out): return out
 	for root: String in [OS.get_environment("WIIU_DIR"), Files.root()]:      # a folder that is used where it is
 		if root == "" or not FileAccess.file_exists(root.path_join(Sounds.PLACE)): continue
 		if Sounds.make(FileAccess.get_file_as_bytes(root.path_join(Sounds.PLACE)), OWN): return Sounds.read(OWN)
-	return {}
+	var d: PackedByteArray = Files.sound_archive()          # files that were read before the game used their sounds
+	return Sounds.read(OWN) if d.size() and Sounds.make(d, OWN) else {}
 
 
 func end() -> void:
@@ -68,9 +69,9 @@ func end() -> void:
 	_heard.clear()
 
 
-## Once per game step.
-func step(core: RefCounted, volume: float) -> void:
-	_step += 1
+## Once per drawn picture with new steps. steps: how many the game made since the last time, more than one when drawing is slow.
+func step(core: RefCounted, volume: float, steps := 1) -> void:
+	_step += steps
 	if _streams.is_empty(): return
 	if not ready_now:
 		ready_now = true
@@ -85,8 +86,8 @@ func step(core: RefCounted, volume: float) -> void:
 	for slot in 4:
 		var is_now: Array = now.get(slot, [Move.NONE, 0])
 		var had: Array = _moves.get(slot, [Move.NONE, 0, null, 0])
-		var began: int = _step - int(is_now[1])
-		if is_now[0] != had[0] or absi(began - int(had[1])) > NEAR:
+		var age: int = is_now[1]                  # counted by the game, so nothing can drift when pictures are left out
+		if is_now[0] != had[0] or age < int(had[1]) - NEAR:
 			_stop(had[2])
 			if had[0] == Move.DRILL and is_now[0] == Move.NONE: play("SE_PLY_PRPL_LETDOWN_FAST_LAND", volume)
 			if is_now[0] == Move.FLY:
@@ -94,11 +95,12 @@ func step(core: RefCounted, volume: float) -> void:
 				play("SE_VOC_LU_PRPL_JUMP" if slot & 1 else "SE_VOC_MA_PRPL_JUMP", volume)
 			elif not GOES_ON.has(is_now[0]):
 				for n: String in STARTS.get(is_now[0], []): play(n, volume)
-			had = [is_now[0], began, null, _step]
-		if GOES_ON.has(is_now[0]) and _step >= had[3]:
+			had = [is_now[0], age, null, age]
+		had[1] = age
+		if GOES_ON.has(is_now[0]) and age >= had[3]:
 			_stop(had[2])
 			had[2] = play(GOES_ON[is_now[0]][0], volume)
-			had[3] = _step + int(GOES_ON[is_now[0]][1])
+			had[3] = age + int(GOES_ON[is_now[0]][1])
 		_moves[slot] = had
 
 

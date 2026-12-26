@@ -273,6 +273,7 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 	var c: LivePose = p.character
 	c.visible = true
 	if r.suited and r.suit == 2: _propeller(c, r, l)
+	_tint(c, l, r.row)
 	c.pose(l.d3_bone_f, m[r.row * MODEL + 6] * 24, last, now)
 	if r.enemy:
 		var by: Array = Library.Table.SAME_BONES[r.name].get("by_param", [])
@@ -296,6 +297,15 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 	var skin := 0 if power != FIRE else 2 if r.suit == Library.Table.ICE else 1
 	c.picture("mat_player_body", "player_body.%d" % skin)
 	for x in ["mat_player_face", "mat_player_hair", "mat_player_hat"]: c.picture(x, "player_head.%d" % skin)
+
+
+# The game lets a player flash: green shortly before the Mega Mushroom ends, in all colours with a star, black behind a door.
+static func _tint(c: GeometryInstance3D, l: Dictionary, row: int) -> void:
+	var t: PackedFloat32Array = l.get("d3_tint", PackedFloat32Array())
+	var now := Color(t[row * 3], t[row * 3 + 1], t[row * 3 + 2]) if t.size() >= row * 3 + 3 else Color.WHITE
+	if c.get_meta("tint", Color.WHITE) == now: return
+	c.set_meta("tint", now)
+	c.set_instance_shader_parameter("hd_tint", now)
 
 
 # The propeller on the helmet: fast while its wearer goes up or floats with it, else it runs out.

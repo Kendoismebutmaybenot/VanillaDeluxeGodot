@@ -57,6 +57,9 @@ int link_zero_width;
 #pragma comment(linker, "/alternatename:_gfx2d_layers=_link_no_layers")
 #pragma comment(linker, "/alternatename:_gfx2d_obj_pixels=_link_no_obj")
 #pragma comment(linker, "/alternatename:_gfx2d_obj_key=_link_no_key")
+extern "C" int link_no_colours(uint16_t *) { return 0; }
+extern "C" int level_colours(uint16_t *);
+#pragma comment(linker, "/alternatename:_level_colours=_link_no_colours")
 #pragma comment(linker, "/alternatename:_wide_frame=_link_no_frame")
 #pragma comment(linker, "/alternatename:_wide_tiles=_link_no_tiles")
 #pragma comment(linker, "/alternatename:_wide_layer_pixels=_link_no_layer")
@@ -241,7 +244,36 @@ static struct Ring {
     }
 } ring;
 
+// The game lets a player flash with the material: near the end of the Mega Mushroom, with a star, black behind a door. It turns the
+// diffuse colour down and the ambient one up, which only its own simple light adds up to a colour. Here it becomes one factor for the
+// colours of the figure, 1 = as always. The display has a light of its own.
+static struct Flash {
+    enum { PLAYER = 0x15 };
+    float usual[3][3];         // diffuse, ambient, emission of the level
+    bool known;
+    void find(void) {
+        uint16_t c[3];
+        known = level_colours(c) != 0;
+        for (int i = 0; known && i < 3; i++)
+            for (int k = 0; k < 3; k++) usual[i][k] = (float) (c[i] >> (k * 5) & 31) / 31.0f;
+    }
+    // false: nothing special
+    bool of(const gfx3d_batch &q, const gfx3d_material *m, float *factor) const {
+        if (!known || !m || q.object_kind != PLAYER) return false;
+        bool other = false;
+        for (int k = 0; k < 3; k++) other |= fabsf(m->diffuse[k] - usual[0][k]) > 0.02f || fabsf(m->ambient[k] - usual[1][k]) > 0.02f;
+        if (!other) return false;
+        for (int k = 0; k < 3; k++) {
+            const float light = m->light_on[0] ? m->light_color[0][k] : 1;
+            const float now = m->emission[k] + light * (m->ambient[k] + m->diffuse[k]), then = usual[2][k] + light * (usual[1][k] + usual[0][k]);
+            factor[k] = then > 0.01f ? fminf(now, 1) / fminf(then, 1) : 1;
+        }
+        return true;
+    }
+} flash;
+
 static void pack_3d(LinkFrame *f, const gfx3d_list *l) {
+    flash.find();
     space.find(l);
     ring.find();
     find_depth(l, !l->camera_count || l->camera[0].flat);
@@ -271,6 +303,9 @@ static void pack_3d(LinkFrame *f, const gfx3d_list *l) {
     Look *look = (Look *) host_array(f, "d3_look", LINK_U8, (uint32_t) l->vertex_count * sizeof(Look));
     uint16_t *index = (uint16_t *) host_array(f, "d3_index", LINK_U8, (uint32_t) l->index_count * 2);
     if (!b || !bf || !place || !look || !index) return;
+    // d3_tint, 3 numbers per model: what a flash does to its colours, see Flash
+    float *tint = floats(f, "d3_tint", l->model_count * 3);
+    for (int i = 0; tint && i < l->model_count * 3; i++) tint[i] = 1;
     uint32_t place_at = 0, look_at = 0, index_at = 0;
     for (int i = 0; i < l->batch_count; i++, b += BATCH, bf += 8) {
         const gfx3d_batch &q = l->batch[i];
@@ -278,6 +313,9 @@ static void pack_3d(LinkFrame *f, const gfx3d_list *l) {
         const float tu = t ? 1.0f / (float) t->w : 0, tv = t ? 1.0f / (float) t->h : 0;
         const int n = q.vertex_count > 65535 ? 0 : q.vertex_count, flags = q.rect | q.pixel_exact << 1 | q.flat << 2 | q.wire << 3 | q.clipped << 4 | (foggy && q.fog && (i < l->first_soft || l->clear_fog)) << 5;
         int lit = 0;
+        float factor[3];
+        const bool flashes = flash.of(q, q.material >= 0 ? &l->material[q.material] : nullptr, factor);
+        if (flashes && tint && q.model >= 0) memcpy(tint + q.model * 3, factor, sizeof factor);
         float *pos = (float *) (place + place_at);
         uint32_t *nor = (uint32_t *) (place + place_at + (uint32_t) n * 12);
         float turn = 0;
@@ -293,7 +331,12 @@ static void pack_3d(LinkFrame *f, const gfx3d_list *l) {
             nor[k] = normal_code(v.normal);
             Look &o = look[look_at / sizeof(Look) + (uint32_t) k];
             // Effects show the colour that the game's light made, solid things get the light of the display
-            o.color = ((q.kind == GFX3D_SOFT ? v.color : v.base) & 0xffffff) | (uint32_t) (q.alpha * 255.0f + 0.5f) << 24;
+            uint32_t color = (q.kind == GFX3D_SOFT ? v.color : v.base) & 0xffffff;
+            if (flashes && q.kind != GFX3D_SOFT && v.flags & GFX3D_V_LIT) {
+                color = 0;
+                for (int c = 0; c < 3; c++) color |= (uint32_t) (fminf(flash.usual[0][c] * factor[c], 1) * 255.0f + 0.5f) << (c * 8);
+            }
+            o.color = color | (uint32_t) (q.alpha * 255.0f + 0.5f) << 24;
             o.u = v.uv[0] * tu, o.v = v.uv[1] * tv;
             o.x = before[0], o.y = before[1], o.z = before[2] + move;
             lit += (v.flags & GFX3D_V_LIT) != 0;

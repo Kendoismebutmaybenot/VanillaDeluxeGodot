@@ -84,9 +84,9 @@ func end() -> void:
 	_playback = null
 
 
-## Once per game step.
-func feed(core: RefCounted) -> void:
-	suits.step(core, CoreOptions.volume() * CoreOptions.effects() / 10.0)
+## After new game steps. steps: how many there were since the last time.
+func feed(core: RefCounted, steps := 1) -> void:
+	suits.step(core, CoreOptions.volume() * CoreOptions.effects() / 10.0, steps)
 	if direct:
 		_watch(core)
 		return

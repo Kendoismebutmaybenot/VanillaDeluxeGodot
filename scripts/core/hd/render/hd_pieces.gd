@@ -102,7 +102,7 @@ func update(feed: HdFeed) -> void:
 			continue
 		if hide_liquids and (HdLiquids.draws(b[o + HdFeed.Batch.OBJECT_KIND]) or HdLiquids.is_sheet(b, o, f)):
 			continue
-		if hide_blocks and _is_block(feed, b, f, i):
+		if hide_blocks and (_is_block(feed, b, f, i) or feed.block_pictures.has(b[o + HdFeed.Batch.MODEL])):
 			continue
 		if wipe and HdWipe.is_wipe(b, o, f):
 			wipe.take(feed, b, o, _pictures.get(l.d3_tex[b[o + HdFeed.Batch.TEXTURE] * 3]) if b[o + HdFeed.Batch.TEXTURE] >= 0 else null)
@@ -132,8 +132,8 @@ func update(feed: HdFeed) -> void:
 			t.now.z += t.front
 			t.last.z += t.front
 			if feed.inside.has(id):
-				t.now += HdFeed.INTO
-				t.last += HdFeed.INTO
+				t.now += feed.inside[id]
+				t.last += feed.inside[id]
 			t.known = feed.others.has(id)
 			t.place = feed.others.get(id, Vector3.ZERO)
 		elif not (t.known and feed.held.has(id)):   # gone for sure

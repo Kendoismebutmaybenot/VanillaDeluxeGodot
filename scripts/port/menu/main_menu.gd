@@ -952,7 +952,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "mute", "mic"], "game": ["rom", "wiiu", "wii", "boot"]}
+const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "mute", "mic"], "game": ["powers", "rom", "wiiu", "wii", "boot"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1047,6 +1047,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("wall", t.call(["opt.wall.paper", "opt.wall.black", "opt.wall.scene"]))
 			add_row.call("split", t.call(["opt.split.side", "opt.split.over"]))
 			add_row.call("touch", t.call(["opt.touch.big", "opt.touch.even", "opt.touch.stack"]))
+			add_row.call("powers", t.call(["off", "on"]))
 			add_row.call("boot", t.call(["opt.boot.title", "opt.boot.last"]))
 			add_row.call("lang", t.call(["opt.lang.auto", "opt.lang.en", "opt.lang.zh"]))
 			add_row.call("rom", [UiText.t("change")], true, _change_rom)

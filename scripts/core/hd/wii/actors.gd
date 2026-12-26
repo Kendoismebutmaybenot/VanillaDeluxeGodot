@@ -324,7 +324,7 @@ func _pose(r: Dictionary) -> bool:
 			r.spin = r.spin_last + TAU / 64.0 * _gone    # half around while the DS shows its 4 pictures of 8 steps
 		"piece":
 			var c: Color = r.color                           # only bricks: other blocks have pieces in their own colours
-			if c.r < c.g * 1.25 or c.g < c.b * 1.1: return false
+			if c.r < c.g * 1.25 or c.g < c.b * 1.1 or c.r < c.g * 1.6 and c.b > c.r * 0.25: return false      # the last: sand-coloured stone
 			figure = "x:piece"; tall = 16.0
 			r.faces = false
 			r.turn = -TAU * n / 32.0                         # the DS has 8 pictures of a turning piece

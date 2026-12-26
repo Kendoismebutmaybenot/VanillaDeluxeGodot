@@ -1016,6 +1016,13 @@ func _first_start_flow() -> void:
 	app.start_file("deluxe", 0, 0)
 	eq(app._toast, "", "and never again")
 	app.leave_game()
+	UiSettings.put("deluxe_told", 0)
+	UiSettings.put("powers", 0)
+	app.start_file("deluxe", 0, 0)
+	eq(app._toast, "", "without the new power-ups there is nothing to say about them")
+	app.leave_game()
+	UiSettings.put("powers", 1)
+	UiSettings.put("deluxe_told", 1)
 	eq([0, 1, 2, 3].map(func(k: int) -> String: return HudView.item_pic(2, k)), ["im_fireFlower_02", "im_iceFlower_02", "im_propeller_02", "im_acorn_02"], "each flower of the Deluxe mode has a picture of its own")
 	eq(HudView.item_pic(1, 3), "im_kinoko_02", "all other items stay what they are")
 	for n: String in ["im_iceFlower_02", "im_propeller_02", "im_acorn_02"]: ok(MenuIcons.image(n, 64) != null, n + " can be drawn without files of the player")
@@ -1925,6 +1932,18 @@ func _online_flow() -> void:
 		eq([opts.mode, m.online.file, opts.get("deluxe", false), opts.get("own_camera", false)], ["coop", k % 3, k % 6 >= 3, k >= 6], "co-op camera and file %d" % k)
 	m.online._change(2, 1)
 	eq(m.online._settings().has("own_camera"), false, "camera setting stays in campaign")
+	var was_deluxe: bool = m.online.deluxe
+	var was_game: int = m.online.game
+	m.online.game = 1
+	m.online.deluxe = true
+	eq([m.online._settings().get("deluxe", false), m.online._settings().get("files", "")], [true, "deluxe"], "a room with a Deluxe file has the new power-ups")
+	UiSettings.put("powers", 0)
+	eq([m.online._settings().has("deluxe"), m.online._settings().get("files", "")], [false, "deluxe"], "switched off it is still the Deluxe file")
+	UiSettings.put("powers", 1)
+	m.online.deluxe = false
+	eq(m.online._settings().has("files"), false, "a Vanilla file needs neither")
+	m.online.deluxe = was_deluxe
+	m.online.game = was_game
 	m.online._change(2, 1)
 	m.online._change(2, -1)
 	eq([m.online.game, m.online._settings().mode, m.online._settings().has("luck")], [2, "minigames", true], "the minigames can be chosen for a room")
@@ -2287,6 +2306,7 @@ func _bottom_screen() -> void:
 	eq(RunnerSource.told({"scene": "other", "sub": "none"}, true).sub, "none", "but never a black one")
 	eq(RunnerSource.told({"scene": "level", "sub": "panel"}, true).sub, "panel", "levels keep what the core says")
 	eq(RunnerSource.told({"scene": "title"}, true).sub, "none", "older cores: black is not shown")
+	eq(RunnerSource.told({"scene": "other", "kind": 13, "sub": "touch"}, false).sub, "none", "the card World 1-1 is one picture from its start on")
 
 
 func _wiiu_wait() -> void:

@@ -499,6 +499,9 @@ func refresh() -> void:
 	if place.has("strip") and card(): follow = game.main_on_top()      # it does not change sides when the game prepares the level
 	top.texture = game.main_picture() if follow else game.sub_picture()
 	bottom.texture = game.sub_picture() if follow else game.main_picture()
+	var light_now := Color.BLACK if game.has_method("is_covered") and game.is_covered() else Color.WHITE
+	top.self_modulate = light_now
+	bottom.self_modulate = light_now
 	if lies_over(): _look_below()
 	else: see = 0.0
 	if place.has("strip"): _look_at_strip()
@@ -766,7 +769,7 @@ func _draw() -> void:
 	if over_all or own or wall_behind() >= 0:
 		return
 	var d := MenuDraw.on(self, UiScreen.scale_for(size))
-	if UiSettings.num("wall") == 1:
+	if UiSettings.num("wall") == 1 or card() and game.has_method("in_3d") and game.in_3d():      # the card belongs to the black
 		d.rect(Rect2(Vector2.ZERO, size / d.k), Color.BLACK)
 		return
 	if side_paper() < 0:

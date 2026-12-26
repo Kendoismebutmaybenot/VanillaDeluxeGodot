@@ -134,7 +134,7 @@ func start(mode: String, rom_path: String, host: Node) -> String:
 	CorePlayer.save_file = SaveVault.path(mode)      # Vanilla and Deluxe never share a save
 	player = (load(SCENE) as PackedScene).instantiate()
 	player.autostart = false
-	player.deluxe_mode = mode == "deluxe"
+	player.deluxe_mode = mode == "deluxe" and UiSettings.num("powers") == 1
 	player.visible = false
 	host.add_child(player)
 	player.crashed.connect(_crashed)
@@ -321,10 +321,12 @@ func state() -> Dictionary:
 
 ## What the bottom screen is for, when the core does not say it. Scenes it has no name for ("other": the list of the
 ## minigames and more) may need a touch, so both pictures are shown. A bottom screen that stays black is never shown.
+const CARD := 13             # "World 1-1": the lower screen is black from its first picture on
 static func told(d: Dictionary, black: bool) -> Dictionary:
 	var sub: String = d.get("sub", "")
 	var want := sub
-	if black and (sub == "" or d.get("scene") == "other"):
+	if int(d.get("kind", 0)) == CARD: want = "none"
+	elif black and (sub == "" or d.get("scene") == "other"):
 		want = "none"
 	elif d.get("scene") == "other" and sub in ["", "none"]:
 		want = "touch"
@@ -335,6 +337,13 @@ func show_over(over: HudOver, only_ds: bool) -> void:
 	if player == null: return
 	player.over = over
 	player.only_ds = only_ds
+
+
+func is_covered() -> bool: return player != null and player.is_covered()
+
+
+## In one of the 3D styles, also while it shows a DS picture
+func in_3d() -> bool: return player != null and player.deluxe != null and CoreOptions.graphics() == CoreOptions.Graphics.DELUXE
 
 
 func draws_itself() -> bool:

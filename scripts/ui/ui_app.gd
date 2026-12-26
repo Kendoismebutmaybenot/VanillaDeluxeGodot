@@ -309,7 +309,7 @@ func play_mode(mode: String) -> void:
 	_drop_all()
 	_back_to_game()
 	_show_stack()
-	if mode == "deluxe" and UiSettings.num("deluxe_told") == 0:      # once: a Fire Flower can be something else here
+	if mode == "deluxe" and UiSettings.num("powers") == 1 and UiSettings.num("deluxe_told") == 0:      # once: a Fire Flower can be something else here
 		UiSettings.put("deluxe_told", 1)
 		UiSettings.save_file()
 		toast(UiText.t("mode.deluxe.first"), 8.0)
@@ -320,7 +320,7 @@ func start_online(provider: NetProvider, game: String, file := -1) -> void:
 	online_with = provider
 	online_game = game
 	online_file = file
-	play_mode("deluxe" if game == "coop" and provider.settings.get("deluxe", false) else "vanilla")
+	play_mode("deluxe" if game == "coop" and provider.settings.get("files", "") == "deluxe" else "vanilla")
 
 
 ## The next style, with the key. In a running level only the picture changes, nothing stops.

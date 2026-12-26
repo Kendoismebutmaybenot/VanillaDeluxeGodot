@@ -275,6 +275,18 @@ class Shapes extends HdShapes:
 			return _made[name]
 		return super.mesh(name)
 
+	## The colour of a block for its broken pieces, out of its picture. Black = not known
+	func tone(name: String) -> Color:
+		if not BLOCKS.has(name) or tiles == null or tiles.texture(0) == null: return Color.BLACK
+		var img: Image = tiles.texture(0).get_image()
+		if img == null: return Color.BLACK
+		if img.is_compressed() and img.decompress() != OK: return Color.BLACK
+		var spot: Rect2 = tiles.spot(BLOCKS[name])
+		var part := img.get_region(Rect2i(Rect2(spot.position * Vector2(img.get_size()), spot.size * Vector2(img.get_size()))))
+		part.convert(Image.FORMAT_RGBA8)
+		part.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+		return Color(part.get_pixel(0, 0), 1.0)
+
 	func _box(id: int) -> ArrayMesh:
 		var spot: Rect2 = tiles.spot(id)
 		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var nrm := PackedVector3Array()

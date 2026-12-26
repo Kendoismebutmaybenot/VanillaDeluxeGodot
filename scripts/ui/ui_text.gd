@@ -182,6 +182,7 @@ const TABLES := {"en": {
 	"opt.wall.paper": "Wallpaper", "opt.wall.scene": "Scenery", "opt.wall.black": "Black",
 	"opt.touch": "Touch Parts", "opt.touch.help": "How both screens are shown in minigames and other touch parts.",
 	"opt.touch.big": "Large Bottom", "opt.touch.even": "Same Size", "opt.touch.stack": "Stacked",
+	"opt.powers": "New Power-Ups", "opt.powers.help": "In Deluxe files: Ice Flower, Propeller Mushroom and Super Acorn. Off: only the original ones. Counts from the next start of a file.",
 	"opt.boot": "On Start", "opt.boot.help": "Begin with the title screen, or go straight into the last file.",
 	"opt.boot.last": "Last File", "opt.boot.title": "Title Screen",
 	"opt.lang": "Language", "opt.lang.help": "Language of these menus.", "opt.lang.auto": "Automatic", "opt.lang.en": "English", "opt.lang.zh": "简体中文",
