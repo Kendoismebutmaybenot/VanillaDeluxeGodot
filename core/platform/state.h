@@ -84,6 +84,13 @@ typedef struct StateTry {
 int state_try_begin(void);
 int state_try_pages(const StateTry **list);
 
+// ---------------------------------------------------------------- look at an older step
+// For reading only, the game stays where it is: state_look(step), then state_at(address) for everything that is read, and
+// state_look_end(). What state_at gives back is right up to the end of the memory page (4096 bytes).
+int state_look(uint32_t step);       // 0 = ok, 1 = there is no save of this step and the game is not at it
+void state_look_end(void);
+const void *state_at(const void *address);
+
 // ---------------------------------------------------------------- memory that a part of the core adds
 // Memory at a fixed address that counts as game state. Call before state_open (or from StateModule.open).
 void state_add(void *begin, size_t size);

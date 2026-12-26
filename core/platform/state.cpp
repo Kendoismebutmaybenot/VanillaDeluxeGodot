@@ -605,6 +605,57 @@ int state_load(uint32_t step) {
     return 0;
 }
 
+// ---------------------------------------------------------------- look at an older step
+// A page at an older save is the first copy that a later save took of it, or what it was at the newest save.
+static const uint8_t **sOld;
+static uint32_t *sOldList;
+static int sOldRoom, sOldCount;
+static bool sLooking;
+
+void state_look_end(void) {
+    for (int i = 0; i < sOldCount; i++) sOld[sOldList[i]] = nullptr;
+    sOldCount = 0;
+    sLooking = false;
+}
+
+int state_look(uint32_t step) {
+    state_look_end();
+    if (step == hw_frame) return 0;  // the memory itself
+    const int wanted = sOpen ? find_save(step) : -1;
+    if (wanted < 0) return 1;
+    if (sOldRoom < sPages) {
+        sOld = (const uint8_t **) need(realloc((void *) sOld, (size_t) sPages * sizeof *sOld));
+        sOldList = (uint32_t *) need(realloc(sOldList, (size_t) sPages * sizeof *sOldList));
+        memset((void *) sOld, 0, (size_t) sPages * sizeof *sOld);
+        sOldRoom = sPages;
+    }
+    for (int i = wanted + 1; i < sCount; i++) {
+        const Save &s = save_at(i);
+        for (int k = 0; k < s.changes; k++) {
+            const uint32_t n = s.change[k].page;
+            if (sOld[n]) continue;
+            sOld[n] = s.change[k].old;
+            sOldList[sOldCount++] = n;
+        }
+    }
+    sLooking = true;
+    return 0;
+}
+
+const void *state_at(const void *address) {
+    if (!sLooking) return address;
+    const uint32_t a = (uint32_t) (UINT_PTR) address;
+    const uint32_t n = a < 0x80000000u ? sPageOf[a / PAGE] : 0;
+    if (!n) return address;
+    const Page &p = sPage[n - 1];
+    if (!p.whole) {  // only a part of the page belongs to the game
+        bool inside = false;
+        for (int i = 0; i < p.pieces && !inside; i++) inside = a - sPiece[p.first + i].address < sPiece[p.first + i].size;
+        if (!inside) return address;
+    }
+    return (sOld[n - 1] ? sOld[n - 1] : p.shadow) + a % PAGE;
+}
+
 // ---------------------------------------------------------------- try something and take it back
 // A protected page is what its shadow says (that is what "protected" means here), so only the warm ones need a copy.
 static uint8_t *sTry;

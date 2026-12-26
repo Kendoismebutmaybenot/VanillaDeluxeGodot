@@ -67,6 +67,9 @@ typedef struct AheadConfig {
     // Around every run. shown = 1: this step's picture and lists will be displayed. NULL = nothing to do.
     void (*before)(uint32_t step, int shown);
     void (*after)(uint32_t step, int shown);
+    // Once for every step that really happened, in their order. The game may be further by then: read it with state_look(step).
+    // Never for previews or for steps that are taken back. NULL = nothing to do.
+    void (*final)(uint32_t step);
 } AheadConfig;
 
 // ---------------------------------------------------------------- start and stop

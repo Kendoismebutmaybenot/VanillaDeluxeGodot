@@ -2,6 +2,7 @@
 #include "platform.h"
 #include "coop.h"
 #include "state.h"
+#include "ds_heap.h"
 #include "types.h"
 #include "registers.h"
 #include "wireless_system_commands.h"
@@ -260,6 +261,7 @@ extern "C" void hw_step(uint32_t pad_bits, int touch_x, int touch_y) {
         end_line();
     }
     if (draw || lists) gfx2d_frame_end();
+    ds_heap_settle();
     wide_frame_done(!hw_no_draw);
 }
 

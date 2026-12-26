@@ -952,7 +952,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "mute", "mic"], "game": ["rom", "wiiu", "wii", "boot"]}
+const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "mute", "mic"], "game": ["cheevo", "rom", "wiiu", "wii", "boot"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1049,6 +1049,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("touch", t.call(["opt.touch.big", "opt.touch.even", "opt.touch.stack"]))
 			add_row.call("boot", t.call(["opt.boot.title", "opt.boot.last"]))
 			add_row.call("lang", t.call(["opt.lang.auto", "opt.lang.en", "opt.lang.zh"]))
+			add_row.call("cheevo", [UiText.t("on" if app.cheevos.on else "off")], true, func(): app.push(CheevoScreen.make(app.cheevos)))
 			add_row.call("rom", [UiText.t("change")], true, _change_rom)
 			add_row.call("wiiu", [UiText.t("opt.wii.no" if WiiUFiles.root() == "" else "opt.wii.yes")], true, _choose_wiiu)
 			add_row.call("wii", [UiText.t("opt.wii.yes" if PortWiiAssets.available() else "opt.wii.no")], true, _choose_wii)

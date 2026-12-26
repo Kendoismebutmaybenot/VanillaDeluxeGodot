@@ -16,6 +16,7 @@
 #include "host.h"
 #include "../../platform/host_sound.h"
 #include "../../net/net_api.h"
+#include "../../achievements/achievements.h"
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -185,6 +186,7 @@ extern "C" int host_ahead_command(const LinkCommand *c) {
         if (several()) a.run = run_together;
         a.before = before;
         a.after = after;
+        if (!several()) a.final = ra_step;
         input_taken = host_link->input_written ? host_link->input_written - 1 : 0;  // what is held now
         // An online game starts the scheduler itself as soon as everybody is ready, see core/net/net_ahead.cpp.
         if (net_playing()) net_show(before, after);
@@ -210,6 +212,8 @@ extern "C" bool host_ahead_run(uint32_t request, void *event, void *display) {
     while (host_link->request != request) {
         take_inputs();
         const int did = net_playing() ? net_work() : ahead_work(link_now());
+        host_messages();
+        if (held) ra_idle();
         if (did & AHEAD_NEW_PICTURE) finish();
         if (did & AHEAD_NEW_SOUND) push_sound();
         if (did) continue;

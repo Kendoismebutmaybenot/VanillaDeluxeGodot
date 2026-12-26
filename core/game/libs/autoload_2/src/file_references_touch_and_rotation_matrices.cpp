@@ -1,3 +1,4 @@
+#include "ds_heap.h"  // PORT: achievements
 #include "file_references_touch_and_rotation_matrices.h"
 #include "heap_block_free_and_resize.h"
 #include "matrix_4x3_basic_2.h"
@@ -134,6 +135,7 @@ void *ResizeHeapBlockOrNull(Heap *heap, void *block, u32 size) {
 
 void CreateProcessHeap(u32 a, Heap *b) {
     gProcessHeap = CreateExpHeap(a, b);
+    ds_heap_begin();  // PORT: achievements, only a note
 }
 
 void FreeToHeapOrCurrent(void *a, Heap *b) {

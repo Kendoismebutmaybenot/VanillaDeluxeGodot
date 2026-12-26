@@ -9,6 +9,7 @@ var stack: Array[UiScreen] = []
 var view := PlayView.new()
 var nav := UiNav.new()
 var bug := BugReport.new()
+var cheevos := Cheevos.new()        # RetroAchievements
 var mode_now := ""
 var _again := Callable()           # starts the same game again after a crash
 var online_with: NetProvider        # set while an online game runs
@@ -35,7 +36,7 @@ func _ready() -> void:
 	if LaunchSetup.asked():             # set-up without a window: nothing of the program itself starts
 		set_process(false)
 		set_process_input(false)
-		for n: Node in [view, bug, _toast_view, egg]: n.free()
+		for n: Node in [view, bug, cheevos, _toast_view, egg]: n.free()
 		add_child(LaunchSetup.new())
 		return
 	GfxShaders.lay_out()
@@ -54,6 +55,8 @@ func _ready() -> void:
 	view.visible = false
 	add_child(view)
 	add_child(bug)
+	add_child(cheevos)
+	cheevos.note.connect(func(text: String) -> void: toast(text, 5.0))
 	_toast_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_toast_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -233,6 +236,7 @@ func quit() -> void:
 	UiSettings.save_file()
 	if view.game:
 		view.game.stop()
+	await cheevos.finish(3.0)
 	if quit_call.is_valid():
 		quit_call.call()
 	else:
@@ -289,6 +293,7 @@ func play_mode(mode: String) -> void:
 	var g: GameSource = make_source.call() if make_source.is_valid() else RunnerSource.new()
 	g.online = online_with
 	g.online_file = online_file if online_with else -1
+	g.cheevos = cheevos if mode == "vanilla" and online_with == null else null
 	if view.game:                    # started from a menu over the DS title
 		view.game.stop()
 		view.game = null

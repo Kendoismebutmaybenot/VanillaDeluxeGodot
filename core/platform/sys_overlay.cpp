@@ -5,8 +5,11 @@
 #include "types.h"
 #include "type_string_match_and_global_object_register.h"
 
+enum { OVERLAYS = 131 };
 extern "C" {
 u8 **hw_overlay_initial;  // copies of the initial data
+u32 hw_overlay_loaded[OVERLAYS];  // when each one was loaded last, 1, 2, .. since the start, 0 = never. For core/achievements/ds_map.cpp
+u32 hw_overlay_loads;
 }
 
 extern "C" {
@@ -65,6 +68,8 @@ static void restore(int index) {
 }
 
 void overlays_boot(void) {
+    memset(hw_overlay_loaded, 0, sizeof hw_overlay_loaded);
+    hw_overlay_loads = 0;
     if (hw_overlay_initial == NULL) {
         hw_overlay_initial = (u8 **) malloc(hw_group_count * sizeof *hw_overlay_initial);
         for (int i = 0; i < hw_group_count; i++) {
@@ -79,6 +84,7 @@ void overlays_boot(void) {
 }
 
 void overlay_restore(int id) {
+    if (id >= 0 && id < OVERLAYS) hw_overlay_loaded[id] = ++hw_overlay_loads;
     for (int i = 0; i < hw_group_count; i++) {
         if (hw_groups[i].id != id) continue;
         // Objects of the last use whose destructors never ran must not run later on fresh data.
