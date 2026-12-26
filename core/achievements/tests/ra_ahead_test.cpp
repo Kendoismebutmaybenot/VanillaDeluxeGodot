@@ -103,9 +103,14 @@ static std::vector<uint32_t> hashes;
 static std::map<uint32_t, std::map<uint32_t, uint32_t>> plain_pieces;
 static std::map<std::string, int> differs;
 static bool plainly = true;
+static int64_t spent;
 static void real_step(uint32_t step) {
     now_step = step;
+    LARGE_INTEGER t0, t1;
+    QueryPerformanceCounter(&t0);
     ra_step(step);
+    QueryPerformanceCounter(&t1);
+    spent += t1.QuadPart - t0.QuadPart;
     serve();
     if (step % 8) return;
     std::map<uint32_t, uint32_t> now;
@@ -194,6 +199,9 @@ int main(int argc, char **argv) {
         real_step(hw_frame);
     }
     const Server plain = server;
+    LARGE_INTEGER rate;
+    QueryPerformanceFrequency(&rate);
+    printf("       %.1f microseconds for each step\n", (double) spent * 1e6 / (double) rate.QuadPart / steps);
     const std::vector<uint32_t> plain_hashes = hashes;
     check(ra_steps() - before == (int) steps, "every step was looked at once");
     for (auto &e : plain.earned) printf("       step %5u  %s\n", e.second, SET[e.first - 1].title);

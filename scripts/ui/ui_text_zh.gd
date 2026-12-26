@@ -192,7 +192,7 @@ const TABLE := {
 	"cheevo.wrong": "用户名或密码不正确。", "cheevo.offline": "现在无法连接 retroachievements.org。",
 	"cheevo.again": "请重新登录 RetroAchievements。", "cheevo.out.sure": "要在这台电脑上退出 RetroAchievements 吗？",
 	"cheevo.is_on": "成就：开", "cheevo.is_off": "成就：关", "cheevo.scroll": "滚动",
-	"cheevo.as": "%s  |  %d 休闲点数", "cheevo.count": "已获得 %d / %d", "cheevo.done": "已获得",
+	"cheevo.as": "%s：%d 休闲点数", "cheevo.count": "已获得 %d / %d", "cheevo.done": "已获得",
 	"cheevo.empty": "打开成就并开始一次 Vanilla 游戏后，列表会显示在这里。",
 	"cheevo.broken": "这个成就在本版本中无法获得。", "cheevo.next": "成就从下次启动游戏时开始计算。",
 	"cheevo.ready": "RetroAchievements 休闲模式：已获得 %d / %d", "cheevo.none": "RetroAchievements：已登录，但该网站没有这个游戏的成就。",

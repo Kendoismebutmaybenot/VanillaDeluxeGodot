@@ -1,6 +1,5 @@
 // See ds_map.h.
 #include "ds_map.h"
-#include <stdio.h>
 #include <string.h>
 #include <algorithm>
 #include <vector>
@@ -25,7 +24,6 @@ extern const DsModule ds_modules[];
 extern const uint32_t ds_module_count;
 extern const DsEntry ds_entries[];
 extern const uint32_t ds_entry_count;
-extern const char ds_names[];                           // one after the other, each ends with 0
 // The same out of ds_layouts.txt: classes that are longer here, and which piece lies where
 struct DsLayout {
     const uint8_t *vtable;
@@ -403,15 +401,11 @@ uint32_t ds_loaded_at(uint32_t address) {
     return m && m->overlay >= 0 ? seen(hw_overlay_loaded[m->overlay]) : 0;
 }
 
-const char *ds_name_of(uint32_t address, char *out, int size) {
+int ds_entry_of(uint32_t address, uint32_t *entry, uint32_t *offset, int *overlay) {
     prepare();
     const DsModule *m = nullptr;
     const DsEntry *e = entry_at(address, &m);
-    if (!e) return snprintf(out, size, "%08x", address), out;
-    static std::vector<const char *> names;
-    if (names.empty())
-        for (const char *p = ds_names; names.size() < ds_entry_count; p += strlen(p) + 1) names.push_back(p);
-    if (kind_of(*e) == UNKNOWN) return snprintf(out, size, "unnamed %08x+%x (%s%d)", e->address & ADDRESS, address - (e->address & ADDRESS), m->overlay < 0 ? "always " : "ov", m->overlay), out;
-    snprintf(out, size, "%s+%x (%s%d)", names[e - ds_entries], address - (e->address & ADDRESS), m->overlay < 0 ? "always " : "ov", m->overlay);
-    return out;
+    if (!e) return 0;
+    *entry = (uint32_t) (e - ds_entries), *offset = address - (e->address & ADDRESS), *overlay = m->overlay;
+    return kind_of(*e) == UNKNOWN ? 2 : 1;
 }

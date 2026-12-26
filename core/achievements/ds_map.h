@@ -34,7 +34,9 @@ uint32_t ds_address_of(uint32_t here);
 // For reports: whether program code or nothing at all is there now, not data
 int ds_is_code(uint32_t address);
 uint32_t ds_loaded_at(uint32_t address);  // a number that changes when another overlay is loaded there
-// For reports: the variable and the module a DS address belongs to now.
+// Which entry of the table an address belongs to now: 0 = none, 1 = found, 2 = there is something without a name
+int ds_entry_of(uint32_t address, uint32_t *entry, uint32_t *offset, int *overlay);
+// For reports of the test programs (tests/ds_names.cpp): the variable and the module a DS address belongs to now.
 const char *ds_name_of(uint32_t address, char *out, int size);
 
 #ifdef __cplusplus

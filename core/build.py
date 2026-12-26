@@ -225,7 +225,7 @@ def write_ds_table():
         else:
             layouts.append([parts[0], int(parts[1], 16), int(parts[2], 16), len(pieces), 0])
     L = ["# Written by build.py out of core/achievements/ds_symbols.txt", '.section .rdata,"dr"', ".p2align 2",
-         ".globl _ds_module_count, _ds_entry_count, _ds_modules, _ds_entries, _ds_names",
+         ".globl _ds_module_count, _ds_entry_count, _ds_modules, _ds_entries",
          ".globl _ds_layout_count, _ds_layouts, _ds_pieces, _ds_shaped_count, _ds_shaped",
          f"_ds_module_count: .long {len(modules)}", f"_ds_entry_count: .long {len(entries)}", "_ds_modules:"]
     L += ["    .long " + ", ".join(str(v) for v in m) for m in modules]
@@ -240,8 +240,9 @@ def write_ds_table():
         L += [f"    .weak {table}", f"    .long {table}, " + ", ".join(str(n) for n in numbers)]
     L += ["_ds_pieces:"] + ["    .long " + ", ".join(str(n) for n in p) for p in pieces]
     L += [f"_ds_shaped_count: .long {len(shaped)}", "_ds_shaped:"] + [f"    .long {a}, {b}" for a, b in shaped]
-    L += ["_ds_names:"] + [f'    .asciz "{name}"' for _, _, name in entries]
     write_if_changed(BUILD / "ds_table.S", "\n".join(L) + "\n")
+    names = ['.section .rdata,"dr"', ".globl _ds_names", "_ds_names:"] + [f'    .asciz "{name}"' for _, _, name in entries]
+    write_if_changed(BUILD / "ds_names.S", "\n".join(names) + "\n")   # only for the test programs
 
 
 def write_ninja(opt, ubsan, stubs):
@@ -359,9 +360,13 @@ def write_ninja(opt, ubsan, stubs):
 
     compile_one("pcc", CORE / "achievements/tests/ra_ahead_test.cpp", "obj/ra_ahead_test.obj", "ra_ahead_test.cpp", lang="-std=c++17")
 
+    compile_one("asm", BUILD / "ds_names.S", "obj/ds_names_table.obj", "ds_names.S", defs="")
+    compile_one("pcc", CORE / "achievements/tests/ds_names.cpp", "obj/ds_names.obj", "ds_names.cpp", lang="-std=c++17")
+    names = "obj/ds_names.obj obj/ds_names_table.obj"
+
     everything = " ".join(game_objs + own)
     L += [f"build core.lib: lib {everything}",
-          f"build core_test.exe | core_test.exe.map core_test.exe.pdb: link {everything} obj/core_test.obj",
+          f"build core_test.exe | core_test.exe.map core_test.exe.pdb: link {everything} obj/core_test.obj {names}",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
           f"build coop_test.exe | coop_test.exe.map coop_test.exe.pdb: link {everything} obj/coop_test.obj",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
@@ -369,7 +374,7 @@ def write_ninja(opt, ubsan, stubs):
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
           f"build net_core_test.exe | net_core_test.exe.map net_core_test.exe.pdb: link {everything} obj/net_core_test.obj",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib winmm.lib",
-          f"build ra_ahead_test.exe | ra_ahead_test.exe.map ra_ahead_test.exe.pdb: link {everything} obj/ra_ahead_test.obj",
+          f"build ra_ahead_test.exe | ra_ahead_test.exe.map ra_ahead_test.exe.pdb: link {everything} obj/ra_ahead_test.obj {names}",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
           "build game: phony " + " ".join(game_objs), "default core_test.exe"]
     (BUILD / "build.ninja").write_text("\n".join(L) + "\n")

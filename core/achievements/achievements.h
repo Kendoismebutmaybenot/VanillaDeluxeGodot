@@ -36,7 +36,7 @@ void ra_close(void);
 //   {"do":"user","name":"..","token":"..","points":0}            signed in. Keep name and token
 //   {"do":"refused","text":"..","wrong":true}                    not signed in. wrong = name, password or token are not right
 //   {"do":"game","title":"..","count":0,"done":0,"points":0,"all":0,"broken":0}   broken: cannot work in this port
-//   {"do":"no_game","text":".."}
+//   {"do":"no_game","text":"unknown"}                            or "version", "file", "offline": then sign in again a little later
 //   {"do":"unlocked","id":0,"title":"..","text":"..","points":0}
 //   {"do":"finished"}  {"do":"offline"}  {"do":"online"}  {"do":"error","text":".."}
 //   {"do":"list","items":[[id,"title","text",points,state,"progress"],..]}   state: 0 open, 1 earned, 2 cannot work here

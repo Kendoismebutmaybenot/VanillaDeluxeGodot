@@ -120,7 +120,7 @@ static void tell_game(void) {
 static void RC_CCONV on_game(int result, const char *error, rc_client_t *, void *) {
     loading = false;
     if (result == RC_OK) return tell_game();
-    if (result != RC_ABORTED) say("\"no_game\",\"text\":" + quoted(error));
+    if (result != RC_ABORTED) say("\"no_game\",\"text\":" + std::string(result == RC_NO_GAME_LOADED ? "\"unknown\"" : "\"offline\""));   // offline: no answer, or one that makes no sense
 }
 static void load_game(void) {
     if (!client || !signed_in || loading || rc_client_is_game_loaded(client) || !hw_rom) return;

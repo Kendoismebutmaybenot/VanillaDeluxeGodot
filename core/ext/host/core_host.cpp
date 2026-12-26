@@ -91,6 +91,7 @@ static int run(const LinkCommand *c) {
             if (!rom_map.data) return -1;
             group_end();
             const int result = host_boot((const uint8_t *) rom_map.data, host_link->rom_size, c);
+            if (result == 0) ra_game_starts(1);          // from the title of the original, for one player
             if (result == 0) host_link->status = LINK_RUNNING;
             return result;
         }
@@ -114,6 +115,7 @@ static int run(const LinkCommand *c) {
             if (c->arg[0] < 2) {
                 coop_start(nullptr);
                 result = core_start_minigames();
+                if (result == 0) ra_game_starts(1);      // alone, as on the DS
             } else {                       // a console for each player: this process shows all of them and plays the first
                 CoopSession all = {c->arg[2] ? COOP_VERSUS : COOP_MINIGAMES, c->arg[0], 0, c->arg[2] ? COOP_START_VERSUS : 0, (uint32_t) c->arg[1], 0, {}, {}};
                 result = group_start(&all, -1);

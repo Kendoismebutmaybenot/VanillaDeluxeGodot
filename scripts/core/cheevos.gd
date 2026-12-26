@@ -14,6 +14,7 @@ enum Tell { ON = 1, OFF, LOGIN_PASSWORD, LOGIN_TOKEN, LOGOUT, ANSWER, LIST }    
 const HOST := "https://retroachievements.org"
 const LIBRARY := "rcheevos/12.5"        # what rcheevos calls itself, for the sign-in before a game runs. The same is sent all the time
 const WAIT := 30.0                      # seconds for one request
+const AGAIN := 20.0                      # seconds until the next try when the site was not there
 const MOST := 4 << 20                   # bytes of an answer, LINK_CHEEVO_DATA
 
 static var path := "user://achievements.json"
@@ -32,6 +33,7 @@ var _core: RefCounted                   # the game that is connected
 var _open := 0                          # requests that must not get lost: earned achievements on their way
 var _notes: Array[String] = []
 var _note_free := 0.0
+var _again := 0.0                       # time until the game signs in once more, 0 = no need
 
 
 func _ready() -> void:
@@ -136,7 +138,12 @@ func begin(core: RefCounted) -> void:
 	if core.achieve(Tell.ON, 0, 0, ("" if host() == HOST else host()).to_utf8_buffer()) != 0:
 		return
 	_core = core
-	core.achieve(Tell.LOGIN_TOKEN, 0, 0, (user + "\n" + _token).to_utf8_buffer())
+	_login()
+
+
+func _login() -> void:
+	_again = 0.0
+	_core.achieve(Tell.LOGIN_TOKEN, 0, 0, (user + "\n" + _token).to_utf8_buffer())
 
 
 func end() -> void:
@@ -163,6 +170,10 @@ func _process(delta: float) -> void:
 	if _note_free <= 0.0 and not _notes.is_empty():
 		note.emit(_notes.pop_front())
 		_note_free = 5.2
+	if _core and _again > 0.0:
+		_again -= delta
+		if _again <= 0.0:
+			_login()
 	for n in 32:
 		if _core == null:
 			return
@@ -185,20 +196,26 @@ func _take(d: Dictionary) -> void:
 			write_file()
 			changed.emit()
 		"refused":
-			trouble = "cheevo.again" if d.wrong else "cheevo.offline"
-			if d.wrong:                 # the token is not good any more, for example after a new password
-				_token = ""
-				on = false
-				write_file()
-				_core = null
+			if not d.wrong:
+				_unreachable()
+				return
+			trouble = "cheevo.again"        # the token is not good any more, for example after a new password
+			_token = ""
+			on = false
+			write_file()
+			_disconnect_game()
 			_say(UiText.t(trouble))
 			changed.emit()
 		"game":
+			trouble = ""
 			game = d
 			ask_list()
 			_say(UiText.t("cheevo.ready") % [int(d.done), int(d.count)] if int(d.count) > 0 else UiText.t("cheevo.none"))
 			changed.emit()
 		"no_game":
+			if d.text == "offline":
+				_unreachable()
+				return
 			trouble = "cheevo.version" if d.text == "version" else "cheevo.unknown"
 			_say(UiText.t(trouble))
 			changed.emit()
@@ -214,6 +231,15 @@ func _take(d: Dictionary) -> void:
 			list = d.items
 			write_file()
 			changed.emit()
+
+
+## No answer from the site. It is asked again while the game goes on, and what is played until then does not count.
+func _unreachable() -> void:
+	if trouble != "cheevo.offline":         # says so once
+		_say(UiText.t("cheevo.offline"))
+	trouble = "cheevo.offline"
+	_again = AGAIN
+	changed.emit()
 
 
 func _say(text: String) -> void:
@@ -233,7 +259,7 @@ func agent() -> String:
 	var version := str(ProjectSettings.get_setting("application/config/version", "")).get_slice(" ", 0)
 	if version == "":
 		version = "0.0.0"
-	return "VanillaDeluxe/%s (%s) %s" % [version, OS.get_name() + " " + OS.get_version().get_slice(".", 0), library]
+	return "VanillaDeluxe/%s (%s) %s" % [version, OS.get_name() + " " + ".".join(OS.get_version().split(".").slice(0, 2)), library]
 
 
 func _request(d: Dictionary) -> void:

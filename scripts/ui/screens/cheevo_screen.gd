@@ -5,8 +5,8 @@ extends UiScreen
 const W := 1000.0
 const H := 560.0
 const SC := 0.36
-const ROW := 58.0
-const ROWS := 5
+const ROW := 74.0
+const ROWS := 4
 const LONGEST := 64
 
 var cheevos: Cheevos
@@ -25,7 +25,7 @@ class Field extends UiItem:
 		var s: String = owner_screen.typed[id]
 		if id == "word":
 			s = "*".repeat(s.length())
-		d.text(s + ("_" if focused else "") if s != "" or focused else label, Vector2(18, r.size.y / 2.0), 0.42, MenuDraw.WHITE2 if s != "" or focused else MenuDraw.GREY, 0, 1, r.size.x - 36.0)
+		d.text((s if s != "" else label) + ("_" if focused else ""), Vector2(18, r.size.y / 2.0), 0.42, MenuDraw.WHITE2 if s != "" else MenuDraw.GREY, 0, 1, r.size.x - 36.0)
 
 
 static func make(from: Cheevos) -> CheevoScreen:
@@ -114,7 +114,7 @@ func _paint_list(d: MenuDraw, b: Rect2) -> void:
 	var g := cheevos.game
 	var line := UiText.t("cheevo.as") % [cheevos.shown, cheevos.points]
 	if int(g.get("count", 0)) > 0:
-		line += "  |  " + UiText.t("cheevo.count") % [cheevos.list.filter(func(a: Array) -> bool: return int(a[4]) == 1).size(), int(g.count)]
+		line += ", " + UiText.t("cheevo.count") % [cheevos.list.filter(func(a: Array) -> bool: return int(a[4]) == 1).size(), int(g.count)]
 	d.text(line, Vector2(V.x / 2.0, b.position.y + 92), SC, MenuDraw.WHITE2, 1, 1, W - 80.0)
 	var x := b.position.x + 40
 	var y := b.position.y + 118
@@ -126,8 +126,10 @@ func _paint_list(d: MenuDraw, b: Rect2) -> void:
 		var r := Rect2(x, y + (n - top) * (ROW + 4.0), W - 80.0, ROW)
 		d.plate(r, Color8(26, 44, 96) if state != 2 else Color8(58, 64, 84), 0.9, 16)
 		var tint: Array = MenuDraw.GOLD if state == 1 else MenuDraw.WHITE2 if state == 0 else MenuDraw.GREY
-		d.text(a[1], r.position + Vector2(20, 18), 0.38, tint, 0, 1, r.size.x - 210.0)
-		d.text(a[2] if state != 2 else UiText.t("cheevo.broken"), r.position + Vector2(20, 42), 0.27, MenuDraw.WHITE2 if state != 2 else MenuDraw.GREY, 0, 1, r.size.x - 210.0)
+		d.text(a[1], r.position + Vector2(20, 17), 0.38, tint, 0, 1, r.size.x - 210.0)
+		var words := MenuDraw.lines_of(a[2] if state != 2 else UiText.t("cheevo.broken"), 0.27, r.size.x - 210.0)
+		for i in mini(2, words.size()):          # the second line takes all of the rest, smaller when it has to be
+			d.text(words[i] if i == 0 else " ".join(words.slice(1)), r.position + Vector2(20, 40 + i * 21), 0.27, MenuDraw.WHITE2 if state != 2 else MenuDraw.GREY, 0, 1, r.size.x - 210.0)
 		d.text(UiText.t("cheevo.done") if state == 1 else a[5] if a[5] != "" else str(int(a[3])), r.position + Vector2(r.size.x - 90.0, ROW / 2.0), 0.36, tint, 1, 1, 170)
 	if cheevos.list.size() > ROWS:
 		var high := ROWS * (ROW + 4.0) - 4.0

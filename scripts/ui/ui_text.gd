@@ -193,7 +193,7 @@ const TABLES := {"en": {
 	"cheevo.wrong": "The user name or the password is not right.", "cheevo.offline": "retroachievements.org cannot be reached right now.",
 	"cheevo.again": "Please sign in to RetroAchievements again.", "cheevo.out.sure": "Sign out of RetroAchievements on this PC?",
 	"cheevo.is_on": "Achievements: On", "cheevo.is_off": "Achievements: Off", "cheevo.scroll": "Scroll",
-	"cheevo.as": "%s  |  %d casual points", "cheevo.count": "%d of %d earned", "cheevo.done": "Earned",
+	"cheevo.as": "%s: %d casual points", "cheevo.count": "%d of %d earned", "cheevo.done": "Earned",
 	"cheevo.empty": "The list appears here after you have started a Vanilla game with achievements on.",
 	"cheevo.broken": "This one cannot work in this version of the game.", "cheevo.next": "Achievements count from the next start of the game.",
 	"cheevo.ready": "RetroAchievements, casual mode: %d of %d earned", "cheevo.none": "RetroAchievements: signed in, but this game has no achievements there.",

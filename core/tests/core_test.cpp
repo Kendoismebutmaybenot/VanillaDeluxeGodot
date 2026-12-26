@@ -826,8 +826,9 @@ int main(int argc, char **argv) {
             for (auto &s : shots)
                 if (s.turn == turn && !write_bmp(s.file.c_str())) fprintf(stderr, "cannot write %s\n", s.file.c_str());
             const bool loads = !reference.rows.empty() && !reference.rows.count(turn);  // the console loads here and needs another number of turns
-            if (!cheevosOut.empty() && !waiting && !loads) cheevos.turn(turn);
-            if (dsMemory.file && !waiting && !loads) dsMemory.compare(turn, verbose);
+            const bool with = numbers != randoms.rows.end() && atoi(numbers->second[3].c_str()) == scene;  // --randoms: the original is in the same scene
+            if (!cheevosOut.empty() && (!waiting || with) && !loads) cheevos.turn(turn);
+            if (dsMemory.file && (!waiting || with) && !loads) dsMemory.compare(turn, verbose);
             if (!sPictures.empty()) compare_picture(turn);
             if (sWideEvery && turn % sWideEvery == 0) compare_wide(turn);
             for (auto &m : memories)
