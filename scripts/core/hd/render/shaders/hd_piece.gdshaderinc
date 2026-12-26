@@ -21,25 +21,51 @@ float wrap_one(float x, float how, float edge) {
 	return clamp(1.0 - abs(1.0 - mod(x, 2.0)), edge, 1.0 - edge);
 }
 
-// Smooth curve through the texels instead of straight lines between them: small pictures stay soft without blocks.
+// The pictures of the DS are small. Shown larger they get smooth curves between their dots, and where two colours meet a clean edge as wide
+// as one dot of the screen, like hd_tex in ../../wii/shaders/hd_char.gdshaderinc: soft shading stays soft, lines and spots stay sharp.
 vec4 smooth_picture(vec2 uv) {
 	vec2 size = vec2(textureSize(picture, 0));
 	vec2 dx = dFdx(uv), dy = dFdy(uv);
-	vec2 edge = 0.5 / size;
+	vec2 rim = 0.5 / size;
+	float texels = max(length(dx * size), length(dy * size));      // dots of the picture per dot of the screen
+	vec4 plain = textureGrad(picture, vec2(wrap_one(uv.x, wrap.x, rim.x), wrap_one(uv.y, wrap.y, rim.y)), dx, dy);
+	float big = clamp((1.0 - texels) * 2.0, 0.0, 1.0);
+	if (big <= 0.0) return plain;
 	vec2 at = uv * size - 0.5;
-	vec2 f = fract(at);
-	vec2 c = floor(at) + 0.5;
-	vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f);
-	vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
-	vec2 g0 = w0 + w1, g1 = w2 + w3;
-	vec2 h0 = (c - 1.0 + w1 / g0) / size, h1 = (c + 1.0 + w3 / g1) / size;
-	vec4 sum = vec4(0.0);
-	for (int i = 0; i < 4; i++) {
-		vec2 p = vec2((i & 1) == 0 ? h0.x : h1.x, i < 2 ? h0.y : h1.y);
-		float w = ((i & 1) == 0 ? g0.x : g1.x) * (i < 2 ? g0.y : g1.y);
-		sum += w * textureGrad(picture, vec2(wrap_one(p.x, wrap.x, edge.x), wrap_one(p.y, wrap.y, edge.y)), dx, dy);
+	vec2 f = fract(at), c = floor(at) + 0.5;
+	vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;
+	vec2 w1 = 2.0 / 3.0 - 0.5 * f * f * (2.0 - f), w2 = 1.0 - w0 - w1 - w3;
+	vec4 sum = vec4(0.0), lo = vec4(10.0), hi = vec4(-10.0);
+	float low = 10.0, high = -10.0;
+	vec4 dots[16];
+	float weights[16];
+	for (int i = 0; i < 16; i++) {
+		int x = i & 3, y = i >> 2;
+		weights[i] = (x == 0 ? w0.x : x == 1 ? w1.x : x == 2 ? w2.x : w3.x) * (y == 0 ? w0.y : y == 1 ? w1.y : y == 2 ? w2.y : w3.y);
+		vec2 p = (c + vec2(float(x - 1), float(y - 1))) / size;
+		dots[i] = textureLod(picture, vec2(wrap_one(p.x, wrap.x, rim.x), wrap_one(p.y, wrap.y, rim.y)), 0.0);
+		sum += dots[i] * weights[i];
+		float l = dot(dots[i], vec4(0.3, 0.55, 0.15, 0.5));
+		if (l < low) { low = l; lo = dots[i]; }
+		if (l > high) { high = l; hi = dots[i]; }
 	}
-	return sum;
+	vec4 axis = hi - lo;
+	float len = dot(axis, axis);
+	if (len > 0.08) {
+		// Two groups of dots, the light and the dark ones, each with its own shading, and a clean line between them
+		vec4 dark = vec4(0.0), light = vec4(0.0);
+		float share = 0.0;
+		for (int i = 0; i < 16; i++) {
+			if (dot(dots[i] - lo, axis) > len * 0.5) { light += dots[i] * weights[i]; share += weights[i]; }
+			else dark += dots[i] * weights[i];
+		}
+		if (share > 0.001 && share < 0.999) {
+			float wide = clamp(texels * 0.75, 0.06, 0.5);
+			float at_line = clamp(dot(sum - lo, axis) / len, 0.0, 1.0);
+			sum = mix(sum, mix(dark / (1.0 - share), light / share, smoothstep(0.5 - wide, 0.5 + wide, at_line)), smoothstep(0.08, 0.25, len));
+		}
+	}
+	return mix(plain, sum, big);
 }
 
 void vertex() {

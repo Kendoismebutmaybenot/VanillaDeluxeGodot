@@ -329,7 +329,18 @@ func step(feed: HdFeed) -> void:
 	pieces.update(feed)
 	if ends.waits: ends.update(pieces, feed, _number)
 	keep.watch(self)
-	can_show = wiiu.complete if wiiu and wiiu.shown == _number else (_number != 0 or _grown_once) and (wiiu == null or wiiu.shown == -2)
+	can_show = _is_there()
+
+
+func _is_there() -> bool:
+	return wiiu.complete if wiiu and wiiu.shown == _number else (_number != 0 or _grown_once) and (wiiu == null or wiiu.shown == -2)
+
+
+## The game waits while threads make the map: the same step once more.
+func look_again(feed: HdFeed) -> void:
+	if _number < 0 or feed.lists.get("d3_batch", PackedInt32Array()).is_empty(): return
+	if wiiu: _step_wiiu(feed)
+	can_show = _is_there()
 
 
 const WIIU := preload("../wii/wiiu_map.gd")

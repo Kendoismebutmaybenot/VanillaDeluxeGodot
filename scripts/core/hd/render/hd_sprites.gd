@@ -9,13 +9,21 @@ enum Col { ID, OBJECT, KIND, PART, FLAGS, X, Y, LAST_X, LAST_Y, W, H, BOX_W, BOX
 enum Flag { SCREEN = 1, NEW = 2, JUMP = 4, AFFINE = 8, HFLIP = 16, VFLIP = 32, BLEND = 64, WINDOW = 128 }
 
 const SHADER := preload("shaders/hd_sprite.gdshader")
+const Packs := preload("../wii/packs.gd")
 const FRONT := 8.0              # before the DS models
 const LAYER := 0.02
 const POINTS := 0x145           # numbers for points: before everything, also before a Star Coin that turns
+const SHEET := "/obj/I_score_l_ncg.bin"      # their pictures, 16 x 16 each, in this order
+const NUMBERS := ["100", "200", "400", "800", "1000", "2000", "4000", "8000", "", "", "10"]
+const LETTERS := "res://scripts/ui/fonts/menu.ttf"
 
 var hidden_objects := {}
 var used := {}                  # object class -> how often
 var _pictures := {}             # key -> ShaderMaterial
+var _said := {}                 # key -> [the number on it, its middle in the picture]: sharp letters instead of the picture
+var _known := {}                # which dots of a picture have the same colour -> its number
+var _labels: Array[Label3D] = []
+var _label_at := PackedInt32Array()   # number of the sprite in use, per label in use
 var _pool: Array[MeshInstance3D] = []
 var _places := PackedVector3Array()   # now and last, two per sprite in use
 var _owners := PackedInt32Array()     # object id per sprite in use, 0 = not known
@@ -29,7 +37,7 @@ func receive(l: Dictionary) -> void:
 	for i in key.size():
 		var o := i * Col.SIZE
 		if s[o + Col.PIXELS] >= 0:
-			_take_picture(key[i], s[o + Col.W], s[o + Col.H], s[o + Col.PIXELS], l.w_sprite_pixels)
+			_take_picture(key[i], s[o + Col.W], s[o + Col.H], s[o + Col.PIXELS], l.w_sprite_pixels, s[o + Col.KIND])
 
 
 func update(feed: HdFeed) -> void:
@@ -37,6 +45,7 @@ func update(feed: HdFeed) -> void:
 	var key: PackedInt64Array = feed.lists.get("w_sprite_key", PackedInt64Array())
 	_places.clear()
 	_owners.clear()
+	_label_at.clear()
 	var n := 0
 	for i in key.size():
 		var o := i * Col.SIZE
@@ -51,7 +60,8 @@ func update(feed: HdFeed) -> void:
 			_pool.append(m)
 		var node := _pool[n]
 		node.material_override = _pictures[key[i]]
-		node.visible = true
+		node.visible = not _said.has(key[i])
+		if _said.has(key[i]): _write(_said[key[i]][0], n, _said[key[i]][1])
 		var w := s[o + Col.W]
 		var h := s[o + Col.H]
 		var basis := Basis.from_scale(Vector3(-w if flags & Flag.HFLIP else w, -h if flags & Flag.VFLIP else h, 1.0))
@@ -77,6 +87,8 @@ func update(feed: HdFeed) -> void:
 		n += 1
 	for i in range(n, _pool.size()):
 		_pool[i].visible = false
+	for i in range(_label_at.size(), _labels.size()):
+		_labels[i].visible = false
 
 
 ## Pictures that touch each other belong to one thing. One Rect2 per thing, y up, for the shadows on the ground.
@@ -105,10 +117,74 @@ func show_moment(feed: HdFeed, t: float) -> void:
 			var half := Vector2(absf(_pool[i].basis.x.x) + absf(_pool[i].basis.y.x), absf(_pool[i].basis.x.y) + absf(_pool[i].basis.y.y)) * 0.5
 			p += feed.move_of(_owners[i], Rect2(Vector2(now.x, now.y) - half, half * 2.0))
 		_pool[i].position = p
+	for i in _label_at.size():
+		_labels[i].position = _pool[_label_at[i]].position + _labels[i].get_meta("middle")
 
 
-func _take_picture(key: int, w: int, h: int, at: int, all: PackedByteArray) -> void:
+# A number of points in letters that are sharp at any size: white up to 800, golden from 1000 on, with a dark edge as on the DS.
+func _write(what: String, sprite: int, middle: Vector3) -> void:
+	var i := _label_at.size()
+	if i == _labels.size():
+		var l := Label3D.new()
+		l.font = load(LETTERS)
+		l.font_size = 96
+		l.pixel_size = 10.5 / 96.0
+		l.outline_size = 26
+		l.outline_modulate = Color8(22, 20, 32)
+		l.no_depth_test = true
+		l.render_priority = 3
+		l.outline_render_priority = 2
+		l.shaded = false
+		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(l)
+		_labels.append(l)
+	var l := _labels[i]
+	l.text = what
+	l.set_meta("middle", middle)
+	l.modulate = Color8(255, 222, 74) if what.length() > 3 else Color.WHITE
+	l.visible = true
+	_label_at.append(sprite)
+
+
+# The game's own sheet says which number a picture shows, whatever its colours are: dots that are alike there are alike here.
+func _number_on(image: Image) -> String:
+	if image.get_size() != Vector2i(16, 16): return ""
+	if _known.is_empty():
+		_known[""] = ""
+		var raw := RomStore.get_file(SHEET)
+		raw = Packs.unpack(raw)
+		for n in NUMBERS.size():
+			if NUMBERS[n] == "" or raw.size() < (n + 1) * 128: continue
+			var dots := []
+			for y in 16:
+				for x in 16:
+					var at := n * 128 + (y / 8 * 2 + x / 8) * 32 + y % 8 * 4 + x % 8 / 2
+					dots.append(raw[at] >> 4 if x & 1 else raw[at] & 15)
+			_known[_alike(dots)] = NUMBERS[n]
+	var dots := []
+	for y in 16:
+		for x in 16:
+			var c := image.get_pixel(x, y)
+			dots.append(c.to_rgba32() if c.a > 0.5 else 0)
+	return _known.get(_alike(dots), "")
+
+
+static func _alike(dots: Array) -> String:
+	var names := {0: "."}
+	var out := ""
+	for d in dots:
+		if not names.has(d): names[d] = char(64 + names.size())
+		out += names[d]
+	return out
+
+
+func _take_picture(key: int, w: int, h: int, at: int, all: PackedByteArray, kind := 0) -> void:
 	var image := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, all.slice(at, at + w * h * 4))
+	if kind == POINTS:
+		var number := _number_on(image)
+		if number != "":
+			var used_part := Rect2(image.get_used_rect())
+			_said[key] = [number, Vector3(used_part.get_center().x - w * 0.5, h * 0.5 - used_part.get_center().y, 0.0)]
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
 	m.set_shader_parameter("picture", ImageTexture.create_from_image(image))

@@ -37,6 +37,8 @@ var wipe := HdWipe.new()
 var map := HdMap.new()
 var panel := HdPanel.new()
 var _on_map := false
+var _map_steps := 0               # since the game shows its map
+const MAP_BEGINS := 4             # so many of them are still dark
 var actors: Node3D
 var house := preload("res://scripts/core/hd/wii/house_things.gd").new()   # blocks and cards in a Toad's house
 var mushrooms := preload("res://scripts/core/hd/world/hd_mushroom_lifts.gd").new()   # mushrooms that move
@@ -374,7 +376,17 @@ func can_show() -> bool:
 
 
 ## Is there scenery for this place, or is it being made?
-func comes() -> bool: return feed.in_level() and (world != null or _tasks.has(_area))
+func comes() -> bool: return feed.in_level() and (world != null or _tasks.has(_area)) or on_map()
+
+
+func on_map() -> bool: return _map_steps > 0
+
+
+## A map that is being made while the game waits for it. Ask once per drawn picture.
+func look_again() -> void:
+	if _map_steps == 0 or _on_map: return
+	map.look_again(feed)
+	_choose_place(map.can_show)
 
 
 func on_card() -> bool: return feed.scene == CARD
@@ -388,6 +400,7 @@ func is_coming() -> bool:
 
 ## The game's own picture is black: a level begins, or the player goes through a pipe or a door.
 func is_black() -> bool:
+	if _map_steps > 0: return _map_steps < MAP_BEGINS
 	var w: PackedInt32Array = feed.lists.get("w_wipe", PackedInt32Array())
 	return w.size() > 9 and (w[0] != 0 and w[5] >= 4096 or w[9] <= -16)
 
@@ -455,6 +468,7 @@ func step(core: RefCounted) -> void:
 	if _area == "": _look_ahead(core)
 	_receive()
 	var here := HdMap.on_map(feed)
+	_map_steps = _map_steps + 1 if here else 0
 	if here:
 		map.step(feed)
 		panel.update(feed, sprites)

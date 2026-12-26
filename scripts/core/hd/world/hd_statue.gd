@@ -64,10 +64,7 @@ static func figure(key: String, clips: Array, share: float, high: float, colour:
 	lib._read(key)
 	var got: Array = lib._ready.get(key, [])
 	if got.is_empty() or got[0] == null: return []
-	var m := Model.new()
-	m.data = got[0]
-
-	for r in got[1]: m.add_clips(r)
+	var m: Model = got[0]
 	var rows := PackedFloat32Array()
 	for n in clips:
 		if not m.has_clip(n): continue
