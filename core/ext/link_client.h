@@ -37,6 +37,9 @@ void link_pin(const LinkFrame *frame);  // what link_frame() returns, NULL = the
 void *link_request_event(void);
 bool link_alive(void);  // looks at the process: false (with link_error) when the game has ended
 LinkMemory *link_memory(void);       // NULL when no core was started
+// Achievements: a command with data (RA_* in core/achievements/achievements.h), and the next message, NULL = none
+bool link_achieve(int what, int number, int status, const void *data, size_t size, int *result);
+const char *link_achieve_message(void);
 bool link_query(uint32_t what, const int32_t *arg, int args);  // the answer is in link_memory()->reply
 int link_take_audio(int16_t (*out)[2], int frames);            // frames < 0: all there is, at most LINK_AUDIO
 

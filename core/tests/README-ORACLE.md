@@ -35,6 +35,7 @@ must match the library.
 | `gxcheck DIR...` | replay the saved geometry commands in a fresh geometry engine and compare the polygon list |
 | `trace DIR [all]`, `trace off` | one row per turn: player, camera, counters, random states, all objects |
 | `record NAME`, `record off` | sound: command lists, channel registers and shared work area per pass of the sound driver, every register write, memory changes, mixed output |
+| `ram FILE FROM TO STEP` | (in `oracle_ram.cpp`) main memory and fast memory at the end of these turns, for `core_test --ds-memory` and `--achievements`. Format: `ds_memory.h` |
 | `call N ADDR R0 R1 R2` | N turns from now, call a game function at the end of a turn (used to start one sound effect) |
 | `level GROUP LEVEL AREA [POWER]` | replace these arguments of the game's `SetupCourseAndRequestObject` |
 | `search FILE LASTTURN UP SEED` | find buttons that keep the player alive and moving, drawing is skipped |

@@ -105,6 +105,8 @@ class Gate extends RefCounted:
 	func partner_lists(at: int) -> Dictionary: return core.partner_lists(at)
 	func partner_results() -> PackedInt32Array: return core.partner_results()
 	func net_status() -> String: return core.net_status()
+	func achieve(what: int, number: int, status: int, data: PackedByteArray) -> int: return core.achieve(what, number, status, data)
+	func achieve_message() -> String: return core.achieve_message()
 	func set_muted(on: bool) -> void: core.set_muted(on)
 	func set_sound_levels(music: int, effects: int) -> void: core.set_sound_levels(music, effects)
 	func set_suit_sounds(on: bool) -> void: core.set_suit_sounds(on)
@@ -151,6 +153,7 @@ func start(mode: String, rom_path: String, host: Node) -> String:
 		player.queue_free()
 		player = null
 		return UiText.t("opt.missing")
+	if cheevos: player.before_run = cheevos.begin
 	if player.start(FileAccess.get_file_as_bytes(rom_path)):
 		return _connect_gate()
 	var why := player.message.text
@@ -216,6 +219,7 @@ func stop(keep_save := true) -> void:
 		return
 	if not keep_save:
 		CorePlayer.save_file = "user://core/replaced_save.bin"   # the runner writes once more when it stops
+	if cheevos: cheevos.end()
 	player.stop()
 	player.queue_free()
 	player = null

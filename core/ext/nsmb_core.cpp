@@ -523,6 +523,20 @@ void core_net_command(void *, const void *const *args, Var &ret) {
 }
 void core_net_status(void *, const void *const *, Var &ret) { ret = Var::text(link_net_status()); }
 
+// ---------------------------------------------------------------- achievements, core/achievements/achievements.h
+// achieve(RA_*, number of the request, HTTP status, data): 0 = done, -1 = no game program is running
+void core_achieve(void *, const void *const *args, Var &ret) {
+    const gd::View bytes(args[3]);
+    int result = -1;
+    if (bytes.type != GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY ||
+        !link_achieve((int) gd::to_int(args[0]), (int) gd::to_int(args[1]), (int) gd::to_int(args[2]), bytes.data, (size_t) bytes.size, &result)) result = -1;
+    ret = Var::integer(result);
+}
+void core_achieve_message(void *, const void *const *, Var &ret) {
+    const char *text = link_achieve_message();
+    ret = Var::text(text ? text : "");
+}
+
 void core_set_muted(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~1u) | (gd::to_bool(args[0]) ? 1 : 0); }
 // true: the display plays the sounds of the Deluxe suits itself (list "deluxe"), the core leaves its own away
 void core_set_suit_sounds(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~2u) | (gd::to_bool(args[0]) ? 2 : 0); }
@@ -595,6 +609,8 @@ const gd::MethodDef core_methods[] = {
     {"take_audio", core_take_audio, 1, {INT}, VEC2S},  // 32728.5 per second on a DS
     {"net_command", core_net_command, 1, {STRING}, INT},
     {"net_status", core_net_status, 0, {}, STRING},     // text, about 10 times per second a new one
+    {"achieve", core_achieve, 4, {INT, INT, INT, BYTES}, INT},
+    {"achieve_message", core_achieve_message, 0, {}, STRING},   // JSON, "" = no more
     {"set_muted", core_set_muted, 1, {BOOL}, NIL},
     {"set_suit_sounds", core_set_suit_sounds, 1, {BOOL}, NIL},
     {"set_sound_levels", core_set_sound_levels, 2, {INT, INT}, NIL},

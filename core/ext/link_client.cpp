@@ -1,6 +1,7 @@
 #include "link_client.h"
 #include <atomic>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "link_os.h"
 
@@ -213,6 +214,37 @@ const char *link_net_status(void) {
         if (mem->net_number - n < 2) break;
     }
     text[sizeof text - 1] = 0;
+    return text;
+}
+
+bool link_achieve(int what, int id, int status, const void *data, size_t size, int *result) {
+    if (!alive || open_command || size > LINK_CHEEVO_DATA) return false;
+    if (size) memcpy(mem->cheevo_data, data, size);
+    mem->cheevo_size = (uint32_t) size;
+    LinkCommand c = mem->command;   // keeps what the display wants to see
+    c.type = LINK_ACHIEVE;
+    c.arg[0] = what, c.arg[1] = id, c.arg[2] = status;
+    send(&c);
+    if (!receive(5000)) return false;
+    *result = mem->result;
+    return true;
+}
+
+const char *link_achieve_message(void) {
+    static char *text;
+    if (text) memset(text, 0, strlen(text)), free(text), text = nullptr;   // it can have a password in it
+    if (!mem || mem->cheevo_written == mem->cheevo_taken) return nullptr;
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    const uint32_t at = mem->cheevo_taken;
+    uint32_t size = 0;
+    for (uint32_t i = 0; i < 4; i++) size |= (uint32_t) mem->cheevo_text[(at + i) % LINK_CHEEVO_TEXT] << i * 8;
+    if (size + 4 > mem->cheevo_written - at || !(text = (char *) malloc(size + 1))) return nullptr;
+    for (uint32_t i = 0; i < size; i++) {
+        uint8_t &c = mem->cheevo_text[(at + 4 + i) % LINK_CHEEVO_TEXT];
+        text[i] = (char) c, c = 0;
+    }
+    text[size] = 0;
+    mem->cheevo_taken = at + 4 + size;
     return text;
 }
 

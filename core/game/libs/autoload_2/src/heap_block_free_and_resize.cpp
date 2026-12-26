@@ -13,6 +13,7 @@
 #include "heap_frame_allocator.h"
 #include "main/zero_vector.h"
 #include "types.h"
+#include "ds_heap.h"  // PORT: achievements
 
 extern "C" {
 
@@ -372,7 +373,9 @@ void *AllocFromHeapEx(Heap *self, u32 a, s32 b) {
     if (a == -1) {
         a = GetHeapAllocatableSize(self, b);
     }
+    if (self == gProcessHeap) ds_heap_before(a, b);  // PORT: achievements, only a note
     r = self->AllocBlock(a, b);
+    if (self == gProcessHeap) ds_heap_after(r, a, b);  // PORT: achievements, only a note
     if (gAllocHook != NULL && (self->mBits & HEAP_FLAG_ALLOC_HOOK)) {
         gAllocHook(self, r, a, b);
     }
@@ -480,6 +483,7 @@ u32 ResizeHeapBlock(Heap *self, s32 block, s32 size) {
 
     LockHeap(self);
     r = self->ResizeBlock(block, size);
+    if (self == gProcessHeap) ds_heap_resize((void *) block, size);  // PORT: achievements, only a note
     UnlockHeap(self);
     return r;
 }
@@ -500,6 +504,7 @@ void FreeToHeap(Heap *self, void *a) {
     if (gFreeHook != NULL && (self->mBits & HEAP_FLAG_FREE_HOOK)) {
         gFreeHook(self, a);
     }
+    if (self == gProcessHeap) ds_heap_free(a);  // PORT: achievements, only a note
     self->FreeBlock(a);
     UnlockHeap(self);
 }

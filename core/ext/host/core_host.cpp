@@ -6,6 +6,7 @@
 #include "../../coop/coop.h"
 #include "../../coop/group.h"
 #include "../../deluxe/deluxe.h"
+#include "../../achievements/achievements.h"
 #include "../../platform/platform.h"
 #include "../link_os.h"
 #include "host.h"
@@ -64,6 +65,15 @@ extern "C" int host_not_running(void) { return 0; }
 #pragma comment(linker, "/alternatename:_group_error=_host_no_error")
 #pragma comment(linker, "/alternatename:_core_start_minigames=_host_no_minigames")
 extern "C" void host_no_deluxe(int) {}
+extern "C" void host_no_final(uint32_t) {}
+extern "C" int host_no_achievements(int, int, int, uint8_t *, uint32_t) { return 1; }
+extern "C" const char *host_no_message(void) { return nullptr; }
+#pragma comment(linker, "/alternatename:_ra_step=_host_no_final")
+#pragma comment(linker, "/alternatename:_ra_command=_host_no_achievements")
+#pragma comment(linker, "/alternatename:_ra_message=_host_no_message")
+#pragma comment(linker, "/alternatename:_ra_game_starts=_host_no_deluxe")
+#pragma comment(linker, "/alternatename:_ra_idle=_host_no_stop")
+#pragma comment(linker, "/alternatename:_ra_close=_host_no_stop")
 #pragma comment(linker, "/alternatename:_deluxe_reset=_host_no_deluxe")
 extern "C" void host_play_one(const LinkInput *in) { hw_step(in->pad[0] & 0xfffff, in->pen[0][0], in->pen[0][1]); }
 #pragma comment(linker, "/alternatename:_host_play=_host_play_one")
@@ -81,6 +91,7 @@ static int run(const LinkCommand *c) {
             if (!rom_map.data) return -1;
             group_end();
             const int result = host_boot((const uint8_t *) rom_map.data, host_link->rom_size, c);
+            if (result == 0) ra_game_starts(1);          // from the title of the original, for one player
             if (result == 0) host_link->status = LINK_RUNNING;
             return result;
         }
@@ -95,13 +106,16 @@ static int run(const LinkCommand *c) {
             if (played && !net_playing()) host_ahead_stop();   // the online game is over, nothing runs until the next LINK_RUN
             return result;
         }
+        case LINK_ACHIEVE: return ra_command(c->arg[0], c->arg[1], c->arg[2], host_link->cheevo_data, host_link->cheevo_size < LINK_CHEEVO_DATA ? host_link->cheevo_size : (uint32_t) LINK_CHEEVO_DATA);
         case LINK_MINIGAMES: {
+            ra_game_starts(0);
             host_ahead_stop();
             group_end();
             int result;
             if (c->arg[0] < 2) {
                 coop_start(nullptr);
                 result = core_start_minigames();
+                if (result == 0) ra_game_starts(1);      // alone, as on the DS
             } else {                       // a console for each player: this process shows all of them and plays the first
                 CoopSession all = {c->arg[2] ? COOP_VERSUS : COOP_MINIGAMES, c->arg[0], 0, c->arg[2] ? COOP_START_VERSUS : 0, (uint32_t) c->arg[1], 0, {}, {}};
                 result = group_start(&all, -1);
@@ -112,6 +126,7 @@ static int run(const LinkCommand *c) {
         }
         case LINK_START: {
             group_end();
+            ra_game_starts(0);
             host_ahead_stop();  // its saves belong to the game that ends here. The display sends LINK_RUN again
             if (c->arg[1] == LINK_OWN_CAMERAS) {  // two, each with a console and a camera of his own: this process shows both and plays the first
                 CoopSession two = {COOP_CAMPAIGN, 2, 0, COOP_START_MAP, 1, 0, {}, {}};
@@ -128,6 +143,7 @@ static int run(const LinkCommand *c) {
             const int many = c->arg[1] >= 2 && c->arg[1] <= COOP_MAX_PLAYERS ? c->arg[1] : 1;  // 2 to 4 play the campaign together on this PC, Mario first
             int result = core_start(c->arg[0], many > 1 ? 0 : c->arg[1], c->arg[2]);
             if (result == 0) deluxe_reset(c->arg[3]);
+            if (result == 0) ra_game_starts(many == 1 && !c->arg[3]);  // achievements only for one player in the original game
             if (result == 0 && many > 1) {
                 CoopSession together = {COOP_CAMPAIGN, many, 0, COOP_START_MAP, 1, 0, {}, {}};
                 together.rules.deluxe = c->arg[3];
@@ -172,10 +188,13 @@ int main(int argc, char **argv) {
         host_link->time_seen = link_now();
         const LinkCommand c = host_link->command;
         if (c.type != LINK_QUIT) host_link->result = run(&c);
+        host_messages();
+        if (!host_ahead_running()) ra_idle();
         host_link->time_answered = link_now();
         link_signal(&host_link->answer, ++done, &host_link->display_sleeps, answer_event);
         if (c.type == LINK_QUIT) break;
     }
+    ra_close();
     net_host_close();
     host_ahead_stop();
     group_end();

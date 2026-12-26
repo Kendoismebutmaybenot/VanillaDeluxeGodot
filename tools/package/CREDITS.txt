@@ -7,6 +7,9 @@ with permission from its author. It is not covered by the licence above.
 New Super Mario Bros. is a game by Nintendo. This is a fan project. Nintendo did not make or approve it. No picture, sound,
 level or other file of the game is included: you need your own copy of it.
 
+The achievements use rcheevos, https://github.com/RetroAchievements/rcheevos, Copyright (c) 2018 RetroAchievements.org, under
+the MIT licence below. RetroAchievements did not make or approve this port.
+
 The Classic looks use parts of two free works, both under the MIT licence:
 - Redrawn: the network ArtCNN C4F16 DN, https://github.com/Artoriuz/ArtCNN, Copyright (c) 2024 Joao Chrisostomo, Kacper Michajlow
 - Smooth: the rules of xBR level 2, Copyright (c) 2011-2022 Hyllian

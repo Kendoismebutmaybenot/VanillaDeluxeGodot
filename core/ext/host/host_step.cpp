@@ -3,12 +3,17 @@
 // THIS IS THE HAND-OVER CALL of the core side. host_step() runs when the display asks for a step (link_step in
 // link_client.cpp is the other end). Whoever changes when or how often the game steps, or runs previews and goes back,
 // does it here. Nothing else calls hw_step().
+#include <stdlib.h>
 #include <string.h>
 #include "../../coop/group.h"
+#include "../../achievements/achievements.h"
 #include "../../platform/platform.h"
 #include "../link_os.h"
 #include "host.h"
 #include "../../platform/host_sound.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 extern "C" int deluxe_quiet;
 static uint32_t steps;
@@ -48,6 +53,26 @@ static void publish_sound(void) {
     }
 }
 
+void host_messages(void) {
+    static char *open;     // did not fit yet
+    for (;;) {
+        if (!open) {
+            const char *text = ra_message();
+            if (!text) return;
+            open = _strdup(text);
+            if (!open) return;
+        }
+        const uint32_t size = (uint32_t) strlen(open), at = host_link->cheevo_written;
+        const bool never = size + 4 > LINK_CHEEVO_TEXT;
+        if (!never && LINK_CHEEVO_TEXT - (at - host_link->cheevo_taken) < size + 4) return;
+        for (uint32_t i = 0; !never && i < size + 4; i++) host_link->cheevo_text[(at + i) % LINK_CHEEVO_TEXT] = i < 4 ? (uint8_t) (size >> i * 8) : (uint8_t) open[i - 4];
+        if (!never) InterlockedExchange((volatile LONG *) &host_link->cheevo_written, (LONG) (at + size + 4));
+        memset(open, 0, size);   // it can have a password in it
+        free(open);
+        open = nullptr;
+    }
+}
+
 static void publish(LinkFrame *f, const LinkCommand *c) {
     f->input_number = c->input.number;
     f->time_input = c->input.time;
@@ -78,6 +103,7 @@ int host_step(const LinkCommand *c) {
         hw_no_draw = !(c->want & LINK_PICTURES);
         host_lists_want(c);
         host_play(&c->input);
+        ra_step(hw_frame);
         publish_sound();
         publish(f, c);
         f->time_end = link_now();

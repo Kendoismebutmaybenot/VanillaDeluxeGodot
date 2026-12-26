@@ -10,6 +10,8 @@ void host_sound(uint32_t muted);  // LinkCommand.muted
 int host_boot(const uint8_t *rom, uint32_t rom_size, const LinkCommand *c);
 int host_step(const LinkCommand *c);
 
+void host_messages(void);          // hands messages about achievements to the display
+
 // ---------------------------------------------------------------- host_lists.cpp: lists as named arrays
 void host_lists_want(const LinkCommand *c);        // before the step: switches the extra work on and off
 void host_lists_pack(LinkFrame *f, uint32_t want);  // after the step

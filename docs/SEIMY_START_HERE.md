@@ -36,6 +36,7 @@ For looks, menus and models, Godot 4.8 and the `scripts/` folder are enough. The
 | Menus and texts | `scripts/port/menu/`, `scripts/ui/`, texts in `scripts/ui/ui_text.gd`, Chinese in `scripts/ui/ui_text_zh.gd` (every new text needs both) |
 | DS pictures over the 3D styles (goal text, Mega bar) | `scripts/ui/play/hud_over.gd` |
 | Pictures of the new items in the DS look | `core/deluxe/deluxe_pictures.cpp` |
+| RetroAchievements | `scripts/core/cheevos.gd` and `scripts/ui/screens/cheevo_screen.gd`, in the game `core/achievements/` (rules and messages: `achievements.h`, memory: `ds_map.h`). After changing a class or a variable of the game: `tools/achievements/make_layouts.py` |
 | Flag and pipes in co-op | `core/coop/coop_goal.cpp` |
 | Online | `scripts/net/`, `core/net/`, `docs/ONLINE.md` |
 | Low delay and DLSS | `scripts/core/gfx/`, `core/ext/nv/` |

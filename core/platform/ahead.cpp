@@ -466,11 +466,13 @@ int ahead_work(int64_t now) {
     uint32_t last = partner_limit(due);
     if ((int32_t) (last - sLive) > 0) last = sLive;
     if ((int32_t) (last - sFinal) > 0) {
-        for (uint32_t k = sFinal + 1; (int32_t) (last - k) >= 0; k++)
+        for (uint32_t k = sFinal + 1; (int32_t) (last - k) >= 0; k++) {
             if (record_of(k).saved) {
                 memcpy(sSave, record_of(k).save, SAVE_SIZE);
                 sSaveNumber++;
             }
+            if (sConfig.final) sConfig.final(k);
+        }
         sFinal = last;
         move_base(last);
         state_drop_before(sKeepFrom != NONE && (int32_t) (sKeepFrom - last) < 0 ? sKeepFrom : last);

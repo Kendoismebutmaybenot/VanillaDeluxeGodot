@@ -13,13 +13,15 @@
 
 enum : uint32_t {
     LINK_MAGIC = 0x314b4e4c,  // "LNK1"
-    LINK_VERSION = 10,        // change it with every change of this file
+    LINK_VERSION = 11,        // change it with every change of this file
     LINK_SLOTS = 5,           // finished steps kept: one the display reads, the newest two, one the core writes, one spare
     LINK_BLOB = 8u << 20,     // lists of one step
     LINK_AUDIO = 16384,       // sound frames, half a second
     LINK_SAVE = 0x2000,
     LINK_ROM_MAX = 256u << 20,
     LINK_INPUTS = 256,
+    LINK_CHEEVO_DATA = 4u << 20,   // the longest answer of the achievements server
+    LINK_CHEEVO_TEXT = 256u << 10,
 };
 
 // ---------------------------------------------------------------- input
@@ -42,6 +44,7 @@ enum : uint32_t {
     LINK_NET,       // online play: the text in net_line, see core/net/net_api.h
     LINK_MINIGAMES, // arg: number of players 1..4, a number for the luck, 1 = Mario vs. Luigi instead of the minigames. With 2 or more players
                     // everybody has a console of his own on this PC
+    LINK_ACHIEVE,   // achievements, core/achievements/achievements.h. arg: RA_*, number of the request, HTTP status. The data is in cheevo_data
     LINK_START,     // arg: save file 0..2, character 0..1 or 2..4 = so many players together, 5 = LINK_OWN_CAMERAS, 0 = continue 1 = new, 1 = Deluxe mode: starts on the world map (core_start)
 };
 enum : uint32_t {
@@ -161,6 +164,13 @@ typedef struct LinkMemory {
     alignas(64) char net_line[4096];
     alignas(64) volatile uint32_t net_number;
     char net_status[2][16384];
+
+    // Achievements. cheevo_data: written by the display before LINK_ACHIEVE, and emptied by it when a password was in it.
+    // cheevo_text: messages of the core, each is its length (4 bytes) and then the text. Both numbers only go up.
+    alignas(64) uint32_t cheevo_size;
+    volatile uint32_t cheevo_written, cheevo_taken;
+    uint8_t cheevo_data[LINK_CHEEVO_DATA];
+    uint8_t cheevo_text[LINK_CHEEVO_TEXT];
 
     alignas(64) volatile uint32_t past_written;
     alignas(64) LinkPast past[LINK_PAST];      // step % LINK_PAST

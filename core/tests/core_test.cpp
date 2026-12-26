@@ -35,6 +35,9 @@
 //   --put TURN X Y          puts the player at a place of the level (pixels, y down) before that turn
 //   --puts FILE             the same for many turns: lines "turn x y". The player also stays safe from harm all the time
 //   --memory TURN FILE      writes all game memory after that turn, for compare_memory.py
+//   --ds-memory FILE OUT    compares the memory by its DS addresses with a recording of the original, see ds_memory.h.
+//                           OUT gets the names of what differs. --ds-every N: only every Nth turn
+//   --achievements FILE N OUT   the same achievements over this game and over that recording, see cheevo_test.h
 //   --no-draw               skips drawing, for speed
 //   --wav OUT.wav           records the sound
 //   --boots N               starts the game N times in one process (checks that a restart is clean)
@@ -57,6 +60,9 @@
 #include "platform.h"
 #include "host_sound.h"
 #include "wide.h"
+#include "ds_memory.h"
+#include "cheevo_test.h"
+#include "ds_heap.h"
 
 extern "C" uint8_t hw_main_arena[0x24fe20];
 extern "C" uint8_t hw_begin_data_own[], hw_end_data_own[], hw_begin_bss_own[], hw_end_bss_own[];
@@ -488,6 +494,10 @@ int main(int argc, char **argv) {
     ReferenceObjects objects;
     ReferencePlayers players;
     bool verbose = false, align = true, checkHeaps = false, brief = false;
+    DsMemoryTest dsMemory;
+    std::string dsMemoryOut;
+    static CheevoTest cheevos;
+    std::string cheevosOut;
     hw_fixed_clock = 1;
     snd_muted = 1;
     for (int i = 2; i < argc; i++) {
@@ -521,6 +531,19 @@ int main(int argc, char **argv) {
             in.x = atoi(next());
             in.y = atoi(next());
             puts.push_back(in);
+        } else if (a == "--ds-memory") {
+            const char *f = next();
+            if (!dsMemory.open(f)) return fprintf(stderr, "cannot read %s\n", f), 1;
+            dsMemoryOut = next();
+            ds_heap_wanted = 1;
+        } else if (a == "--ds-every") {
+            dsMemory.every = atoi(next());
+        } else if (a == "--achievements") {
+            const char *f = next();
+            const int count = atoi(next());
+            if (!cheevos.open(f, count, 1)) return fprintf(stderr, "cannot read %s\n", f), 1;
+            cheevosOut = next();
+            ds_heap_wanted = 1;
         } else if (a == "--map") {
             for (int &m : map) m = atoi(next());
         } else if (a == "--shots") {
@@ -802,6 +825,10 @@ int main(int argc, char **argv) {
             }
             for (auto &s : shots)
                 if (s.turn == turn && !write_bmp(s.file.c_str())) fprintf(stderr, "cannot write %s\n", s.file.c_str());
+            const bool loads = !reference.rows.empty() && !reference.rows.count(turn);  // the console loads here and needs another number of turns
+            const bool with = numbers != randoms.rows.end() && atoi(numbers->second[3].c_str()) == scene;  // --randoms: the original is in the same scene
+            if (!cheevosOut.empty() && (!waiting || with) && !loads) cheevos.turn(turn);
+            if (dsMemory.file && (!waiting || with) && !loads) dsMemory.compare(turn, verbose);
             if (!sPictures.empty()) compare_picture(turn);
             if (sWideEvery && turn % sWideEvery == 0) compare_wide(turn);
             for (auto &m : memories)
@@ -842,6 +869,8 @@ int main(int argc, char **argv) {
                    d.want.c_str(), d.count);
         }
     }
+    if (!cheevosOut.empty()) cheevos.report(cheevosOut.c_str());
+    if (dsMemory.file) dsMemory.report(dsMemoryOut.c_str());
     if (trace) fclose(trace);
     if (wav) {
         uint8_t h[44] = "RIFF";

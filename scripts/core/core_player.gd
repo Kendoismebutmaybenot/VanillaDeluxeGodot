@@ -81,6 +81,7 @@ var _no_input := false
 var _rom := PackedByteArray()
 var _slowest := 0.0               # recent time needed for the steps of one frame, in microseconds
 var _saved_hash := 0
+var before_run := Callable()      # (core): the game is loaded and has not made its first step yet. For achievements
 var online_save := Callable()     # co-op online as the host: gets the 8 KB of the common game when it has saved
 var _followed := -1.0             # monitor rate last given to the clock
 
@@ -126,6 +127,7 @@ func start(rom: PackedByteArray) -> bool:
 		var why: String = core.get_info().error
 		return _fail(why if why != "" else tr("This file is not New Super Mario Bros. (USA)."))
 	_rom = rom
+	if before_run.is_valid(): before_run.call(core)
 	_close_deluxe()
 	_choose_picture()
 	message.hide()
