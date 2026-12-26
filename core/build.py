@@ -346,7 +346,8 @@ def write_ninja(opt, ubsan, stubs):
                 lang=f'-std=c++17 -DRC_HASH_NO_DISC -DRC_HASH_NO_ENCRYPTED -DRC_HASH_NO_ZIP "-I{cheevos / "include"}"')
     own += ["obj/achievements.obj"]
     for src in sorted(cheevos.glob("src/**/*.c")):
-        lang = f'-x c -w -DRC_NO_THREADS -DRC_HASH_NO_DISC -DRC_HASH_NO_ENCRYPTED -DRC_HASH_NO_ZIP "-I{cheevos / "include"}" "-I{cheevos / "src"}"'
+        # NDEBUG: its checks would end the game of a player, and they put the paths of this PC into the program
+        lang = f'-x c -w -DNDEBUG -DRC_NO_THREADS -DRC_HASH_NO_DISC -DRC_HASH_NO_ENCRYPTED -DRC_HASH_NO_ZIP "-I{cheevos / "include"}" "-I{cheevos / "src"}"'
         compile_one("pcc", src, f"obj/rc_{src.stem}.obj", src.name, lang=lang)
         own.append(f"obj/rc_{src.stem}.obj")
     own += [f"obj/{src.stem}.obj" for src in rest] + ["obj/ds_table.obj"]
