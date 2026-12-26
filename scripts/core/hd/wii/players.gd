@@ -47,7 +47,8 @@ func step(feed) -> void:
 	for p in _parts.values(): p.character.visible = false; p.on = false
 	var l: Dictionary = feed.lists
 	var m: PackedInt32Array = l.get("d3_model", PackedInt32Array())
-	if m.is_empty() or not (from_ds or library.available("wiiu") or library.available("wii")): return
+	if m.is_empty(): return
+	var only_round := not (from_ds or library.available("wiiu") or library.available("wii"))      # no better files: only DS models that are made rounder
 	var names := String(l.get("d3_names", "")).split("\n")
 	if l.has("coop_carry"):
 		carry.prepare(library)
@@ -59,7 +60,7 @@ func step(feed) -> void:
 	var bodies := []; var parts := []
 	for i in m.size() / MODEL:
 		var n := names[i].get_slice("\t", 0) if i < names.size() else ""
-		if not is_player(n): continue
+		if not is_player(n) or only_round and not Library.entry(n).has("rounded"): continue
 		var r := {"row": i, "name": n, "now": _place(f, i * 24), "last": _place(f, i * 24 + 12), "anims": _anims(l, m, i)}
 		if Library.Table.SAME_BONES.has(n) or Library.Table.BY_CLIPS.has(n) or Library.entry(n).get("player", 0) or Library.entry(n).get("solo", 0): r.group = [r]; bodies.append(r)
 		else: parts.append(r)
@@ -108,7 +109,7 @@ func step(feed) -> void:
 		for a in b.anims:
 			if a.kind == "J.AC" and b.power == SHELL and b.name.ends_with("_model"): gone = gone or "shell_in" in clip_id.call(a.file, a.index)
 		var now := _shift(feed, b.now.origin.z, false) if flat else Vector3.ZERO; var last := _shift(feed, b.last.origin.z, true) if flat else Vector3.ZERO
-		if feed.inside.has(m[b.row * MODEL + 2]): now += Feed.INTO; last += Feed.INTO
+		if feed.inside.has(m[b.row * MODEL + 2]): now += feed.inside[m[b.row * MODEL + 2]]; last += feed.inside[m[b.row * MODEL + 2]]
 		for r in b.group:
 			used[r.key] = used.get(r.key, 0) + 1
 			var id := "%s|%d" % [r.key, used[r.key]]
@@ -212,7 +213,8 @@ func _cover(r: Dictionary, power: int) -> String:
 	if not library.is_ready(r.name):
 		library.prepare(r.name)
 		return "still reading"
-	var better: bool = library._models.get(r.name) != null and library._models[r.name].data.source != "ds"
+	var rounded: bool = Library.entry(r.name).has("rounded")       # the DS model itself, only smoother
+	var better: bool = library._models.get(r.name) != null and (library._models[r.name].data.source != "ds" or rounded)
 	if not better and not from_ds: return "no model for " + r.name
 	r.key = r.name + ("#fire" if power == FIRE and not better else "")
 	r.suited = false
@@ -230,7 +232,7 @@ func _cover(r: Dictionary, power: int) -> String:
 	elif better and ds:
 		var d = library._models[r.key].data
 		var body: bool = Library.entry(r.name).get("player", 0) == 1
-		r.live = (d.bone("skl_root") >= 0 and d.bone("face_1") >= 0) if body else d.source == "wiiu"
+		r.live = (d.bone("skl_root") >= 0 and d.bone("face_1") >= 0) if body else d.source == "wiiu" or rounded
 		r.enemy = Library.Table.SAME_BONES.has(r.name)
 	if r.live: return ""
 	if r.enemy: return "no Wii U model for " + r.name
@@ -260,9 +262,10 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 		var by := 0.0
 		if r.enemy: by = Library.Table.SAME_BONES[r.name].get("size", -1.0)
 		elif not body:                      # heads and caps were made in the size of their body
-			if e.get("solo", 0): by = 1.0 / library.fit(r.key).basis.x.x
+			if e.has("rounded"): by = 1.0
+			elif e.get("solo", 0): by = 1.0 / library.fit(r.key).basis.x.x
 			else: by = 0.9834 if r.name.begins_with("s_") or r.name.begins_with("small") else 1.8
-		c.setup(library._models[r.key], ds.data, not body and not r.enemy, by, Library.Table.SAME_BONES.get(r.name, {}).get("names", {}))
+		c.setup(library._models[r.key], ds.data, not body and not r.enemy and not e.has("rounded"), by, Library.Table.SAME_BONES.get(r.name, {}).get("names", {}))
 		add_child(c)
 		_parts[id] = {"character": c, "live": true, "look": ""}
 		if e.has("bone"):                 # with a cap the hair under it is not shown

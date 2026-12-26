@@ -181,7 +181,7 @@ const MODELS := {
 	"coin": {"what": "Star Coin", "class": "StarCoin", "solo": 1, "pack": ["star_coin"], "find": ["star_coinA"], "seen": 1},
 	"blie_coin": {"what": "Star Coin already taken", "class": "StarCoin", "solo": 1, "pack": ["star_coin"], "find": ["star_coinB"], "seen": 1},
 	"obj_e3_ring": {"what": "red ring", "class": "ObjE3Ring", "find": ["redring", "obj_redring", "ring"], "seen": 0},
-	"obj_big_kinoko": {"what": "Mega Mushroom", "class": "ContentObject", "none": "not in the game. The mushroom in the DS colours, drawn large", "find": ["I_kinoko"], "seen": 0},
+	"obj_big_kinoko": {"what": "Mega Mushroom", "class": "ContentObject", "solo": 1, "rounded": 1, "none": "not in the game. The model of the DS with a round shape, it stretches and jumps like there", "seen": 1},
 	"obj_goal_flag": {"what": "goal flag", "class": "GoalFlag", "find": ["goal_flag", "obj_goal_flag", "flag"], "clips": {"wait": ["wait", "flag_wait"]}, "seen": 0},
 	"obj_goal_flagR": {"what": "goal flag, secret exit", "class": "GoalFlag", "find": ["goal_flag", "obj_goal_flag", "flag"], "color": "red", "clips": {"wait": ["wait", "flag_wait"]}, "seen": 0},
 	"all_goal_flag": {"what": "goal pole", "class": "GoalFlag", "find": ["goal_pole", "obj_goal_pole"], "seen": 0},
