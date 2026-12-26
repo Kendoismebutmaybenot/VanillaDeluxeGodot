@@ -132,6 +132,97 @@ static func build(o: Dictionary, m: Dictionary) -> Dictionary:
 	return {"shader": code + "}\n", "samplers": samplers, "numbers": own}
 
 
+# ---------------------------------------------------------------- figures
+
+## Figures are drawn with the same steps, and their light maps are known: the game makes them from its light settings (env_pack: p_ for
+## players, e_ enemies, b_ bosses, i_ items, mo_ objects of the level, lm_default). The first one is a single light that goes half around
+## (Half-Lambert, squared: measured against pictures of the game) and has a reddish shade, the second one the gloss: a narrow light and a rim. Read there: directions, colours, 8th power.
+## letter: [to the light, to the gloss]
+const FIGURE_LIGHT := {"p": [Vector3(0.25, 0.5, 1.0), Vector3(0.5, 0.5, 1.0)], "i": [Vector3(0.25, 0.5, 1.0), Vector3(0.5, 0.5, 1.0)],
+	"e": [Vector3(-0.25, 0.5, 1.0), Vector3(-0.5, 0.5, 1.0)], "b": [Vector3(-0.25, 0.5, 1.0), Vector3(-0.5, 0.5, 1.0)], "mo": [Vector3(-0.25, 0.5, 1.0), Vector3(-0.5, 0.5, 1.0)]}
+const FIGURE_MAPS := """
+vec3 hd_seen(vec3 n) { return vec3(n.xy, sqrt(max(1.0 - dot(n.xy, n.xy), 0.0))); }      // the map is a ball seen from the front
+vec4 hd_map_1(vec3 n, vec3 to) { float half_way = clamp(dot(n, to) * 0.5 + 0.5, 0.0, 1.0); return vec4(mix(vec3(0.375, 0.25, 0.25), vec3(1.0), half_way * half_way), 1.0); }
+vec4 hd_map_2(vec3 n, vec3 to) { return vec4(vec3(0.0625 * pow(max(dot(n, to), 0.0), 8.0) + 0.25 * pow(1.0 - n.z, 2.0) * 0.75), 1.0); }
+"""
+
+static func has_steps(m: Dictionary) -> bool:
+	return int(m.get("steps", {}).get("tev_stage_num", "0")) > 0 and m.textures.any(func(t: Dictionary) -> bool: return t.name.begins_with("lm_0"))
+
+
+## m: a material of bfres.gd with "steps", its program. The same answer as Gx2Material.build().
+static func figure(m: Dictionary) -> Dictionary:
+	var o: Dictionary = m.steps
+	var p: Dictionary = m.get("params", {})
+	var cloth: bool = String(m.name).begins_with("mat_player") and m.name != "mat_player_eye"        # players 3 and 4 wear other colours
+	var code: String = "shader_type spatial;\nrender_mode %s, blend_mix, depth_draw_opaque, ambient_light_disabled, specular_disabled;\n" % ["cull_disabled", "cull_front", "cull_back", "cull_disabled"][m.cull]
+	code += "#include \"res://scripts/core/hd/wii/shaders/hd_char.gdshaderinc\"\n"
+	if cloth: code += "#include \"res://scripts/core/hd/wii/shaders/hd_paint.gdshaderinc\"\n"
+	code += "global uniform float hd_rays;\n" + FIGURE_MAPS
+	var samplers := {}
+	var own := []
+	var body := "\tvec4 prev = vec4(0.0), reg0 = %s, reg1 = %s, reg2 = %s;\n" % [_vec(p.get("tev_color0", [1.0, 1.0, 1.0, 1.0]), own), _vec(p.get("tev_color1", [0.0, 0.0, 0.0, 0.0]), own), _vec(p.get("tev_color2", [0.0, 0.0, 0.0, 0.0]), own)]
+	body += "\tvec4 tex, ras, seen = vec4(1.0); vec3 kc; float ka;\n\tvec3 ball = hd_seen(normalize(NORMAL));\n"
+	var corner := []
+	for ch in 2:
+		var flat: String = _vec(p.get("mat_color%d" % ch, [1.0, 1.0, 1.0, 1.0]), own)
+		var rgb: String = "in_col.rgb" if String(o.get("chan_ctrl%d_color" % ch, "")).begins_with("vtx") else flat + ".rgb"
+		var alpha: String = "in_col.a" if String(o.get("chan_ctrl%d_alpha" % ch, "")).begins_with("vtx") else flat + ".a"
+		corner.append("vec4(%s, %s)" % [rgb, alpha])
+	var main := -1                          # the picture that can be exchanged: faces, colours of a suit
+	for i in m.textures.size():
+		if main < 0 and m.textures[i].role == "color" and not m.textures[i].name.begins_with("lm_"): main = i
+	var count := int(o.tev_stage_num)
+	for n in count:
+		var ras: String = o.get("stage%d_ras_order" % n, "")
+		body += "\tras = %s;\n" % (corner[0] if ras.begins_with("color0") else corner[1] if ras.begins_with("color1") else "vec4(1.0)")
+		var map := int(String(o.get("stage%d_tex_map_order" % n, "tex_map0")).trim_prefix("tex_map"))
+		var at := int(String(o.get("stage%d_tex_coord_order" % n, "tex_coord0")).trim_prefix("tex_coord"))
+		var slot := int(String(o.get("tex_map%d" % map, "_a%d" % map)).trim_prefix("_a"))
+		var name: String = m.textures[slot].name if slot < m.textures.size() else ""
+		if name.begins_with("lm_0"):
+			var to: Array = FIGURE_LIGHT.get(name.substr(5), FIGURE_LIGHT.mo)
+			var second := name.begins_with("lm_02")
+			var d: Vector3 = to[1 if second else 0].normalized()
+			body += "\ttex = hd_map_%d(ball, (VIEW_MATRIX * vec4(%f, %f, %f, 0.0)).xyz);\n" % [2 if second else 1, d.x, d.y, d.z]
+		elif name == "": body += "\ttex = vec4(1.0);\n"
+		elif o.get("tex_coord%d_src_param" % at, "") == "src_nrm":      # a picture of what is mirrored, laid on the ball
+			samplers["t_%d" % slot] = slot
+			body += "\ttex = texture(t_%d, vec2(ball.x, -ball.y) * 0.5 + 0.5);\n" % slot
+		else:
+			var called := "t_color" if slot == main else "t_%d" % slot
+			samplers[called] = slot
+			var wrap: Array = m.textures[slot].wrap
+			body += "\ttex = hd_tex(%s, %s, ivec2(%d, %d));\n" % [called, _place(o, p, at, own), wrap[0], wrap[1]]
+			if slot == main:
+				if cloth: body += "\ttex.rgb = hd_cloth(tex.rgb);\n"
+				body += "\tseen = tex;\n\ttex.rgb *= hd_tint.rgb;\n"
+		var swap: String = o.get("swap_table" + str(o.get("stage%d_tex_map_swap" % n, "0")), "rgba")
+		if swap != "rgba" and swap.length() == 4: body += "\ttex = tex.%s;\n" % swap
+		body += "\tkc = %s; ka = %s;\n" % [_konst(o.get("stage_color%d_konst" % n, "konst_8_8.rgb"), p, true, own), _konst(o.get("stage_alpha%d_konst" % n, "konst_8_8.a"), p, false, own)]
+		var to_c: String = o.get("stage_color%d_out_reg" % n, "prev"); var to_a: String = o.get("stage_alpha%d_out_reg" % n, "prev")
+		body += "\t{ vec3 c = %s; float a = %s; %s.rgb = c; %s.a = a; }\n" % [_step("color", n, o), _step("alpha", n, o), to_c, to_a]
+	# Most solid figures leave the alpha empty at the end: then the one of the picture says where the holes are.
+	var last := "stage_alpha%d_" % (count - 1)
+	var empty: bool = ["a", "b", "c", "d"].all(func(k: String) -> bool: return String(o.get(last + k, "zero.a")).begins_with("zero"))
+	var alpha := "seen.a" if empty else "prev.a"
+	for s: String in samplers: code += "uniform sampler2D %s : filter_linear_mipmap_anisotropic, repeat_enable;\n" % s
+	code += "uniform int hd_hidden = -1;\nuniform float hd_off = 0.0;\nvarying vec4 in_col;\nvarying vec2 uv0;\nvarying vec2 uv1;\n"
+	code += "void vertex() {\n\tin_col = COLOR;\n\tuv0 = HD_UV0;\n\tuv1 = HD_UV1;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tif (hd_off > 0.5) VERTEX = vec3(0.0);\n}\n"
+	var values := {"hd_crisp": 0.6}
+	for i in own.size():
+		code += "uniform vec4 k%d;\n" % i
+		values["k%d" % i] = own[i]
+	if m.cutout: body += "\tif (%s < %f) discard;\n" % [alpha, m.alpha_ref]
+	code += "void fragment() {\n" + body
+	code += "\tprev.rgb = mix(prev.rgb, hd_flash.rgb, hd_flash.a);\n"
+	# This is the finished colour. Rays put their own light on it: there it is a surface as bright as those of the other figures.
+	code += "\tALBEDO = vec3(0.0); ROUGHNESS = 1.0; SPECULAR = 0.0;\n\tEMISSION = hd_linear(prev.rgb) * mix(1.0, 0.5, hd_rays);\n"
+	if m.soft: code += "\tALPHA = clamp(%s, 0.0, 1.0) * (1.0 + hd_m.w);\n" % alpha
+	else: code += "\tif (hd_faded(FRAGCOORD.xy)) discard;\n"
+	return {"shader": code + "}\n", "uniforms": values, "samplers": samplers, "sets": [0], "lit": true, "soft": m.soft}
+
+
 static func _place(o: Dictionary, p: Dictionary, n: int, own: Array) -> String:
 	var uv := "uv1" if o.get("tex_coord%d_src_param" % n, "src_tex0") == "src_tex1" else "uv0"
 	var name: String = o.get("tex_coord%d_mtx" % n, "")
