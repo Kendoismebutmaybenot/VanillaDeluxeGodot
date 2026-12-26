@@ -188,6 +188,10 @@ func strip() -> bool:
 		and st.battle.is_empty() and size.x > size.y * 1.3 and size.x < size.y * 2.0
 
 
+## A 3D style makes the next place ready: until then the window is black.
+func is_dark() -> bool: return game != null and game.has_method("is_covered") and game.is_covered()
+
+
 ## "World 1-1" between the map and a level: on the upper screen, the lower one is black.
 func card() -> bool: return game != null and int(game.state().get("kind", 0)) == CARD
 
@@ -499,13 +503,15 @@ func refresh() -> void:
 	if place.has("strip") and card(): follow = game.main_on_top()      # it does not change sides when the game prepares the level
 	top.texture = game.main_picture() if follow else game.sub_picture()
 	bottom.texture = game.sub_picture() if follow else game.main_picture()
-	var light_now := Color.BLACK if game.has_method("is_covered") and game.is_covered() else Color.WHITE
+	var covered := is_dark()
+	var light_now := Color.BLACK if covered else Color.WHITE
 	top.self_modulate = light_now
 	bottom.self_modulate = light_now
+	hud.modulate.a = 0.0 if covered and st.scene == "map" else 1.0        # a map comes all at once
 	if lies_over(): _look_below()
 	else: see = 0.0
 	if place.has("strip"): _look_at_strip()
-	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [card(), strip(), wall_behind(), lies_over(), game.draws_itself(), st.sub, st.mic, peek, size, game.main_size(), st.hud_in_picture, game.main_on_top(), side_paper(), st.crew.size()]
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [covered, card(), strip(), wall_behind(), lies_over(), game.draws_itself(), st.sub, st.mic, peek, size, game.main_size(), st.hud_in_picture, game.main_on_top(), side_paper(), st.crew.size()]
 	if key != _key:
 		_key = key
 		arrange()
@@ -769,7 +775,7 @@ func _draw() -> void:
 	if over_all or own or wall_behind() >= 0:
 		return
 	var d := MenuDraw.on(self, UiScreen.scale_for(size))
-	if UiSettings.num("wall") == 1 or card() and game.has_method("in_3d") and game.in_3d():      # the card belongs to the black
+	if UiSettings.num("wall") == 1 or is_dark() or card() and game.has_method("in_3d") and game.in_3d():      # the card belongs to the black
 		d.rect(Rect2(Vector2.ZERO, size / d.k), Color.BLACK)
 		return
 	if side_paper() < 0:

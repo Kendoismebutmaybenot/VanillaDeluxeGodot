@@ -21,6 +21,12 @@ static func is_wipe(b: PackedInt32Array, o: int, boxes: PackedFloat32Array) -> b
 
 func _init() -> void:
 	layer = -1   # over HdLight's finish, below counters and menus
+	visibility_changed.connect(_follow)
+
+
+## What is drawn without a node does not hide with its layer: the closed mask of a level would lie over the world map.
+func _follow() -> void:
+	if _item.is_valid(): RenderingServer.canvas_item_set_visible(_item, visible)
 
 
 func clear() -> void:
@@ -64,6 +70,7 @@ func show_moment(feed: HdFeed, t: float, window: Vector2) -> void:
 	if not _item.is_valid():
 		_item = RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(_item, get_canvas())
+		_follow()
 	RenderingServer.canvas_item_clear(_item)
 	if _points.is_empty() or _index.is_empty():
 		if _closed: RenderingServer.canvas_item_add_rect(_item, Rect2(Vector2.ZERO, window), Color.BLACK)
