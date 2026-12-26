@@ -69,8 +69,8 @@ In Deluxe, some blocks that hold a Fire Flower in Vanilla hold one of the three 
   |---|---|
   | 1 | Mario |
   | 2 | Luigi |
-  | 3 | Mario in yellow |
-  | 4 | Luigi in light blue |
+  | 3 | Yellow Toad |
+  | 4 | Blue Toad |
 
   All play in one picture and share lives and coins, and everybody has a stored item of his own. Somebody else shall have another controller? Options, Controls, Players.
 - **The flag:** when one of you takes it, the others have a moment to reach it, too. **Pipes:** when one goes into a pipe, the others can come after. Whoever does not is taken along.

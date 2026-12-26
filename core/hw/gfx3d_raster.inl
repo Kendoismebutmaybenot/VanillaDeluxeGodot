@@ -353,7 +353,7 @@ u32 suit_cloth(u16 usual, u16 fire, int suit) {
     return rgb6((u32) (c[0] * bright / 31 | c[1] * bright / 31 << 5 | c[2] * bright / 31 << 10));
 }
 
-void decode_plain(Texture &t) {
+void decode(Texture &t) {
     const int fmt = t.tex >> 26 & 7, n = t.w * t.h;
     const u32 addr = (t.tex & 0xffff) << 3;
     if (fmt == 5) {
@@ -389,34 +389,33 @@ void decode_plain(Texture &t) {
     }
 }
 
-// Players 3 and 4: the red and the green cloth in yellow (1) or light blue (2). Skin, hair, eyes, trousers and gloves have other
-// hues and stay. A colour is taken as grey plus cloth, so the edges between cloth and white stay soft. 6 bits per colour.
-// scripts/ui/kit/player_look.gd and the shader of the better models do the same with their pictures.
-u32 paint_cloth(u32 px, int who) {
-    static const int TARGET[2][3] = {{256, 205, 13}, {90, 200, 256}};
-    const int c[3] = {(int) (px & 63), (int) (px >> 8 & 63), (int) (px >> 16 & 63)};
-    const bool red = c[0] > c[1] && c[0] > c[2], green = c[1] > c[0] && c[1] > c[2];
-    if (!red && !green) return px;
-    const int one = red ? c[1] : c[0], low = imin(one, c[2]), cloth = c[red ? 0 : 1] - low, off = one > c[2] ? one - c[2] : c[2] - one;
-    const int share = imin((cloth - (red ? 14 : 5)) * 32, 256);  // nearly black or grey: not cloth
-    if (share <= 0 || off * (red ? 6 : 2) > cloth) return px;    // hues up to 10 degrees around red, 30 around green
-    const int much = imin(cloth * (red ? 287 : 486) >> 8, 63);
-    u32 out = px & 0xff000000;
-    for (int i = 0; i < 3; i++) out |= (u32) (c[i] + ((imin(low + (much * TARGET[who - 1][i] >> 8), 63) - c[i]) * share >> 8)) << (i * 8);
-    return out;
-}
-
-void decode(Texture &t) {
-    decode_plain(t);
-    if (const int who = t.pal >> 16 & 3)
-        for (int i = 0; i < t.w * t.h; i++) t.px[i] = paint_cloth(t.px[i], who > 2 ? 2 : who);
-}
-
 Buf<Texture *> g_to_decode;
+
+// A small picture in one colour, see hw_solid
+const Texture *solid_texture(u32 pal) {
+    enum { COLOURS = 128, SIZE = 8 };
+    static Texture made[COLOURS];
+    const u32 number = pal & 0x1fff;
+    if (!hw_solid || number >= COLOURS) return nullptr;
+    Texture &t = made[number];
+    if (!t.px) {
+        t.px = (u32 *) malloc(SIZE * SIZE * 4);
+        if (!t.px) abort();
+        const u32 c = hw_solid[number];
+        for (int i = 0; i < SIZE * SIZE; i++)
+            t.px[i] = ((c >> 16 & 255) * 63 + 127) / 255 | ((c >> 8 & 255) * 63 + 127) / 255 << 8 | ((c & 255) * 63 + 127) / 255 << 16 | 31u << 24;
+        t.w = t.h = SIZE;
+        t.shift = 3;
+        t.pal = pal;
+        t.made = 1;
+    }
+    t.used = g_render_no;
+    return &t;
+}
 
 const Texture *find_texture(u32 tex, u32 pal) {
     int fmt = tex >> 26 & 7;
-    if (!fmt) return nullptr;
+    if (!fmt) return pal >> 16 & HW_SOLID ? solid_texture(pal) : nullptr;
     tex &= TEX_KEY_MASK;
     if (fmt == 7) pal &= ~0x1fffu;
     Texture **slot = &g_tex_hash[mix(tex, pal) % TEX_HASH], *t = *slot;

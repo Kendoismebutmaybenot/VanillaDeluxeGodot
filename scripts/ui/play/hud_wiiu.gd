@@ -110,7 +110,10 @@ const FACE := [Vector2(57, 57), Vector2(50, 60)]
 
 
 static func _face(d: MenuDraw, who: int, at: Vector2, look := 0, s := 1.0, mod := Color.WHITE) -> void:
-	var n := PlayerLook.marked("hud_face%d" % who, look)
+	var n := PlayerLook.name_of("hud_face", who, look)
+	if look > 0 and MenuSkinWiiu.pic(n) == null:      # files that were read before 1.0.7
+		d.icon(PlayerLook.icon(who, look), at, 54.0 * s, mod)
+		return
 	put(d, n, at + Vector2(0, who), FACE[who] * s, mod)
 	put(d, n, at + Vector2(0, who - 2), FACE[who] * s, mod)
 

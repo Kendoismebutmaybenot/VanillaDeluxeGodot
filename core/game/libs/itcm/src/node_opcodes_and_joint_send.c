@@ -23,6 +23,7 @@ typedef struct Unk01ffa0fcLocal {
 } Unk01ffa0fcLocal;
 
 extern void (*NNS_G3dFuncSbcShpTable[])(UnkStruct_01ff9cd8 *a, u32 b, u8 *c, u32 d);
+extern int coop_toad_shape(void);  // PORT: coop, 1 = the shape was drawn in another form
 #include "autoload_3/model_render_scale_cache_and_state_records.h"
 #include "linked_list_ops.h"
 #include "autoload_3/model_render_state.h"
@@ -181,7 +182,7 @@ void NNSi_G3dFuncSbc_SHP(UnkStruct_01ff9cd8 *renderState, u32 option) {
     u8 *f;
     u32 g;
     c = renderState->mUnk_08;
-    if ((c & 0x200) == 0 && (c & 1) != 0 && (c & 2) == 0) {
+    if ((c & 0x200) == 0 && (c & 1) != 0 && (c & 2) == 0 && !coop_toad_shape()) {
         d = renderState->mUnk_dc;
         g = renderState->mUnk_00[1];
         e = d + *((u16 *) (d + 6));

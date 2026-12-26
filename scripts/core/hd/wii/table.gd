@@ -427,6 +427,22 @@ const SUITS := {
 }
 const ICE := 1
 
+## Players 3 and 4 are Yellow Toad and Blue Toad. "luigi_model%0" is the Toad in place of that model, %2 and %3 are his suits as above. The
+## core gives his bones the size of his body (core/coop/coop_toad.cpp). By suit: body, head, small body, small head, and the pictures of body
+## and head: two of three outfits (usual, fire, ice) for the blue one, then the yellow one, or one for each.
+const TOAD := {
+	0: ["KB_model", "KH_model", "SKB_model", "SKH_model", "player_body.%d", "player_head.%d"],
+	2: ["PLKB_model", "PLKH_model", "SKB_model", "SKH_model", "player_plbody.%d", "player_plhead.%d"],
+	3: ["MKB_model", "MKH_model", "SKB_model", "SKH_model", "player_mbody.%d", "player_mhead.%d"],
+}
+
+
+## Which of the first four in TOAD stands for this model of the DS, -1 = none (a cap by itself: a Toad's is his head)
+static func toad_part(ds: String) -> int:
+	var e: Dictionary = MODELS.get(ds, {})
+	if e.get("class", "") != "SlotPlayer": return -1
+	return (2 if ds.begins_with("s") else 0) + (0 if e.get("player", 0) else 1)
+
 const KIND_WORDS := [["dead", "damage", "down", "dow", "dam"], ["walk", "run", "move", "dash"], ["fly", "wing", "swim"], ["attack", "throw", "fire", "shoot"],
 	["jump", "jmp"], ["open"], ["wait", "stop", "idle"]]
 

@@ -11,6 +11,7 @@ const ROWS := 8
 var model: Model
 var materials: Array[ShaderMaterial] = []
 var size := 1.0                   # model units per DS model unit
+var own_root := false             # the whole thing sits on the bone as its own file has it: a Toad's head
 var spin := Vector2.ZERO           # turn of the parts that hang on a head (propeller), one step ago and now
 var neck_shift := [Vector3.ZERO, Vector3.ZERO]  # accumulated body offsets, last and now
 var _single := false
@@ -105,6 +106,7 @@ func _row(row: int, b: PackedFloat32Array, at: int, shift: Vector3) -> void:
 		if i == neck: neck_shift[row - LAST] = add
 		var m := t.basis * inv[i].basis
 		var at3 := t.origin + add + shift
+		if own_root and p < 0: at3 += t.basis * model.data.bind[i].origin / size
 		var o := (row * _w + i * 3) * 4
 		_data[o] = m.x.x / size; _data[o + 1] = m.y.x / size; _data[o + 2] = m.z.x / size; _data[o + 3] = at3.x
 		_data[o + 4] = m.x.y / size; _data[o + 5] = m.y.y / size; _data[o + 6] = m.z.y / size; _data[o + 7] = at3.y

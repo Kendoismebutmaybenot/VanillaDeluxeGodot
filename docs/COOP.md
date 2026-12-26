@@ -1,6 +1,6 @@
 # Playing together
 
-Several players in one game: Mario vs. Luigi for two (two views, as on two consoles) and the campaign for 2 to 4 (one picture for all). Players 3 and 4 are Mario in yellow and Luigi in light blue. Code: `core/coop`, hooks in `core/game` marked `PORT: coop`. When it is off, the game is the original, step for step.
+Several players in one game: Mario vs. Luigi for two (two views, as on two consoles) and the campaign for 2 to 4 (one picture for all). Players 3 and 4 are Yellow Toad and Blue Toad. Code: `core/coop`, hooks in `core/game` marked `PORT: coop`. When it is off, the game is the original, step for step.
 
 ## How to start
 - On one PC: Select a File, then **2, 3 or 4 Players** on the page Choose a Player. The first controller is player 1 and so on, the keyboard is the one after the last controller. A choice on the page Controls, Players always counts.
@@ -11,8 +11,8 @@ Several players in one game: Mario vs. Luigi for two (two views, as on two conso
 |---|---|
 | Players of the session | `CoopSession.players` 1 to 4, `LINK_START` with character 2 to 4 = so many players |
 | State for the menus | `hw_state_json`: `together`, and per player slot, place, power, facing, animation, stored item, `look`, `plays`, `returns` |
-| Lists for the 3D styles | `coop_who`: object, player, power, plays. Column 11 of `d3_model`: colours of that figure |
-| Colours of players 3 and 4 | `hw_paint` around the drawing of a player. The 3D part keeps it with every polygon (`paint_cloth` in `core/hw/gfx3d_raster.inl`), also in saved states. The better models do it in `hd_paint.gdshaderinc`, menus and faces in `scripts/ui/kit/player_look.gd` |
+| Lists for the 3D styles | `coop_who`: object, player, power, plays. Column 11 of `d3_model`: 1 = Yellow Toad, 2 = Blue Toad |
+| Yellow Toad and Blue Toad | `core/coop/coop_toad.cpp`: the bones of Mario and Luigi in the size of a Toad, with a shape of our own (`toad_shape.py` makes it for the core and the menus). The rules still see hands and feet where the brothers have them. With the player's own Wii U files `scripts/core/hd/wii/players.gd` puts the Toads of that game on the same bones (`TOAD` in `table.gd`). Faces: `scripts/ui/kit/player_look.gd`, figures in the menus: `toad_figure.gd` and `menu_figure.gd` |
 | Faces and items on the screen | `GameState.crew`, drawn by `hud_view.gd`, `hud_ds.gd`, `hud_wiiu.gd` |
 
 With three and four, nobody changes places when a controller is pulled out (`CoreInput.keep_seats`).

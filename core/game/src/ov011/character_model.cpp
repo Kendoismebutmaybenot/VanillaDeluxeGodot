@@ -16,6 +16,9 @@
 #include "matrix_copy_43_to_44_and_identity.h"
 #include "fixed_vector_math_3.h"
 #include "linked_list_ops.h"
+#include "coop.h"
+
+void coop_toad_draw(CharacterModel *model, Vector *scale, u32 paletteRow, BOOL hidden, u32 diffuse, u32 ambient, BOOL shine);
 
 inline void *ModelRender::operator new(__SIZE_TYPE__ size) {
     return ForwardAllocFromCurrentHeap(size);
@@ -281,6 +284,10 @@ void CharacterModel::Draw(MtxFx43 *matrix, Vector *scale, u32 paletteRow, BOOL d
     currentAnimationObject->mFrame = mBodyFrameCounter.mFramePosition;
     currentAnimationObject->mRatio = mBlendRatio;
     otherAnimationObject->mRatio = 0x1000 - mBlendRatio;
+    if ((hw_paint & 3) != 0) {  // PORT: coop, players 3 and 4 are Yellow Toad and Blue Toad
+        coop_toad_draw(this, scale, paletteRow, drawFlag, diffuseColor, ambientColor, drawUntexturedPass);
+        return;
+    }
     if (drawUntexturedPass != 0) {
         SetBodyPolygonModeTwo(bodyModel);
         bodyModel->DrawWithScale(scale);

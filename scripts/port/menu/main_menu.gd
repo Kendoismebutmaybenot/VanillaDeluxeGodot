@@ -47,6 +47,7 @@ var _born := {}             # key -> time a "pop" piece appeared
 var _header := ""
 var _hints: Array = []
 var _live := {}             # name -> 3D viewport
+var _early := {}            # name -> [who, look]: figures of the DS that stand there while those of the Wii U game are being read
 var _sizes := {}            # and the most pixels this page needs of it: one figure can stand on it more than once
 var _old: Node2D         # parts of the last screen
 var _new: Node2D
@@ -346,12 +347,23 @@ func _pose_all() -> void:
 			p.part.watch(p.watch.call())
 
 
+## A figure of the DS stands on a piece only until the better one is read: then the piece is drawn once more.
+func _change_figures() -> void:
+	for key: String in _early.keys():
+		if not MenuFigure.is_ready(_early[key][0], _early[key][1]): continue
+		_early.erase(key)
+		if _live.has(key): _live[key].sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		for p in pieces:
+			if p.part and key in p.part.get_meta(&"figures", []): p.part.queue_redraw()
+
+
 func animate() -> void:
 	if gone.size() > 0 and now - _gone_at >= LEAVE:
 		for p in gone:
 			p.part.free()
 		gone.clear()
 	_look_ahead()
+	_change_figures()
 	_pose_all()
 	for v: Dictionary in _live.values():
 		if v.sv.render_target_update_mode != SubViewport.UPDATE_DISABLED:
@@ -500,6 +512,7 @@ func _character(who: int, px: int, cam := 34.0, cam_y := 14.0) -> Dictionary:
 	if _own_figures():
 		var own := _figure(who, look, px, cam, cam_y)
 		if not own.is_empty(): return own
+		if not MenuFigure.is_ready(who, look): _early[key] = [who, look]
 	if v.is_empty():
 		var body := RomStore.get_model("/player/%s_model_LZ.bin" % name, 1)
 		var head := RomStore.get_model("/player/%s_head_cap_LZ.bin" % name, 1, {"@texmtx": 1})
@@ -508,14 +521,12 @@ func _character(who: int, px: int, cam := 34.0, cam_y := 14.0) -> Dictionary:
 			return {}
 		var sv := _viewport(px, cam, Vector3(0, cam_y, 100), 0.55, true)
 		var skel := body.build()
-		PlayerLook.dress(skel, look)
+		if look > 0: ToadFigure.dress(skel, look)
 		sv.add_child(skel)
 		var att := BoneAttachment3D.new()
 		skel.add_child(att)
 		att.bone_name = "face_1"
-		var top := head.build()
-		PlayerLook.dress(top, look)
-		att.add_child(top)
+		att.add_child(head.build() if look == 0 else ToadFigure.head(look))
 		var wait := "wait" if who == 0 else "L_wait"
 		v = {"sv": sv, "skel": skel, "anim": anim, "rests": body.bones.map(func(b): return b.rest), "name": wait,
 			"frames": int(anim.anims[wait].frames) if anim.anims.has(wait) else 1, "key": key}
@@ -864,7 +875,8 @@ func _build_player() -> void:
 			_p(Rect2(cx - 300, 191, 600, 399), 0, "", func(d: MenuDraw): _glow(d, Vector2(300, 180)))
 		var big: float = [0.36, 0.33, 0.29, 0.25][many - 1] if on else [0.3, 0.26, 0.23, 0.2][many - 1]
 		var gap: float = [0.0, 106.0, 84.0, 68.0][many - 1] if on else [0.0, 82.0, 58.0, 44.0][many - 1]
-		var x := func(p: int) -> float: return 200.0 + (p - (many - 1) / 2.0) * gap - (maxf(0.0, cx + gap * (many - 1) / 2.0 + 300.0 * big - V.x + 12.0) if on else 0.0)      # nobody stands outside
+		var row: float = gap * [0.0, 1.0, 2.2, 3.55][many - 1]         # the Toads have wide caps
+		var x := func(p: int) -> float: return 200.0 + gap * [0.0, 1.0, 2.2, 3.55][p] - row / 2.0 - (maxf(0.0, cx + row / 2.0 + 330.0 * big - V.x + 12.0) if on else 0.0)      # nobody stands outside
 		_p(Rect2(cx - 200, 200, 400, 380), 0, "char" if on else "", func(d: MenuDraw):
 			for p in range(many - 1, -1, -1): _draw_character(d, p if many > 1 else i, Vector2(x.call(p), ground - 200), big, not on))
 		_p(Rect2(cx - step / 2.0, 200, step, 380), 0, "", func(_d: MenuDraw): pass, _accept if on else _hover.bind(i), _hover.bind(i))

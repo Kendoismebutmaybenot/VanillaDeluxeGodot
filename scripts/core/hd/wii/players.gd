@@ -16,7 +16,7 @@ const LivePose := preload("live_pose.gd")
 const CarryPose := preload("carry_pose.gd")
 
 const MODEL := 12                 # numbers per row of d3_model, see core/ext/host/host_lists.cpp
-const PAINT := 11                 # column of d3_model: colours of player 3 (1) or player 4 (2)
+const PAINT := 11                 # column of d3_model: player 3 (1, Yellow Toad) or player 4 (2, Blue Toad)
 const POWER := 40                 # column of the "state" list
 const FIRE := 2
 const SHELL := 5
@@ -81,6 +81,7 @@ func step(feed) -> void:
 	var together: PackedInt32Array = l.get("coop_who", PackedInt32Array()) if flat else PackedInt32Array()
 	for i in range(0, together.size() - 3, 4): powers[together[i]] = together[i + 2]
 	for b in bodies: b.power = powers.get(m[b.row * MODEL + 2], power)
+	if together.size() > 8: _call_toads(l.has("deluxe") and l.deluxe.size() > 0)
 	var skins := _skins_of(l, bodies) if flat else {}      # on the map the palettes of the forms share one number
 	var suits: Dictionary = Frozen.rows(l, Frozen.PLAYER)       # Deluxe game mode: what the fire form really is
 	if l.has("deluxe") and l.deluxe.size():      # read the suits before the first one is picked up
@@ -121,7 +122,6 @@ func step(feed) -> void:
 					part_last += body_pose.neck_shift[0]
 					part_now += body_pose.neck_shift[1]
 				_live(id, r, l, m, part_now, part_last, FIRE if skins.get(b.row, b.power == FIRE) else 0)
-				_parts[id].character.set_instance_shader_parameter("hd_paint", float(r.paint))
 				_parts[id].character.set_instance_shader_parameter("hd_flash", flash if hit.has(r.row) else Color(0, 0, 0, 0))
 				_note(_parts[id], m[r.row * MODEL + 2], feed)
 				if gone: _parts[id].character.visible = false
@@ -136,7 +136,6 @@ func step(feed) -> void:
 			p.now = r.now.translated(now); p.last = r.last.translated(last)
 			p.character.visible = not gone
 			p.character.flash(flash if hit.has(r.row) else Color(0, 0, 0, 0))
-			p.character.cloth(r.paint)
 			var kinds: Dictionary = Library.Table.BY_KIND.get(r.name, {})
 			for k in kinds:                   # back to the model's own picture first: figures are used again
 				for x in kinds[k]: p.character.picture(x, "_a0", kinds.get(m[r.row * MODEL + 3], {}).get(x, ""))
@@ -153,6 +152,17 @@ func step(feed) -> void:
 	for i in range(0, q.size(), 20):
 		if hide.has(q[i + 10]): q[i + 6] = 4      # a kind that HdPieces leaves out
 	l.d3_batch = q
+
+
+# Reads the Toads as soon as more than two play, one after the other
+var _called := 0
+func _call_toads(suits: bool) -> void:
+	var all := ["small_model%0", "small_head_cap%0", "s_luigi_model%0", "s_luigi_head_c%0", "mario_model%0", "mario_head_cap%0", "luigi_model%0", "luigi_head_cap%0"]
+	if suits: all += ["mario_model%2", "mario_head_cap%2", "luigi_model%2", "luigi_head_cap%2", "mario_model%3", "mario_head_cap%3", "luigi_model%3", "luigi_head_cap%3"]
+	if _called >= all.size() or library.find(all[0]).is_empty(): return
+	if _called == 0 or library.is_ready(all[_called - 1]):
+		library.prepare(all[_called])
+		_called += 1
 
 
 # Body row -> true if it is drawn in the fire colours. While the form changes, the game flickers between both, so its
@@ -210,15 +220,26 @@ func show_moment(feed, t0: float) -> void:
 # Finds model and clips. "" = covered, else the reason why not.
 func _cover(r: Dictionary, power: int) -> String:
 	# shell form: the body is the usual one, its blue shell is a model only the DS has and stays with hd_pieces.gd
-	if not library.is_ready(r.name):
-		library.prepare(r.name)
+	r.toad = r.paint > 0
+	r.suited = false
+	var base: String = r.name
+	if r.toad:
+		if Library.Table.toad_part(r.name) < 0: return "no Toad for " + r.name
+		base = r.name + "%0"
+		if library.find(base).is_empty(): return "no Toad in the files"      # the core draws one of our own
+	if not library.is_ready(base):
+		library.prepare(base)
 		return "still reading"
 	var rounded: bool = Library.entry(r.name).has("rounded")       # the DS model itself, only smoother
-	var better: bool = library._models.get(r.name) != null and (library._models[r.name].data.source != "ds" or rounded)
-	if not better and not from_ds: return "no model for " + r.name
-	r.key = r.name + ("#fire" if power == FIRE and not better else "")
-	r.suited = false
-	if better and Library.Table.SUITS.get(r.suit, {}).has(r.name):
+	var better: bool = library._models.get(base) != null and (library._models[base].data.source != "ds" or rounded)
+	if not better and not from_ds or r.toad and not better: return "no model for " + base
+	r.key = base + ("#fire" if power == FIRE and not better else "")
+	if r.toad:
+		var worn := "%s%%%d" % [r.name, r.suit]
+		if r.suit >= 2 and Library.Table.TOAD.has(r.suit) and Library.Table.toad_part(r.name) < 2 and not library.find(worn).is_empty():
+			if not library.is_ready(worn): library.prepare(worn)
+			elif library._models.get(worn) != null and library._models[worn].data.source != "ds": r.key = worn; r.suited = true
+	elif better and Library.Table.SUITS.get(r.suit, {}).has(r.name):
 		var in_suit := "%s@%d" % [r.name, r.suit]
 		if not library.is_ready(in_suit): library.prepare(in_suit)         # the usual body until it is read
 		elif library._models.get(in_suit) != null: r.key = in_suit; r.suited = true
@@ -268,7 +289,8 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 		c.setup(library._models[r.key], ds.data, not body and not r.enemy and not e.has("rounded"), by, Library.Table.SAME_BONES.get(r.name, {}).get("names", {}))
 		add_child(c)
 		_parts[id] = {"character": c, "live": true, "look": ""}
-		if e.has("bone"):                 # with a cap the hair under it is not shown
+		c.own_root = r.toad and not body
+		if e.has("bone") and not r.toad:  # with a cap the hair under it is not shown
 			c.hide_part("mat_player_hat", e.get("bare", 0) == 1)
 			c.hide_part("mat_player_hair", e.get("bare", 0) != 1)
 	var p: Dictionary = _parts[id]
@@ -292,10 +314,17 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 		if a.kind != "M.PT" and a.kind != "M.TP": continue
 		for k in face_keys.call(a.file, a.index):
 			if k[0] <= a.frame + 0.01: face = FACES.get(k[1], 0)
-	var look := "%d|%d|%d" % [face, power, r.suit]
+	var look := "%d|%d|%d|%d" % [face, power, r.suit, r.paint]
 	if p.look == look: return
 	p.look = look
 	c.picture("mat_player_eye", "player_eye.%d" % face)
+	if r.toad:
+		var yellow: int = 1 if r.paint == 1 else 0
+		var worn: Array = Library.Table.TOAD[r.suit if r.suited else 0]
+		var number := yellow if r.suited else yellow * 3 + (0 if power != FIRE else 2 if r.suit == Library.Table.ICE else 1)
+		c.picture("mat_player_body", worn[4] % number)
+		c.picture("mat_player_hat", worn[5] % number)
+		return
 	if r.suited: return
 	var skin := 0 if power != FIRE else 2 if r.suit == Library.Table.ICE else 1
 	c.picture("mat_player_body", "player_body.%d" % skin)

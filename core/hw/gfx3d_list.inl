@@ -144,7 +144,7 @@ void track_model(Track &l) {
 
 void track_before(u32 cmd) {
     const bool matrix = cmd >= 0x10 && cmd <= 0x1c;
-    if (!matrix && cmd != 0x40) return;
+    if ((!matrix && cmd != 0x40) || hw_quiet) return;
     Track &l = g_build->t;
     if (!l.on) return;
     ask_source();
@@ -357,7 +357,7 @@ void track_after(u32 cmd, const u32 *p) {
         default: break;
     }
     // While the model code works on a node, every matrix it leaves is one more step of that node's matrix
-    if (cmd >= 0x11 && cmd <= 0x1c && (g.mode == 1 || g.mode == 2) && l.on && t.model >= 0 && t.src.bone >= 0) {
+    if (cmd >= 0x11 && cmd <= 0x1c && (g.mode == 1 || g.mode == 2) && l.on && t.model >= 0 && t.src.bone >= 0 && !hw_quiet) {
         const TModel &m = l.model[t.model];
         if (t.src.bone < m.info.node_count) {
             TBone &b = l.bone[m.first_bone + t.src.bone];
@@ -484,8 +484,9 @@ void finish_texture(Texture &t) {
         for (u32 i = 0; i < PAL_ENTRIES[fmt]; i++) pal = hash_step(pal, pal16(pal_base(t) + i * 2));
     }
     if (t.pal >> 16) pal = hash_step(pal, t.pal >> 16);  // hw_paint
+    if (!fmt) shape = pal = hash_step(pal, t.pal & 0x1fff);  // solid_texture
     t.shape = shape;
-    t.palette = PAL_ENTRIES[fmt] || fmt == 5 ? pal : 0;
+    t.palette = PAL_ENTRIES[fmt] || fmt == 5 || !fmt ? pal : 0;
     if (t.alpha) spread_colors(t.rgba, t.w, t.h, (u8 *) (t.rgba + n));
 }
 

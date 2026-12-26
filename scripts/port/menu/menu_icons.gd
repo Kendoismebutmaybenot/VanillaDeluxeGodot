@@ -81,6 +81,8 @@ static func _make() -> void:
 	var s := {}
 	s["im_marioIcon_01"] = _cap(["#ff6a5c", "#ec1c24", "#b30b1a"], "#e0151f", "M51 42 L51 27 L60 37 L69 27 L69 42")
 	s["im_luijiIcon_01"] = _cap(["#7fe36a", "#28a93a", "#0f7a30"], "#1c9a37", "M54 26 L54 43 L67 43")
+	s["im_toadIcon_01"] = _toad(["#ffc23c", "#ff9d0a"])
+	s["im_toadIcon_02"] = _toad(["#4a6cff", "#1626d8"])
 	s["im_coin_01"] = _coin()
 	s["im_collectionCoin_01"] = _star_coin(true)
 	s["im_collectionOff_00"] = _star_coin(false)
@@ -146,6 +148,17 @@ static func _cap(col: Array, ink: String, letter: String) -> Array:
 		"<circle cx='60' cy='35' r='19' fill='%s' fill-opacity='0.55'/><circle cx='60' cy='34.5' r='17.5' fill='url(#c)'/><path d='%s' stroke='%s' stroke-width='5.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/>" % [EDGE, letter, ink] +
 		"<path d='%s' fill='%s'/><path d='M15 66 C28 50 92 50 105 66 C112 77 107 85 98 83 C74 73 46 73 22 83 C13 85 8 77 15 66 Z' fill='url(#b)'/>" % [peak, EDGE] +
 		"<path d='M24 64 C40 54 80 54 96 64' stroke='#fff' stroke-opacity='0.5' stroke-width='4' stroke-linecap='round' fill='none'/>"]
+
+
+## The face of a Toad: the white cap with its spots over a smile
+static func _toad(dot: Array) -> Array:
+	var cap := "M8 56 C2 20 28 6 60 6 C92 6 118 20 112 56 C110 68 98 72 88 68 C72 60 48 60 32 68 C22 72 10 68 8 56 Z"
+	var face := "M30 56 C26 84 40 93 60 93 C80 93 94 84 90 56 Z"
+	return [120, 98, _defs([_ramp("a", [[0, "#ffffff"], [0.6, "#ffffff"], [1, "#cdd5e6"]]), _ramp("b", [[0, "#e59a6a"], [0.45, "#ffcf9f"], [1, "#f5b27e"]]), _ramp("c", [[0, dot[0]], [1, dot[1]]]), "<clipPath id='k'><path d='%s'/></clipPath>" % cap]) +
+		"<path d='%s' fill='%s' stroke='%s' stroke-width='11' stroke-linejoin='round'/><path d='%s' fill='%s' stroke='%s' stroke-width='11' stroke-linejoin='round'/>" % [face, EDGE, EDGE, cap, EDGE, EDGE] +
+		"<path d='%s' fill='url(#b)'/><path d='%s' fill='url(#a)'/>" % [face, cap] +
+		"<g clip-path='url(#k)'><ellipse cx='60' cy='30' rx='20' ry='18' fill='url(#c)'/><ellipse cx='9' cy='45' rx='15' ry='18' fill='url(#c)'/><ellipse cx='111' cy='45' rx='15' ry='18' fill='url(#c)'/></g>" +
+		_eyes(60, 73, 10.5, 7.5) + "<path d='M49 84 C54 88.5 66 88.5 71 84' stroke='#8a3d22' stroke-width='3.4' stroke-linecap='round' fill='none'/>"]
 
 
 static func _coin() -> Array:

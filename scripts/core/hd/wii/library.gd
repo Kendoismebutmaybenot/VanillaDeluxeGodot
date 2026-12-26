@@ -129,6 +129,13 @@ static func entry(key) -> Dictionary:
 		var suit: Dictionary = entry(name).duplicate()
 		suit.find = [Table.SUITS[int(key.get_slice("@", 1))][name]]
 		return suit
+	if key is String and key.contains("%"):
+		var ds: String = key.get_slice("%", 0)
+		var toad: Dictionary = entry(ds).duplicate()
+		toad.pack = ["KinopioMdl"]
+		toad.find = [Table.TOAD[int(key.get_slice("%", 1))][Table.toad_part(ds)]]
+		toad.ds = ds
+		return toad
 	if key is String: key = key.get_slice("#", 0)
 	if key is int:
 		var e: Dictionary = Table.SPRITES.get(key, {})

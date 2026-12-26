@@ -154,10 +154,8 @@ static func has_steps(m: Dictionary) -> bool:
 static func figure(m: Dictionary) -> Dictionary:
 	var o: Dictionary = m.steps
 	var p: Dictionary = m.get("params", {})
-	var cloth: bool = String(m.name).begins_with("mat_player") and m.name != "mat_player_eye"        # players 3 and 4 wear other colours
 	var code: String = "shader_type spatial;\nrender_mode %s, blend_mix, depth_draw_opaque, ambient_light_disabled, specular_disabled;\n" % ["cull_disabled", "cull_front", "cull_back", "cull_disabled"][m.cull]
 	code += "#include \"res://scripts/core/hd/wii/shaders/hd_char.gdshaderinc\"\n"
-	if cloth: code += "#include \"res://scripts/core/hd/wii/shaders/hd_paint.gdshaderinc\"\n"
 	code += "global uniform float hd_rays;\n" + FIGURE_MAPS
 	var samplers := {}
 	var own := []
@@ -195,7 +193,6 @@ static func figure(m: Dictionary) -> Dictionary:
 			var wrap: Array = m.textures[slot].wrap
 			body += "\ttex = hd_tex(%s, %s, ivec2(%d, %d));\n" % [called, _place(o, p, at, own), wrap[0], wrap[1]]
 			if slot == main:
-				if cloth: body += "\ttex.rgb = hd_cloth(tex.rgb);\n"
 				body += "\tseen = tex;\n\ttex.rgb *= hd_tint.rgb;\n"
 		var swap: String = o.get("swap_table" + str(o.get("stage%d_tex_map_swap" % n, "0")), "rgba")
 		if swap != "rgba" and swap.length() == 4: body += "\ttex = tex.%s;\n" % swap

@@ -35,7 +35,7 @@ const HOLE := Color8(173, 165, 140)
 const SIZES := [[Vector2i(8, 8), Vector2i(16, 16), Vector2i(32, 32), Vector2i(64, 64)], [Vector2i(16, 8), Vector2i(32, 8), Vector2i(32, 16), Vector2i(64, 32)],
 	[Vector2i(8, 16), Vector2i(8, 32), Vector2i(16, 32), Vector2i(32, 64)]]
 ## Names of menu_icons.gd that the DS game has a picture for.
-const ICONS := {"im_marioIcon_01": "head0", "im_luijiIcon_01": "head1", "im_coin_01": "coin", "im_timer_00": "clock", "im_collectionCoin_01": "star",
+const ICONS := {"im_marioIcon_01": "head0", "im_luijiIcon_01": "head1", "im_toadIcon_01": "head_toad1", "im_toadIcon_02": "head_toad2", "im_coin_01": "coin", "im_timer_00": "clock", "im_collectionCoin_01": "star",
 	"im_kinoko_02": "item1", "im_fireFlower_02": "item2", "im_shell_DS": "item3", "im_mameKinoko_02": "item4", "im_mega_DS": "item5",
 	"im_iceFlower_02": "item2x1", "im_propeller_02": "item2x2", "im_acorn_02": "item2x3", "flag": "flag", "castle": "castle"}
 
@@ -110,6 +110,7 @@ static func _list(list: Array, sheet := LOW) -> Array:
 
 
 static func _make(name: String) -> Array:
+	if name.begins_with("head_toad"): return _toad(name.trim_prefix("head_toad").to_int() - 1)
 	if name.begins_with("item2x"):
 		var kind := name.trim_prefix("item2x").to_int() - 1
 		return [_extras[kind], Vector2i(32, 32)] if kind < _extras.size() else _list(SPRITES["item2"])
@@ -152,12 +153,26 @@ static func _course(kind: int) -> Array:
 	return [img.get_region(COURSE), Vector2i.ZERO] if img else [null, Vector2i.ZERO]
 
 
-## "head0#1": in the colours of player 3, see PlayerLook.
 static func image(name: String) -> Image:
-	if not _parts.has(name):
-		_parts[name] = _make(PlayerLook.bare(name))
-		_parts[name][0] = PlayerLook.paint(_parts[name][0], PlayerLook.look_in(name))
+	if not _parts.has(name): _parts[name] = _make(name)
 	return _parts[name][0]
+
+
+## The face of a Toad for players 3 and 4, dot by dot beside those of the brothers, which have 24 x 24 dots
+const TOAD := [
+	".....OOOOOO.....", "...OOWSSSSWOO...", "..OWWSSSSSSWWO..", ".OWWWSSSSSSWWWO.", ".OSWWWSSSSWWWSO.", "OSSWWWWWWWWWWSSO", "OSSSWWWWWWWWSSSO", "OSSSWWWWWWWWSSSO",
+	"OGSGWOOOOOOWGSGO", ".OGGOFFFFFFOGGO.", "..OOFFEFFEFFOO..", "...OFFEFFEFFO...", "...OFFFFFFFFO...", "...OLFFMMFFLO...", "....OLFFFFLO....", ".....OOOOOO....."]
+const TOAD_COLOURS := {"O": Color8(24, 24, 32), "W": Color8(255, 255, 255), "G": Color8(200, 204, 216), "F": Color8(255, 200, 152), "L": Color8(232, 160, 112), "E": Color8(24, 24, 32), "M": Color8(168, 72, 48)}
+const TOAD_SPOTS := [Color8(255, 168, 24), Color8(40, 56, 240)]
+
+
+static func _toad(who: int) -> Array:
+	var img := Image.create_empty(24, 24, false, Image.FORMAT_RGBA8)
+	for y in TOAD.size():
+		for x: int in TOAD[y].length():
+			var c: String = TOAD[y][x]
+			if c != ".": img.set_pixel(4 + x, 4 + y, TOAD_SPOTS[who] if c == "S" else TOAD_COLOURS[c])
+	return [img, _make("head0")[1]]
 
 
 static func middle(name: String) -> Vector2:

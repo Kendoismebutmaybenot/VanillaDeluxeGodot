@@ -70,10 +70,14 @@ extern void (*snd_alarm_callback)(uint32_t data);
 extern int snd_gain[3];
 extern int snd_direct;                    // 1 (normal): the game's surround effect without its detour of 31 ms. 0: as on the console
 extern const int *snd_effect_type;        // where the game keeps its choice: 0 stereo, 1 surround, 2 headphones, 3 mono
-// Who is drawn right now: 0 = as it is, 1 = player 3, 2 = player 4. The game sets it around the drawing of a player. Every polygon
-// that is sent meanwhile remembers it, and the red and green cloth in its texture becomes yellow (1) or light blue (2).
+// Who is drawn right now: 0 = as it is, 1 = player 3 (Yellow Toad), 2 = player 4 (Blue Toad), see core/coop/coop_toad.cpp. The game sets
+// it around the drawing of a player. Every polygon that is sent meanwhile remembers it.
 // Bits 2 and 3: a suit of the Deluxe mode (ExtraPower), its cloth takes the place of the white one of the fire suit.
+// HW_SOLID: a polygon without a picture has colour number PLTT_BASE of hw_solid (0xRRGGBB), as if its picture were all in that colour.
+enum { HW_SOLID = 64 };
 extern int hw_paint;
+extern const uint32_t *hw_solid;
+extern int hw_quiet;                      // 1 = the draw list does not take what is sent: only its matrices are wanted
 
 // For online play: called for every command the driver takes, and with id -1 after each driver step. owner: see sound_owner.
 typedef struct SndCommand { int32_t id; uint32_t arg[4]; const void *record; } SndCommand;

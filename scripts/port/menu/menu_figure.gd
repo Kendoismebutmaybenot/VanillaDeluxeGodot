@@ -1,14 +1,15 @@
 class_name MenuFigure
 extends Node3D
-## Mario or Luigi for the menus, out of the player's Wii U files, standing as in the game: his bones take their places from the waiting
+## Mario, Luigi or a Toad for the menus, out of the player's Wii U files, standing as in the game: his bones take their places from the waiting
 ## movement of the DS figure, exactly as LivePose does it in a level.
 ##
-##   MenuFigure.make(who, look)      look: colours, see PlayerLook. null while the files are still being read, or when there is no such figure
+##   MenuFigure.make(who, look)      look: which Toad, see PlayerLook. null while the files are still being read, or when there is no such figure
 ##   show_at(frame)            frame of the DS movement, 60 in a second
 
 const Library := preload("res://scripts/core/hd/wii/library.gd")
 const LivePose := preload("res://scripts/core/hd/wii/live_pose.gd")
 const HEAD := 1.8                  # heads were made in the size of their body, see players.gd
+const TOAD := 0.6                  # the body of a Toad against that of a brother, as in core/coop/coop_toad.cpp
 
 static var _lib: RefCounted
 
@@ -17,6 +18,7 @@ var _head: LivePose
 var _world: Callable
 var _frames := 1.0
 var _neck := 0
+var _size := 1.0
 
 
 static func there() -> bool: return WiiUFiles.root() != ""
@@ -27,14 +29,15 @@ static func make(who: int, look := 0) -> MenuFigure:
 	if _lib == null: _lib = Library.new()
 	var name: String = ["mario", "luigi"][who]
 	var ready_now := true
-	for part: String in [name + "_model", name + "_head_cap"]:
+	var toad := "%0" if look > 0 else ""
+	for part: String in [name + "_model" + toad, name + "_head_cap" + toad]:
 		if not _lib.is_ready(part):
 			_lib.prepare(part)
 			ready_now = false
 	if not ready_now: return null
 	var ds = _lib._ds_model(name + "_model")
 	var top = _lib._ds_model(name + "_head_cap")
-	for part: String in [name + "_model", name + "_head_cap"]:
+	for part: String in [name + "_model" + toad, name + "_head_cap" + toad]:
 		if _lib._models.get(part) == null or _lib._models[part].data.source != "wiiu": return null
 	var wait := "wait" if who == 0 else "L_wait"
 	if ds == null or top == null or not ds.clips().has(wait) or ds.data.bone("face_1") < 0: return null
@@ -44,16 +47,30 @@ static func make(who: int, look := 0) -> MenuFigure:
 	f._frames = maxf(1.0, clip.frames)
 	f._neck = ds.data.bone("face_1")
 	f._body = LivePose.new()
-	f._body.setup(_lib._models[name + "_model"], ds.data, false)
+	f._body.setup(_lib._models[name + "_model" + toad], ds.data, false)
 	f._head = LivePose.new()
-	f._head.setup(_lib._models[name + "_head_cap"], top.data, true, HEAD)
-	f._head.hide_part("mat_player_hat", false)
-	f._head.hide_part("mat_player_hair", true)
-	for part: LivePose in [f._body, f._head]:
-		f.add_child(part)
-		part.set_instance_shader_parameter("hd_paint", float(look))
+	f._head.setup(_lib._models[name + "_head_cap" + toad], top.data, true, HEAD)
+	if look > 0:
+		f._size = TOAD
+		f._head.own_root = true
+		var worn: Array = Library.Table.TOAD[0]
+		f._body.picture("mat_player_body", worn[4] % (3 if look == 1 else 0))
+		f._head.picture("mat_player_hat", worn[5] % (3 if look == 1 else 0))
+	else:
+		f._head.hide_part("mat_player_hat", false)
+		f._head.hide_part("mat_player_hair", true)
+	for part: LivePose in [f._body, f._head]: f.add_child(part)
 	f.show_at(0.0)
 	return f
+
+
+## Nothing more to wait for: make() gives a figure now, or never.
+static func is_ready(who: int, look := 0) -> bool:
+	if _lib == null: return false
+	var toad := "%0" if look > 0 else ""
+	for part: String in ["_model", "_head_cap"]:
+		if not _lib.is_ready(["mario", "luigi"][who] + part + toad): return false
+	return true
 
 
 static func failed(who: int) -> bool:
@@ -62,10 +79,10 @@ static func failed(who: int) -> bool:
 
 
 func show_at(frame: float) -> void:
-	var places: Array = _world.call(fposmod(frame, _frames))
+	var places: Array = _world.call(fposmod(frame, _frames)).map(func(t: Transform3D) -> Transform3D: return t.scaled(Vector3.ONE * _size))
 	_body.pose(_list(places), 0, Vector3.ZERO, Vector3.ZERO)
 	_body.moment(1.0)
-	_head.pose(_list([places[_neck]]), 0, _body.neck_shift[0], _body.neck_shift[1])
+	_head.pose(_list([(places[_neck] as Transform3D).scaled_local(Vector3.ONE / _size)]), 0, _body.neck_shift[0], _body.neck_shift[1])
 	_head.moment(1.0)
 
 

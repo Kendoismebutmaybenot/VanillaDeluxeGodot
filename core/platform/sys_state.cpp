@@ -244,7 +244,7 @@ extern "C" const char *hw_state_json(void) {
     if (gLinkSessionKind != 0 && gCurrentKind == 3)  // Mario vs. Luigi: own Big Stars, those of the other one, how many win
         n += snprintf(text + n, sizeof text - n, "\"battle\":[%d,%d,%d],", (s32) GetCollectedCoinCount(own), (s32) GetCollectedCoinCount(1 - own), GetGoalCount());
     if (gCurrentKind == 3) n += write_mushrooms(text + n, sizeof text - n);
-    // Everybody who is in the level. look: colours, 0 = the figure's own, 1 = player 3, 2 = player 4 (as hw_paint)
+    // Everybody who is in the level. look: 0 = one of the brothers, 1 = Yellow Toad, 2 = Blue Toad (as hw_paint)
     const u32 many = coop_players > 2 ? coop_players : 2;
     if (coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"together\":%d,", coop_players);
     n += snprintf(text + n, sizeof text - n, "\"players\":[");

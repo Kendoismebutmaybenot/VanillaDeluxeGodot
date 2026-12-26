@@ -79,7 +79,7 @@ static func _face_step(area: Rect2, p: float, n: int) -> float: return 13.0 if n
 
 ## A face with the left upper corner of its 24 x 24 dots at a place.
 static func _face(d: MenuDraw, who: int, corner: Vector2, p: float, look := 0, mod := Color.WHITE) -> void:
-	MenuDsParts.put(d, PlayerLook.marked("head%d" % who, look), corner + MenuDsParts.middle("head0") * p, p, mod)
+	MenuDsParts.put(d, PlayerLook.name_of("head", who, look), corner + MenuDsParts.middle("head0") * p, p, mod)
 
 
 ## at: the corner of the line. Cross and number stand below those of the coins.

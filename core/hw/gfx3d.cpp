@@ -24,8 +24,10 @@
 #include <unistd.h>
 #endif
 
-extern "C" int hw_paint;
-int hw_paint;
+extern "C" int hw_paint, hw_quiet;
+extern "C" const uint32_t *hw_solid;
+int hw_paint, hw_quiet;
+const uint32_t *hw_solid;
 
 typedef int8_t s8;
 typedef uint8_t u8;
@@ -597,13 +599,13 @@ void add_polygon(const s32 *vi, int n) {
     }
     if (left) {
         int add = left == n ? left - shared : left;
-        if (!g_twin_from && (l.hw_polys >= MAX_POLYS || l.hw_verts + add > MAX_VERTS)) {
+        const bool more = g.pltt >> 16 & 3;  // players 3 and 4 do not take the room of what the original draws
+        if (!g_twin_from && !more && (l.hw_polys >= MAX_POLYS || l.hw_verts + add > MAX_VERTS)) {
             l.overflow = true;
             if (!l.t.on) return;
             flags |= PF_EXTRA;
         } else {
-            l.hw_polys++;
-            l.hw_verts += add;
+            if (!more) l.hw_polys++, l.hw_verts += add;
             flags |= PF_SHOWN;
         }
         if (g.prim >= 2 && left == n && !(flags & PF_EXTRA)) {
