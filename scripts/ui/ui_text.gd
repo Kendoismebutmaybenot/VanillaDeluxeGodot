@@ -275,6 +275,8 @@ const TABLES := {"en": {
 	"stop.0": "Continue", "stop.1": "Return to Map", "stop.2": "Options", "stop.3": "Quit",
 	"stop.map": "Return to the map?", "stop.quit": "Quit the game?",
 	"hud.nostart": "The game could not start.",
+	"start.broken": "%s is not complete. That happens when the download or the unpacking was interrupted.\n\nDownload the zip again and unpack all of it into a new folder. Your saves stay.",
+	"start.needs": "Windows cannot find %s, a file that belongs to Windows itself.\n\nInstall the updates in Windows Update and start the PC again.",
 	"start.blocked": "Windows blocked the game", "start.control.open": "Open Windows Security",
 	"start.control": "Smart App Control in Windows 11 does not know nsmb_core.exe yet (Windows error 4551).\n\nTry this first: right-click the downloaded zip, Properties, Unblock, OK. Unpack it again.\n\nIf that does not help: Windows Security, App & browser control, Smart App Control settings, Off. This turns it off for all programs. An up to date Windows 11 can turn it on again there, an older one only with a reset.",
 	"start.scanner": "nsmb_core.exe is missing or may not start. A virus scanner has probably removed or blocked it.\n\nWindows Security, Virus & threat protection, Protection history shows it: choose Restore or Allow there. Then unpack the downloaded zip again.",

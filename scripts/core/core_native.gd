@@ -47,6 +47,7 @@ static func test_core() -> String:
 ## A new NsmbCore that knows its game program, or null. There is only one game in the program at a time.
 static func new_core(program := "") -> RefCounted:
 	if not available():
+		_tried = false             # the player may have allowed the file meanwhile: the next start tries again
 		return null
 	if program == "":
 		program = test_core()
@@ -71,6 +72,23 @@ static func file_path(file: String) -> String:
 	return "res://core/build/".path_join(file)
 
 
+## Hears why Windows does not load the extension: the engine only writes it into its log.
+class Ear extends Logger:
+	var heard := ""
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor: bool, _type: int, _traces: Array[ScriptBacktrace]) -> void:
+		var text := rationale if rationale != "" else code
+		if heard == "" and text.contains("dynamic library"): heard = text
+
+
+## "Can't open dynamic library: C:/.../x.dll. Missing dependencies: Y.DLL. Error: Error 126: ..." in our words, without the folder.
+static func refused(heard: String, status: int) -> String:
+	var number := RegEx.create_from_string("Error (\\d+):").search(heard)
+	var needs := RegEx.create_from_string("Missing dependencies: ([^/\\\\:]+?)\\. Error").search(heard)
+	if number == null: return "The native extension could not be loaded (status %d)." % status
+	return "%s could not be loaded%s (Windows error %s)." % [LIBRARY, ", it needs " + needs.get_string(1) if needs else "", number.get_string(1)]
+
+
 static func _load() -> String:
 	if ClassDB.class_exists(&"NsmbCore"):
 		return ""
@@ -84,7 +102,10 @@ static func _load() -> String:
 		return "The folder for the player's files cannot be written."
 	f.store_string(EXTENSION_TEXT % ProjectSettings.globalize_path(file_path(LIBRARY)))
 	f.close()
+	var ear := Ear.new()
+	OS.add_logger(ear)
 	var status := GDExtensionManager.load_extension(EXTENSION)
+	OS.remove_logger(ear)
 	if status != GDExtensionManager.LOAD_STATUS_OK and status != GDExtensionManager.LOAD_STATUS_ALREADY_LOADED:
-		return "The native extension could not be loaded (status %d)." % status
+		return refused(ear.heard, status)
 	return "" if ClassDB.class_exists(&"NsmbCore") else "The native extension has no NsmbCore class."

@@ -158,6 +158,12 @@ static int run(const LinkCommand *c) {
 
 // Arguments, all hexadecimal: memory, ROM memory, request event, answer event, size of the ROM memory, parent process
 int main(int argc, char **argv) {
+    // For tests of single rooms: VD_LEVEL=world,level,area[,power[,entrance]] counted from 0, instead of where the game wants to go
+    if (const char *room = getenv("VD_LEVEL"))
+        for (int i = 0; i < 5 && *room; i++) {
+            hw_level_override[i] = (int) strtol(room, (char **) &room, 10);
+            if (*room == ',') room++;
+        }
     const int console = group_main(argc, argv);  // one more console for the minigames, started by the first one
     if (console >= 0) return console;
     if (argc < 7) return 3;

@@ -167,6 +167,7 @@ func _square(size: float, r: float) -> PackedVector2Array:
 ## Solid gold: a full disc with a raised rim and a raised bar, 13 wide, 15 high.
 func _coin() -> ArrayMesh: return _coin_in("coin", "coin_mark")
 func _coin_blue() -> ArrayMesh: return _coin_in("coin_blue", "coin_blue_mark")
+func _coin_red() -> ArrayMesh: return _coin_in("coin_red", "coin_red_mark")
 
 func _coin_in(colour: String, mark: String) -> ArrayMesh:
 	var m := HdMesh.new()

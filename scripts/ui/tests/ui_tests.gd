@@ -1376,7 +1376,12 @@ func _play_flow() -> void:
 	ok(not app.game_running() and app.top() is MainMenu, "Back to Menu leaves it")
 	# Windows or a virus scanner did not let the game program start
 	for one: Array in [["The game program could not be started (Windows error 4551).", 2, "Smart App Control"], ["The game program could not be started (Windows error 225).", 1, "virus scanner"],
-			["nsmb_core.exe is missing.", 1, "virus scanner"], ["The game could not start (result 7).", 1, "result 7"]]:
+			["nsmb_core.exe is missing.", 1, "virus scanner"], ["The game could not start (result 7).", 1, "result 7"],
+			[CoreNative.refused("Can't open dynamic library: C:/a b/x.dll. Error: Error 4551: An Application Control policy has blocked this file.", 1), 2, CoreNative.LIBRARY],
+			[CoreNative.refused("Can't open dynamic library: C:/a/x.dll. Error: Error 5: Access is denied..", 1), 1, "virus scanner"],
+			[CoreNative.refused("Can't open dynamic library: C:/a/x.dll. Error: Error 193: %1 is not a valid Win32 application..", 1), 1, "Download the zip again"],
+			[CoreNative.refused("Can't open dynamic library: C:/a/x.dll. Missing dependencies: HID.DLL. Error: Error 126: The specified module could not be found..", 1), 1, "HID.DLL"],
+			[CoreNative.refused("", 1), 1, "status 1"]]:
 		var s := AskScreen.nostart(one[0])
 		app.push(s)
 		await frames(2)

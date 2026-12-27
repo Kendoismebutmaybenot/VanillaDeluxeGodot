@@ -163,7 +163,7 @@ func _what(s: PackedInt32Array, o: int, q: Dictionary, w: Array, extra: int, fee
 	var kind := s[o + C.KIND]
 	var box: Rect2i = q.box
 	var name: String = w[0] if not w.is_empty() else ""
-	if name == "coin": return ["tile coin", Vector3.ONE, 3.0] if world else []
+	if name == "coin": return ["tile coin_red" if w[7] == "red" else "tile coin", Vector3.ONE, 3.0] if world else []
 	if name == "piece":
 		if world == null: return []
 		var id := s[o + C.OBJECT] << 8 | s[o + C.PART]

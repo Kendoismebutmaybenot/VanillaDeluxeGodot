@@ -18,6 +18,7 @@ const FeatherWings := preload("feather_wings.gd")
 const SmallThings := preload("small_things.gd")
 
 ## Items: number of the DS picture -> [model, height in pixels]. Number 3 (lightning) and 4 (shell of the versus game) keep it.
+const RED_COIN := Color(1.0, 0.13, 0.55)      # what makes the golden coin of the newer game a red one
 const ITEMS := {0: ["x:mushroom", 16.0], 1: ["x:star", 16.0], 2: ["x:flower", 16.0], 20: ["x:mushroom_mini", 9.0]}
 ## Deluxe mode: what a flower really is, by ExtraPower (core/deluxe/deluxe.h).
 const EXTRAS := {1: ["x:flower_ice", 16.0], 2: ["x:propeller", 21.0], 3: ["x:acorn", 16.0]}
@@ -348,6 +349,7 @@ func _pose(r: Dictionary) -> bool:
 		r.size = tall / maxf(Library._tall(r.character.model.data), 1.0)
 		if figure in ["nokonoko", "x:koopa_red", "x:koopa_fly"] and r.character.model.data.source == "ds": r.size = 1.12      # its rest pose is far taller than it walks
 	if r.character == null: return false
+	if r.name == "coin": r.character.tint(RED_COIN if r.shade == "red" else Color.WHITE)
 	if r.get("dressed", "") != figure:
 		r.dressed = figure
 		var look: Dictionary = Library.entry(figure).get("picture", {})
