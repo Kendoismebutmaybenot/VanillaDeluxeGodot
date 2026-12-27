@@ -349,6 +349,7 @@ func _ds_model(key) -> RefCounted:
 	if place.is_empty(): return null
 	var nitro = load("res://scripts/port/nitro_model.gd").new()
 	nitro.name_override = {"@texmtx": 1, "@alpha": 1}
+	nitro.name_override.merge(entry(key).get("ds_names", {}))      # the game chooses these pictures with a file of its own
 	if key.ends_with("#fire"):            # the second palette in the file, 512 bytes behind the first
 		var who := "luigi" if key.contains("luigi") else "mario"
 		nitro.name_override.merge({"@n_%s_body" % who: 512, "@n_%s_head" % who: 512})

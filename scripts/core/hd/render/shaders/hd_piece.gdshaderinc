@@ -3,6 +3,9 @@
 #include "hd_character_light.gdshaderinc"
 instance uniform vec4 now_place : instance_index(0) = vec4(0.0, 0.0, 0.0, 1.0);
 instance uniform vec4 last_place : instance_index(1) = vec4(0.0);
+instance uniform vec4 star_low : instance_index(2) = vec4(0.0);       // Super Star: colours from dark to light, a = 1 while he has one
+instance uniform vec4 star_mid : instance_index(3) = vec4(0.0);
+instance uniform vec4 star_high : instance_index(4) = vec4(0.0);
 
 uniform sampler2D picture : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec4 wrap = vec4(0.0);        // x y: 0 stop at the edge, 1 repeat, 2 mirror. z: 1 = has a picture
@@ -71,6 +74,12 @@ vec4 smooth_picture(vec2 uv) {
 void vertex() {
 	VERTEX = mix(CUSTOM0.xyz + last_place.xyz, VERTEX + now_place.xyz, now_place.w);
 	COLOR.rgb = to_linear(COLOR.rgb);
+}
+
+// The picture is painted with these colours by the light that falls on it, as on the DS.
+vec3 star_paint(vec3 picture_now, vec3 normal) {
+	float light = clamp(dot(normalize(normal), normalize(vec3(-0.35, 0.6, 0.72))) * 0.55 + 0.5, 0.0, 1.0);
+	return picture_now * to_linear(mix(mix(star_low.rgb, star_mid.rgb, smoothstep(0.1, 0.5, light)), star_high.rgb, smoothstep(0.5, 0.9, light)));
 }
 
 void shade(inout vec3 albedo, inout float alpha, vec2 uv, vec4 color) {

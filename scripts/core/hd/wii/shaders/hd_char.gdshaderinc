@@ -12,6 +12,10 @@ instance uniform vec4 hd_tint : instance_index(3) = vec4(1.0);   // colour facto
 instance uniform vec4 hd_flash : instance_index(4) = vec4(0.0);  // mixed over everything, a = how much
 instance uniform vec4 hd_fx : instance_index(5) = vec4(0.0);     // x star power 0..1, y frozen 0..1, z melt from below 0..1
 
+instance uniform vec4 hd_star_low : instance_index(6) = vec4(0.0);   // Super Star: colours from dark to light, a = 1 while he has one
+instance uniform vec4 hd_star_mid : instance_index(7) = vec4(0.0);
+instance uniform vec4 hd_star_high : instance_index(8) = vec4(0.0);
+
 uniform float hd_rough = 0.62;
 uniform float hd_shine = 0.35;
 uniform float hd_metal = 0.0;
@@ -133,6 +137,15 @@ vec4 hd_tex(sampler2D t, vec2 uv, ivec2 mode) {
 vec3 hd_linear(vec3 c) {
 	c = clamp(c, 0.0, 1.0);
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+
+// He is painted by the light that falls on him, as if his clothes were white, like on the DS. Eyes, hair and folds stay darker.
+vec3 hd_star_paint(vec3 c, vec3 normal) {
+	if (hd_star_low.a < 0.5) return c;
+	float light = clamp(dot(normalize(normal), normalize(vec3(-0.35, 0.6, 0.72))) * 0.55 + 0.5, 0.0, 1.0);
+	vec3 ramp = mix(mix(hd_star_low.rgb, hd_star_mid.rgb, smoothstep(0.1, 0.5, light)), hd_star_high.rgb, smoothstep(0.5, 0.9, light));
+	float value = max(c.r, max(c.g, c.b));
+	return mix(c, ramp * mix(0.12, 1.0, smoothstep(0.12, 0.6, value)), 0.88);
 }
 
 vec3 hd_star(float t) {   // colours running through while star power is on

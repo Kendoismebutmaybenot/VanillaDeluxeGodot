@@ -7,6 +7,7 @@ extends MeshInstance3D
 const SHADERS := [preload("shaders/hd_piece_solid.gdshader"), preload("shaders/hd_piece_cut.gdshader"), preload("shaders/hd_piece_soft.gdshader")]
 enum Kind { SOLID, CUTOUT, SOFT, SHADOW_MASK, SHADOW_DRAW }
 const TILE := 16.0
+const STAR := ["star_low", "star_mid", "star_high"]
 const PARTICLES := 3            # class of the effects: smoke, fire, sparks. They cover each other in the order of the list, like on the DS
 const FOG := 32                 # flag of a piece in the colour of the list d3_fog
 const FORWARD := {0xd5: 16.0, 3: 4.0, 0xec: -40.0}   # class -> how far to the front. The turning gates in pipes lie on the wall of bricks, not in it. Smoke is not cut off by the ground. The flag of the fort comes up behind it
@@ -31,6 +32,8 @@ class Thing:
 	var now := Vector3.ZERO     # offsets of that step, for a thing that is held
 	var last := Vector3.ZERO
 	var front := 0.0
+	var star := false           # he has a Super Star: painted in its colours
+	var painted := false
 
 var objects := {}               # object id -> Thing
 var _free: Array[MeshInstance3D] = []
@@ -75,6 +78,7 @@ func _thing(id: int) -> Thing:
 		else:
 			t.node = _free.pop_back()
 			t.node.visible = true
+			t.painted = true        # whoever had it before may have left colours
 		objects[id] = t
 	if not t.seen:
 		t.seen = true
@@ -89,9 +93,11 @@ func update(feed: HdFeed) -> void:
 	RenderingServer.mesh_clear(mesh.get_rid())
 	for t: Thing in objects.values():
 		t.seen = false
+		t.star = false
 	pieces = 0
 	if wipe: wipe.begin(feed)
 	var row := 0                    # place of a particle in the list
+	var star := feed.star_colours()
 	var b: PackedInt32Array = l.d3_batch
 	var f: PackedFloat32Array = l.d3_batch_f
 	for i in b.size() / HdFeed.Batch.SIZE:
@@ -116,6 +122,7 @@ func update(feed: HdFeed) -> void:
 			row = mini(row + 1, 18)     # liquids have 20
 			turn = row
 		var id := b[o + HdFeed.Batch.OBJECT]
+		if star.size() and id != 0 and HdFeed.is_star(b, o): _thing(id).star = true
 		if id != 0: _thing(id).front = FORWARD.get(b[o + HdFeed.Batch.OBJECT_KIND], 0.0)
 		RenderingServer.mesh_add_surface((_thing(id).node.mesh if id != 0 else mesh).get_rid(), {
 			"primitive": Mesh.PRIMITIVE_TRIANGLES, "format": _format, "vertex_count": vertices, "index_count": indices,
@@ -129,6 +136,9 @@ func update(feed: HdFeed) -> void:
 		if t.seen:
 			t.now = feed.piece_offset(false)
 			t.last = feed.piece_offset(true)
+			if t.star or t.painted:
+				for i in 3: t.node.set_instance_shader_parameter(STAR[i], Color(star[i], 1.0) if t.star else Color(0, 0, 0, 0))
+				t.painted = t.star
 			t.now.z += t.front
 			t.last.z += t.front
 			if feed.inside.has(id):

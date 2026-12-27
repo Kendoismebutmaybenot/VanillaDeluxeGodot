@@ -110,6 +110,20 @@ const LEVEL_MAP := 0x12f        # class of the object that draws those squares
 const INTO := Vector3(0, 0, -15)
 var inside := {}
 
+
+## Super Star: the game paints its wearer from dark to light with a row of colours that changes all the time. [dark, middle, light], [] = nobody
+func star_colours() -> PackedColorArray:
+	var t: PackedFloat32Array = lists.get("d3_toon", PackedFloat32Array())
+	if t.size() < 96: return PackedColorArray()
+	var out := PackedColorArray()
+	for i: int in [7, 18, 29]: out.append(Color(t[i * 3], t[i * 3 + 1], t[i * 3 + 2]))
+	return out
+
+
+## Has this row of the piece list such colours?
+static func is_star(b: PackedInt32Array, o: int) -> bool:
+	return b[o + Batch.OBJECT_KIND] == 0x15 and (b[o + Batch.MODE] == 2 or b[o + Batch.MODE] == 3)
+
 func _find_inside() -> void:
 	inside.clear()
 	if objects.is_empty() or not lists.has("d3_batch_f"):

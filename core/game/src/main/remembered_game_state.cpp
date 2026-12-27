@@ -38,7 +38,7 @@ void SetupCourseAndRequestObject(u32 objectId, s32 linkSessionKind, u8 groupInde
         subgroupIndex = hw_level_override[1];
         itemIndex = hw_level_override[2];
         if (hw_level_override[3] >= 0) {
-            slotPower = hw_level_override[3];
+            slotPower = hw_level_override[3] & 15;
         }
         if (hw_level_override[4] >= 0) {
             subitemIndex = hw_level_override[4];

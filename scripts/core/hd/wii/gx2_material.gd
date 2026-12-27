@@ -52,7 +52,7 @@ static func build(m: Dictionary) -> Dictionary:
 		code += "\tvec3 ta = px * uy.y - py * ux.y, bi = py * ux.x - px * uy.x;\n\tfloat il = max(max(dot(ta, ta), dot(bi, bi)), 1e-20);\n"
 		code += "\tfloat sg = sign(ux.x * uy.y - ux.y * uy.x);\n\tta *= sg * inversesqrt(il); bi *= sg * inversesqrt(il);\n"
 		code += "\tNORMAL = normalize(ta * nm.x - bi * nm.y + NORMAL * sqrt(max(1.0 - dot(nm, nm), 0.05)));\n"
-	code += "\tc.rgb = mix(c.rgb * hd_tint.rgb, hd_flash.rgb, hd_flash.a);\n\tvec3 base = hd_linear(c.rgb);\n"
+	code += "\tc.rgb = mix(c.rgb * hd_tint.rgb, hd_flash.rgb, hd_flash.a);\n\tc.rgb = hd_star_paint(c.rgb, NORMAL);\n\tvec3 base = hd_linear(c.rgb);\n"
 	code += "\tfloat own = clamp(hd_glow + hd_tint.a - 1.0, 0.0, 1.0);\n\tALBEDO = base * (1.0 - own); EMISSION = base * own + character_light(NORMAL, VIEW, base) * (1.0 - own);\n"
 	code += "\tEMISSION += base * white * 0.2 * (1.0 - own);\n"      # and it is never quite in the shade
 	if code.contains("float skin"): code += "\tEMISSION += base * skin * 0.34 * (1.0 - clamp(dot(NORMAL, vec3(-0.42, 0.62, 0.66)), 0.0, 1.0)) * (1.0 - own);\n"

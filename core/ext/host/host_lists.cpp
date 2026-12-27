@@ -303,6 +303,11 @@ static void pack_3d(LinkFrame *f, const gfx3d_list *l) {
     Look *look = (Look *) host_array(f, "d3_look", LINK_U8, (uint32_t) l->vertex_count * sizeof(Look));
     uint16_t *index = (uint16_t *) host_array(f, "d3_index", LINK_U8, (uint32_t) l->index_count * 2);
     if (!b || !bf || !place || !look || !index) return;
+    // d3_toon: the 32 colours from dark to light that somebody with a Super Star is painted with now, 3 numbers each. Only while there is one
+    bool star = false;
+    for (int i = 0; i < l->batch_count; i++) star |= (l->batch[i].mode == GFX3D_TOON || l->batch[i].mode == GFX3D_HIGHLIGHT) && l->batch[i].object_kind == Flash::PLAYER;
+    if (float *o = star ? floats(f, "d3_toon", 96) : nullptr)
+        for (int i = 0; i < 96; i++) o[i] = (float) (l->toon[i / 3] >> (i % 3 * 8) & 255) / 255.0f;
     // d3_tint, 3 numbers per model: what a flash does to its colours, see Flash
     float *tint = floats(f, "d3_tint", l->model_count * 3);
     for (int i = 0; tint && i < l->model_count * 3; i++) tint[i] = 1;

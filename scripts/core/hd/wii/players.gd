@@ -92,9 +92,12 @@ func step(feed) -> void:
 	var drawn := {}                   # the game leaves somebody who was hit out of every other picture
 	var parts_now: PackedInt32Array = l.d3_batch
 	var hit := {}                     # those the game colours in this step
+	var star: PackedColorArray = feed.star_colours()
+	var shining := {}                 # those with a Super Star
 	for i in range(10, parts_now.size(), 20):
 		drawn[parts_now[i]] = true
 		if parts_now[i + 7] & 32: hit[parts_now[i]] = true
+		if star.size() and Feed.is_star(parts_now, i - 10): shining[parts_now[i]] = true
 	var flash: Color = HdPieces.fog_of(l) if not hit.is_empty() else Color(0, 0, 0, 0)
 	var hide := {}; var used := {}
 	for b in bodies:
@@ -123,6 +126,7 @@ func step(feed) -> void:
 					part_now += body_pose.neck_shift[1]
 				_live(id, r, l, m, part_now, part_last, FIRE if skins.get(b.row, b.power == FIRE) else 0)
 				_parts[id].character.set_instance_shader_parameter("hd_flash", flash if hit.has(r.row) else Color(0, 0, 0, 0))
+				_shine(_parts[id].character, star if shining.has(r.row) else PackedColorArray())
 				_note(_parts[id], m[r.row * MODEL + 2], feed)
 				if gone: _parts[id].character.visible = false
 				continue
@@ -136,6 +140,7 @@ func step(feed) -> void:
 			p.now = r.now.translated(now); p.last = r.last.translated(last)
 			p.character.visible = not gone
 			p.character.flash(flash if hit.has(r.row) else Color(0, 0, 0, 0))
+			_shine(p.character.view, star if shining.has(r.row) else PackedColorArray())
 			var kinds: Dictionary = Library.Table.BY_KIND.get(r.name, {})
 			for k in kinds:                   # back to the model's own picture first: figures are used again
 				for x in kinds[k]: p.character.picture(x, "_a0", kinds.get(m[r.row * MODEL + 3], {}).get(x, ""))
@@ -329,6 +334,13 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 	var skin := 0 if power != FIRE else 2 if r.suit == Library.Table.ICE else 1
 	c.picture("mat_player_body", "player_body.%d" % skin)
 	for x in ["mat_player_face", "mat_player_hair", "mat_player_hat"]: c.picture(x, "player_head.%d" % skin)
+
+
+# A Super Star: its colours change with every step.
+static func _shine(c: GeometryInstance3D, star: PackedColorArray) -> void:
+	if star.is_empty() and not c.get_meta("shines", false): return
+	c.set_meta("shines", not star.is_empty())
+	for i in 3: c.set_instance_shader_parameter(["hd_star_low", "hd_star_mid", "hd_star_high"][i], Color(0, 0, 0, 0) if star.is_empty() else star[i])
 
 
 # The game lets a player flash: green shortly before the Mega Mushroom ends, in all colours with a star, black behind a door.
