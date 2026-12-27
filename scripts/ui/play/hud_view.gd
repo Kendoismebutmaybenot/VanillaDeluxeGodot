@@ -401,7 +401,8 @@ func _stars() -> int:
 
 func _map(d: MenuDraw, v: Vector2) -> void:
 	var y := EDGE + 16.0
-	d.text(UiText.t("mode.world") % st.world, Vector2(EDGE, y), 0.5, MenuDraw.ORANGE, 0, 1, _room(d))
+	# With the level he stands on, as the DS writes it at the top. Where its picture is shown it does so itself
+	d.text(level_name() if counters and picking < 0 else UiText.t("mode.world") % st.world, Vector2(EDGE, y), 0.5, MenuDraw.ORANGE, 0, 1, _room(d))
 	y += 48.0
 	d.icon(_face(), Vector2(EDGE + 22, y), 38)
 	d.text("x%02d" % st.lives, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
