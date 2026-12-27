@@ -13,6 +13,9 @@ const ITEMS := ["", "im_kinoko_02", "im_fireFlower_02", "im_shell_DS", "im_mameK
 const PAUSE := [Color8(70, 180, 40), Color8(40, 120, 220), Color8(220, 120, 40), Color8(210, 50, 45)]      # Continue, map, options, leave
 const EXTRAS := ["im_fireFlower_02", "im_iceFlower_02", "im_propeller_02", "im_acorn_02"]      # Deluxe mode: which flower it is
 const EDGE := 26.0             # distance to the edges of the window
+const HYBRID_RING := 44.0
+const HYBRID_COLUMN := 64.0
+const HYBRID_ROW := 62.0
 const AIR := 14.0              # least distance to a picture beside the HUD
 
 var st: GameState
@@ -183,6 +186,8 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 		_draw_face_of(d, i, Vector2(EDGE + (16 if small else 22) + i * step, y - _pop(life_at) * 7.0), 30 if small else 38, _dim(i))
 	if small: y += 38.0
 	d.text("x%02d" % st.lives, Vector2(EDGE + (2.0 if small else 52.0 + step * maxi(0, st.crew.size() - 1)), y), 0.5, MenuDraw.WHITE2, 0, 1)
+	var compact := UiStyles.now() == UiStyles.HYBRID
+	if compact: y += _compact_reserves(d, y + 24.0)
 	if counters:
 		y += 46.0
 		d.icon("im_coin_01", Vector2(EDGE + 22, y - _pop(coin_at) * 7.0), 36)
@@ -214,7 +219,56 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 		d.text(level_name(), Vector2(EDGE, v.y - EDGE - 14), 0.36, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
 	if st.challenge:
 		d.info(UiText.t("hud.challenge"), Rect2(EDGE, v.y - EDGE - 118, 150, 38), 0.3, MenuDraw.GOLD)
-	_items(d, Vector2(right, v.y - EDGE - 88.0))   # room for the button below it is always there: the box never moves
+	if not compact: _items(d, Vector2(right, v.y - EDGE - 88.0))   # existing styles keep their boxes in the lower corner
+
+
+## A small reserve ring under the lives, with its actual binding in the lower-right corner.
+## The left-hand counters below it are displaced by the reserved row; the right-hand counters,
+## course progress and every non-Hybrid layout are untouched. Several players have their own
+## ring and portrait; a side HUD wraps after two to keep clear of the game picture.
+func _compact_reserves(d: MenuDraw, top: float) -> float:
+	if st.crew.is_empty() and not st.knows("reserve") and st.reserve == 0: return 0.0
+	var n := maxi(1, st.crew.size())
+	var cols := mini(n, 2 if how == "side" else 4)
+	for i in n:
+		var m := Vector2(EDGE + HYBRID_RING / 2.0 + (i % cols) * HYBRID_COLUMN, top + HYBRID_RING / 2.0 + (i / cols) * HYBRID_ROW)
+		var q: Dictionary = st.crew[i] if i < st.crew.size() else {}
+		_compact_reserve(d, m, i, q)
+	return ceili(float(n) / cols) * HYBRID_ROW
+
+
+func _compact_reserve(d: MenuDraw, m: Vector2, i: int, q: Dictionary) -> void:
+	var radius := HYBRID_RING / 2.0
+	var r := Rect2(m - Vector2.ONE * radius, Vector2.ONE * HYBRID_RING)
+	var reserve: int = q.get("reserve", st.reserve)
+	var kind: int = q.get("kind", st.reserve_kind)
+	var ready: bool = q.get("ready", st.reserve_ready)
+	var mine: int = q.get("mine", 0)
+	var dim := _dim(i)
+	# Keep the scenery visible through the ring, with a very small dark edge for contrast against the sky.
+	d.line(r.grow(1.0), radius + 1.0, 3.6, Color(0, 0, 0, 0.35 * dim.a), Color(0, 0, 0, 0.35 * dim.a))
+	d.line(r, radius, 2.2, Color(1, 1, 1, dim.a), Color(1, 1, 1, dim.a * 0.9))
+	if reserve > 0:
+		var h := HYBRID_RING * 0.67
+		var own_panel: bool = not st.panel.is_empty() and (q.is_empty() or int(q.get("slot", 0)) == 0)
+		if own_panel:
+			_turned(d, item_pic(reserve, kind), m, h * clampf(float(st.panel[3]) / 4096.0, 0.0, 1.08), float(st.panel[4]) * TAU / 65536.0)
+		else:
+			var pulse := 1.0 + 0.06 * maxf(0.0, sin(now * 6.0)) if ready else 1.0
+			d.icon(item_pic(reserve, kind), m, h * pulse, dim)
+	if st.crew.size() > 1:
+		_draw_face_of(d, i, m - Vector2(radius * 0.73, radius * 0.73), 18.0, dim)
+	# A player without a binding, or on another PC, never gets a misleading button label.
+	if reserve > 0 and ready and mine >= 0:
+		var device := UiNav.picture_kind()
+		var word: String = str(UiPads.words(device).get("touch", "")).replace("\u00a0", " ") if q.is_empty() else UiPads.item_word(mine)
+		if word != "":
+			var pad := device != "keys" if q.is_empty() else not UiPads.on_keys(mine)
+			var at := m + Vector2(radius * 0.74, radius * 0.52)
+			var k := minf(18.0 / 42.0, 32.0 / MenuDraw._key_w(word))
+			_word_key(d, word, at, 18.0, pad, 32.0)
+			r = r.merge(Rect2(at - Vector2(MenuDraw._key_w(word) * k / 2.0, 0.0), Vector2(MenuDraw._key_w(word) * k, 42.0 * k)))
+	areas["item" if i == 0 else "item%d" % (i + 1)] = d.px(r)
 
 
 ## The stored items. at: right end of the row, height of the middle of the boxes. Several players: each has his own, with his face
@@ -242,8 +296,8 @@ func _battle(d: MenuDraw, y: float) -> void:
 			d.icon("im_star_02", Vector2(EDGE + 64 + i * (38 if goal <= 5 else 28), here), 34 if goal <= 5 else 26, Color.WHITE if got else Color(0.1, 0.12, 0.25, 0.55))
 
 
-## Only the portraits of Hybrid use the imported Wii U display assets. Menus, numbers, items
-## and all other icons still go through the original New UI drawing. An incomplete import is fine.
+## Only the portraits of Hybrid use the imported Wii U display assets. Menus, numbers, item art
+## and other icons still go through the New UI drawing. An incomplete import is fine.
 static func hybrid_face(character: int, look: int) -> Texture2D:
 	if UiStyles.now() != UiStyles.HYBRID or MenuSkinWiiu.folder() == "": return null
 	return MenuSkinWiiu.pic(PlayerLook.name_of("hud_face", character, look))

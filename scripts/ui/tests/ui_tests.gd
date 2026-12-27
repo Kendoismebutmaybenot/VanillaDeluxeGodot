@@ -54,7 +54,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -1114,18 +1114,23 @@ func _hybrid_portraits() -> void:
 	var hybrid := PortraitTrace.new()
 	hybrid.record = true
 	h.draw_with(hybrid)
-	eq(h.areas, areas, "Hybrid keeps every clickable reserve-item area")
-	eq(hybrid.texts, normal.texts, "Hybrid keeps text, fonts, positions and sizes")
-	eq(hybrid.normal, normal.normal.filter(func(v: Dictionary) -> bool: return not v.name in face_names), "only portraits have changed")
+	eq(h.areas.keys(), areas.keys(), "Hybrid keeps a clickable area for each reserve")
+	var stable := func(t: Dictionary) -> bool: return t.text in ["x05", "287", "00000000"]
+	eq(hybrid.texts.filter(stable), normal.texts.filter(stable), "lives, timer and score are unchanged")
 	eq(hybrid.imported.size(), old_faces.size(), "every player portrait is replaced")
-	for i in mini(hybrid.imported.size(), old_faces.size()):
+	# Life portraits retain exactly their old position, size and dimming. The four reserve
+	# portraits are compact badges, and the progress marker stays in its own place.
+	for i in mini(4, hybrid.imported.size()):
 		var pic: Dictionary = hybrid.imported[i]
 		var old: Dictionary = old_faces[i]
-		eq(pic.rect.get_center(), old.at, "portrait centre unchanged")
-		eq(pic.rect.size.y, old.height, "portrait height unchanged")
+		eq(pic.rect.get_center(), old.at, "life portrait centre unchanged")
+		eq(pic.rect.size.y, old.height, "life portrait height unchanged")
 		eq(pic.mod, old.mod, "portrait tint and dimming unchanged")
-		var name_at := face_names.find(old.name)
-		eq(pic.texture, MenuSkinWiiu.pic(names[name_at]), "portrait remains attached to the right player")
+		eq(pic.texture, MenuSkinWiiu.pic(names[i]), "portrait remains attached to the right player")
+	if hybrid.imported.size() == 9:
+		for i in 4:
+			eq(hybrid.imported[4 + i].texture, MenuSkinWiiu.pic(names[i]), "reserve badge belongs to its player")
+		eq(hybrid.imported[8].rect.get_center(), old_faces[4].at, "progress marker stays in place")
 	# Missing only one face leaves that character's usual icon, without affecting the others.
 	DirAccess.remove_absolute(root.path_join("menu/hud_face_toad2.png"))
 	MenuSkinWiiu.refresh()
@@ -1143,6 +1148,80 @@ func _hybrid_portraits() -> void:
 	if before != "": WiiUFiles.use(before)
 	else: DirAccess.remove_absolute(WiiUFiles.NOTE)
 	MenuSkinWiiu.refresh()
+	CoreInput.shared().party = 1
+
+
+class ReserveTrace extends PortraitTrace:
+	var keys: Array[String] = []
+	func one_key(w: String, at: Vector2, pad: bool) -> float:
+		keys.append(w)
+		return super(w, at, pad)
+
+
+func _hybrid_reserves() -> void:
+	_fake_input()
+	fake.names = ["Xbox Controller", "PS5 Controller", "Xbox Controller", "Xbox Controller"]
+	for v: Vector2i in SIZES:
+		for wide in [false, true]:
+			await _make(v, "level", wide)
+			UiStyles.use(UiStyles.HYBRID)
+			for n in [1, 2, 3, 4]:
+				CoreInput.shared().party = n
+				game.d.players = _players(n)
+				game.d.together = n
+				await frames(2)
+				var h := app.view.hud
+				h.now += 9.0
+				var d := ReserveTrace.new()
+				d.record = true
+				h.draw_with(d)
+				var what := "%s, %s, %d players, Hybrid reserve" % [v, h.how, n]
+				eq(h.areas.size(), n, what + ": exactly one reserve per player")
+				_check_boxes(h, n, Rect2(Vector2.ZERO, v), what)
+				_check_texts(d, h.area, what)
+				var first: Rect2 = h.areas["item"]
+				ok(first.position.y < v.y * 0.5, what + ": below the lives, not in the bottom corner")
+				if h.how == "side":
+					for r: Rect2 in h.areas.values(): ok(not r.intersects((app.view.place.main as Rect2).grow(-1.0)), what + ": no reserve covers the DS picture")
+				for i in n:
+					var key := "item" if i == 0 else "item%d" % (i + 1)
+					var hit: Rect2 = h.areas[key]
+					eq(h.area_at(hit.get_center()), key, "ring is clickable for the same player")
+					ok(hit.size.x < 80 * d.k and hit.size.y < 80 * d.k, "compact reserve area")
+	# The same input path is used by mouse/touch and by the configured controller binding.
+	await _make(Vector2i(1280, 720), "level", true)
+	UiStyles.use(UiStyles.HYBRID)
+	CoreInput.shared().party = 2
+	game.d.players = _players(2)
+	game.d.together = 2
+	await frames(2)
+	var h := app.view.hud
+	h.now += 9.0
+	var d := ReserveTrace.new()
+	d.record = true
+	h.draw_with(d)
+	var actual := UiPads.item_word(1)
+	ok(actual == "" or d.keys.has(actual), "hint uses the assigned controller's actual item binding")
+	game.touches.clear()
+	click((h.areas["item2"] as Rect2).get_center())
+	await _hold_frames()
+	eq(game.touches, [HudView.ITEM_SPOT + Vector2i(256, 0)] as Array[Vector2i], "clicking the compact second reserve uses player 2's item")
+	game.touches.clear()
+	fake.down["1 b8"] = true
+	await frames(2)
+	fake.down.clear()
+	await _hold_frames()
+	eq(game.touches, [HudView.ITEM_SPOT + Vector2i(256, 0)] as Array[Vector2i], "controller still uses player 2's reserve")
+	game.d.players[1].reserve = 0
+	game.d.players[1].ready = false
+	await frames(2)
+	d = ReserveTrace.new(); d.record = true
+	h.draw_with(d)
+	ok(h.areas.has("item2"), "empty reserve retains its ring")
+	ok(actual == "" or not d.keys.has(actual) or UiPads.item_word(0) == actual, "empty reserve has no hint of its own")
+	UiStyles.use(UiStyles.NEW_UI)
+	h.draw_with(MenuDraw.recorder(1.0))
+	ok((h.areas["item"] as Rect2).position.y > 360.0, "New UI still has its original lower reserve box")
 	CoreInput.shared().party = 1
 
 
