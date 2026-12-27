@@ -20,7 +20,7 @@ const TABLE := {
 	"start.folder": "选择文件夹",
 	"start.zip": "选择 Zip",
 	"start.wiiu.head": "你的 Wii U 文件",
-	"start.wiiu.body": "不是必需的，没有它们游戏也是完整的。\n你自己的《New 超级马力欧兄弟U》能让 Deluxe 使用真正的模型。可以现在选择，也可以以后在选项里选择。",
+	"start.wiiu.body": "不是必需的。它们会加入 New Super Mario Bros. U 的真实模型。\n请选择包含 code、content 和 meta 的文件夹。",
 	"start.wiiu.busy": "正在读取文件…… %d %%",
 	"start.wiiu.kept": "已在使用你的文件。Deluxe 画面会显示真正的模型。",
 	# What is wrong with a file

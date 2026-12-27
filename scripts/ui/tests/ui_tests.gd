@@ -2576,7 +2576,7 @@ func _wiiu_flow() -> void:
 	_check_screen(app.top(), "Wii U folder or zip")
 	key(KEY_ENTER)
 	await _wiiu_wait()
-	ok(app.top() is AskScreen and app.top().text.contains("extracted dump") and WiiUFiles.root() == "", "an encrypted dump is explained and not kept")
+	ok(app.top() is AskScreen and app.top().text.contains("still packed") and WiiUFiles.root() == "", "an encrypted dump is explained and not kept")
 	_check_screen(app.top(), "Wii U files refused")
 	key(KEY_ENTER)
 	next_file = base + "/game"

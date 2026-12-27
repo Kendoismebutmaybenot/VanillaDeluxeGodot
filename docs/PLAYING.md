@@ -47,7 +47,7 @@ With your own dump of New Super Mario Bros. U, Deluxe graphics use its character
 
 The three extra power-ups also get their original sounds. The dump needs its `CAFE` folder for that. If you chose your files in an older version, choose them once more (the game asks you): the world maps and the display of the style Wii U are made from them. This takes about a minute and about 300 MB on your disk.
 
-It has to be an extracted dump (folders named `code`, `content`, `meta`). Encrypted `.wux`, `.wud` and `.app` files cannot be read. Online, each player sees their own look: it does not matter if only one of you has the files.
+It has to be an unpacked dump: a folder, or a zip of it, with the three folders `code`, `content` and `meta` in it. A dump made with Dumpling on the Wii U looks like that. Packed or encrypted files (`.wua`, `.wux`, `.wud`, `.app`) cannot be read. Online, each player sees their own look: it does not matter if only one of you has the files.
 
 ## NVIDIA DLSS and DLSS 5 (optional)
 There are two downloads. They hold the same game and play together online.
@@ -77,15 +77,22 @@ In Deluxe, some blocks that hold a Fire Flower in Vanilla hold one of the three 
 - **A camera each, for two on one PC:** on the page Choose a Player, take 2 Players and press Up or Down (or click **One Camera**). Both then have both screens of a DS for themselves and can walk apart.
 - **Mario vs. Luigi and minigames on one PC:** Select a Game, **Play Together**, then **Mario Vs. Luigi** or **Minigames**.
 - **Online:** Select a Game, **Play Together**, **Online**. Choose the game there: co-op for 2 to 4 (and the file you want to go on with), Mario vs. Luigi or minigames for up to four players. Then:
-  1. One of you takes **Invite a Friend**. The invitation is copied: paste it into your chat.
-  2. The other one copies that text and takes **Paste an Invitation**, or presses Ctrl + V on any page of the menu.
-  3. The other one's game copies an **answer**. Paste it into the chat. The first one copies it, and you are connected.
-  4. Both press **Ready**, and the one who made the room starts.
+  1. One of you takes **Create a Room** and gets a code of six letters, for example K7QX9M. Send it, or just say it.
+  2. The others take **Join a Room** and type it. At the sixth letter the game joins by itself. The same code works for all of them.
+  3. Everybody presses **Ready**, and the one who made the room starts.
 
-  For three or four: as soon as the first friend is there, press **Copy** again for the next one. Everybody needs an invitation of his own. Several can also sit at one PC: left and right in the room change **Players on This PC**, up to three. When somebody leaves, the game ends for all, with what was saved last.
+  The code is the key to an encrypted note that lies in the public address book of file sharing programs (Mainline DHT) while the room is open. There is no server of ours, and the game itself runs from PC to PC. Some networks at schools or at work block that: then choose **Long Invitation** in place of Room Code, for all of you. One takes **Invite a Friend** and sends the text, the other one copies it and takes **Paste an Invitation**, and sends back the answer that his game copies.
+
+  Several can also sit at one PC: left and right in the room change **Players on This PC**, up to three. When somebody leaves, the game ends for all, with what was saved last.
 
   Both need the same version of the program. Windows may ask about the firewall: allow Vanilla Deluxe. If you cannot connect, the game says what helps. In co-op the progress is kept on the PC of the one who made the room.
 - **Pick up and throw your friend:** stand beside each other, press and hold run. Let go to throw. Hold Down while letting go to put your friend down gently. The one who is held gets free with jump.
+
+## Cheats
+Options, **Cheats**: Infinite Lives, No Damage (falling, lava and being crushed still count), No Time Limit, and Early Jump (jump also counts when you press it a moment before you land). They work at once, alone or together on one PC, never online. All are off at first, and then the game is the original, step for step.
+
+## Saves from an emulator
+Options, **Save Data**, **Import**, or drop the file on the window. It reads `.sav` (DS cards, melonDS), `.dsv` (DeSmuME, DraStic), `.srm` (RetroArch) and `.duc` (Action Replay). Your save so far is kept: **Undo** brings it back.
 
 ## Keys
 | Key | Does |
@@ -119,7 +126,7 @@ A new version of the game uses the same folder, so your progress stays. Delete t
 
 ## Good to know
 - Programs played it from the first screen to the credits and compared every level with the DS. Nobody has played it from start to finish by hand yet.
-- Online was tested between two copies on one PC with made-up delay and loss, not between two homes yet.
+- Online was tested between several copies on one PC, with made-up delay and loss. Room codes were tested over the real internet. We have not played between two homes ourselves yet.
 - The game starts in the style Original, F8 goes to the others. Deluxe: on a PC without a graphics card of its own it can still be slow.
 - Controllers were tested with simulated devices only.
 - The first use of Deluxe graphics takes longer, because the graphics driver prepares everything once.

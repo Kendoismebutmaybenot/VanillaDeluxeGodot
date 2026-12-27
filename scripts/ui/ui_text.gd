@@ -21,7 +21,7 @@ const TABLES := {"en": {
 	"start.folder": "Choose Folder",
 	"start.zip": "Choose Zip",
 	"start.wiiu.head": "Your Wii U files",
-	"start.wiiu.body": "Not needed, the game is complete without them.\nYour own New Super Mario Bros. U gives Deluxe its real models. Choose it now, or later in Options.",
+	"start.wiiu.body": "Not needed. They add the real models of New Super Mario Bros. U.\nChoose the folder with code, content and meta in it.",
 	"start.wiiu.busy": "Reading your files... %d %%",
 	"start.wiiu.kept": "Your files are in use. The Deluxe graphics show the real models.",
 	# What is wrong with a file. %s is the file name
@@ -217,7 +217,7 @@ const TABLES := {"en": {
 	"opt.wiiu": "Own Wii U Files", "opt.wiiu.help": "Your own New Super Mario Bros. U files: detailed characters for the Deluxe graphics, and everything the Wii U style shows. Choose the folder or a zip of it.",
 	"wiiu.found": "Files Found", "wiiu.not_found": "Nothing Found", "wiiu.count": "Better models for at least %d of %d characters and objects were found.",
 	"wiiu.some": "For the others, the models of the DS game are used.", "wiiu.when": "Deluxe graphics use them from the next level.",
-	"wiiu.none": "This folder has no New Super Mario Bros. U files. Choose the folder that has content in it.",
+	"wiiu.none": "This folder has no New Super Mario Bros. U files. Choose the folder that has code, content and meta in it.",
 	"wiiu.locked": "These files are still encrypted or damaged. Extract your own copy of the game first, then choose the folder with content in it.",
 	"wiiu.cancel": "Cancel", "wiiu.folder": "Choose Folder", "wiiu.zip": "Choose Zip", "wiiu.other": "Other Folder", "wiiu.stop": "Do Not Use", "wiiu.stopped": "The Wii U files are not used any more",
 	"opt.wii": "Wii Files", "opt.wii.help": "Your own New Super Mario Bros. Wii files make the menu and HUD look better. Choose the folder DATA/files.",

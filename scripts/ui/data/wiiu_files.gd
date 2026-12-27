@@ -324,7 +324,7 @@ static func words(r: Dictionary) -> String:
 		"": return "Your files are ready: all %d characters and objects were found. The next level uses them." % r.all
 		"some": return "Your files are ready, but only %d of %d characters and objects were found. Missing: %s. These keep the DS look." % [r.ready, r.all, _some(r.missing)]
 		"none": return "New Super Mario Bros. U was not found here. Choose the folder that has \"content\", \"code\" and \"meta\" in it, or a zip of it."
-		"locked": return "This is an encrypted copy of the game (.wux, .wud or .app files). It needs an extracted dump: a folder or zip with \"content\", \"code\" and \"meta\" in it."
+		"locked": return "These files are still packed (.wua, .wux, .wud or .app). The game needs your own copy unpacked: a folder, or a zip of it, with the three folders \"code\", \"content\" and \"meta\" in it. A dump made with Dumpling on the Wii U looks like that."
 		"switch": return "These files are from the Switch version. Only the Wii U version can be used."
 		"broken": return "The files could not be read. The zip or the folder may be damaged or incomplete."
 		"space": return "The files could not be saved. Please check that there is about 300 MB of free disk space."
