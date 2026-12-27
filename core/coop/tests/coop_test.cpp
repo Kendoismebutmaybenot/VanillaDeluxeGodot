@@ -162,6 +162,28 @@ static bool sSpin;                     // the random buttons have R, too: the sp
 static unsigned next_random(unsigned *r) { return *r = *r * 1664525 + 1013904223, *r >> 8; }
 
 // Only depends on the step, so going back gives the same again.
+// Every player throws one ball after the other, player 4 stands in front. It has to be his own and hop along the ground. Kinds 2 and 3 are
+// those of enemies: they fly up and hurt.
+static bool sBalls;
+static int sBallsBad, sBallsSeen[COOP_MAX_PLAYERS];
+extern "C" int coop_bot_balls(int32_t *out);
+static int balls_begun(int step) {
+    static int begun = -1;
+    if (sScene.kind == 3 && begun < 0) begun = step;
+    return begun < 0 ? -1 : step - begun - 150;
+}
+static void balls(int step, int players) {
+    const int at = balls_begun(step);
+    if (at < 0 || at >= players * 60) return;
+    int32_t b[16 * 5];
+    const int n = coop_bot_balls(b);
+    for (int i = 0; i < n; i++) {
+        const int32_t *q = b + 5 * i;
+        if (q[1] >= 0 && q[1] < COOP_MAX_PLAYERS) sBallsSeen[q[1]]++;
+        if (q[0] == 2 || q[0] == 3 || q[1] > at / 60 || abs(q[2]) < 0x3000) sBallsBad++, printf("step %d: ball kind %d of player %d, speed %d %d WRONG\n", step, q[0], q[1] + 1, q[2], q[3]);
+    }
+}
+
 static unsigned mash(int player, int step) {
     static const unsigned held[] = {PADB_RIGHT, PADB_RIGHT, PADB_RIGHT, PADB_LEFT, PADB_LEFT, PADB_DOWN, PADB_UP, 0};
     unsigned pad = 0, r;
@@ -190,6 +212,8 @@ static void pads_for(int step, CoopPad *pads) {
         if (sBot >> p & 1) pads[p].buttons |= coop_bot(p);
         if (sGrabSeed && sScene.kind == 3) pads[p].buttons |= coop_bot_grab(p, sGrabSeed);
         if (sMash && sScene.kind == 3) pads[p].buttons |= mash(p, step);
+        if (const int at = sBalls ? balls_begun(step) : -1; at >= 0 && at / 60 == p && at % 60 < 4) pads[p].buttons |= PADB_Y;
+        else if (sBalls && at >= -140 && at < p * 26 - 140) pads[p].buttons |= PADB_RIGHT;
     }
 }
 
@@ -326,6 +350,7 @@ int main(int argc, char **argv) {
         else if (a == "--goal") goalPrefix = next();
         else if (a == "--bot") sBot = atoi(next());
         else if (a == "--spin") sSpin = true;
+        else if (a == "--balls") sBalls = true, power = 2;         // with --players 4: everybody throws fire
         else if (a == "--mash") sMash = strtoul(next(), nullptr, 0);
         else if (a == "--grab") sGrabSeed = strtoul(next(), nullptr, 0);
         else if (a == "--no-carry") r.no_carry = 1;
@@ -386,6 +411,7 @@ int main(int argc, char **argv) {
         sBeat++;
         if (r.deluxe) watch_extras(step);
         if (sFlowers) flowers(step);
+        if (sBalls) balls(step, session.players);
         CoopPad pads[COOP_MAX_PLAYERS];
         pads_for(step, pads);
         if (back) {
@@ -483,6 +509,11 @@ int main(int argc, char **argv) {
     if (r.deluxe) printf("items: %d fire, %d ice, %d propeller, %d acorn; frozen %d\n", sItems[0], sItems[1], sItems[2], sItems[3], sFrozen);
     printf("end: step %d scene %d coop %016llx state %016llx, %d bad rollbacks\n", steps, state_scene(),
            (unsigned long long) coop_hash(), (unsigned long long) state_hash(), bad);
+    if (sBalls) {
+        for (int p = 0; p < session.players; p++) printf("player %d: his ball was there for %d steps\n", p + 1, sBallsSeen[p]), sBallsBad += sBallsSeen[p] < 1;      // a friend close by may stop it at once
+        printf("balls: %s\n", sBallsBad ? "WRONG" : "ok");
+        bad += sBallsBad;
+    }
     if (sGrabSeed) printf("picked up %d, let go %d, in a wall %d (last at %d %d, course step %d)\n", (int) coop_bot_count()->picked, (int) coop_bot_count()->released, (int) coop_bot_count()->walls, (int) coop_bot_count()->x, (int) coop_bot_count()->y, (int) coop_bot_count()->frame);
     if (watch) {  // every level must be able to end: nobody held for ever, and the clock runs
         const CoopGrabCount &n = *coop_bot_count();

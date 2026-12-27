@@ -8518,7 +8518,7 @@ static inline BOOL IsWhiteAndRedForProjectile(SlotPlayer *slotPlayer) {
 }
 
 static inline BOOL IsProjectileCountAtLeastTwo(SlotPlayer *slotPlayer) {
-    return gProjectileCounts[slotPlayer->mOwnerSlot] >= 2;
+    return gProjectileCounts[BALL_KIND_OF_SLOT(slotPlayer->mOwnerSlot)] >= 2;
 }
 
 static inline u8 GetCourseTableBitForProjectile() {
@@ -8573,7 +8573,7 @@ BOOL SlotPlayer::AdvanceAddProjectile(s32 unusedArgument) {
                     direction = mProjectileFacing;
                 }
                 if (!deluxe_throw_sound(mOwnerSlot)) StartSoundStacked(0x168, &mPos);  // PORT: Deluxe mode
-                AddSlotProjectile(mOwnerSlot, &projectilePosition, direction);
+                AddSlotProjectile(BALL_KIND_OF_SLOT(mOwnerSlot), &projectilePosition, direction);
             }
             if ((u32) GetAnimationFrame() >= 5) {
                 if ((mContactFlags & SLOT_PLAYER_CONTACT_NEGATIVE_Y_BLOCKED) != 0) {
@@ -15834,7 +15834,7 @@ BOOL SlotPlayer::TryStartAddProjectile() {
     if (deluxe_air_move(this)) return TRUE;  // PORT: Deluxe mode
     if (!deluxe_throws(mOwnerSlot)) return FALSE;
     if (IsSameValueForTryStart(mPower, SLOT_PLAYER_STATE_POWER_PROJECTILE) != 0 &&
-        HasLinkedObjectForTryStart(this) == 0 && IsValueAtLeastForTryStart(gProjectileCounts[mOwnerSlot], 2) == 0) {
+        HasLinkedObjectForTryStart(this) == 0 && IsValueAtLeastForTryStart(gProjectileCounts[BALL_KIND_OF_SLOT(mOwnerSlot)], 2) == 0) {
         if (IsCurrentFuncEqualForTryStart(this, HandlerForGroup1(HANDLER_ADVANCE_GROUND_MOVE5)) != 0 ||
             IsCurrentFuncEqualForTryStart(this, HandlerForGroup10(HANDLER_ADVANCE_SWIM8)) != 0 ||
             (IsCurrentFuncEqualForTryStart(this, HandlerForGroup10(HANDLER_ADVANCE_FALL21)) != 0 &&

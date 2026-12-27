@@ -29,7 +29,11 @@ BOOL ForwardToProjectilePoolNop(void);
 
 BOOL NopAlwaysTrueBeforeLoadShape(void);
 
-extern s8 gProjectileCounts[4];
+extern s8 gProjectileCounts[6];  // PORT: 3 in the original
+// PORT: kinds 0 and 1 are the balls of players 1 and 2, 2 is an enemy's, 3 Bowser Jr.'s. Players 3 and 4 have 4 and 5
+#define BALL_KIND_OF_SLOT(slot) ((slot) < 2 ? (slot) : (slot) + 2)
+#define BALL_SLOT(kind) ((kind) < 4 ? (kind) : (kind) - 2)
+#define BALL_IS_PLAYERS(kind) ((u8) (kind) <= 1 || (kind) >= 4)
 extern Collider gProjectileCollider;
 
 class Projectile;
@@ -74,7 +78,7 @@ public:
     /* 78 */ u8 pad_78[8];
     /* 80 */ s8 mPresent;
     /* 81 */ s8 mKind;
-    /* 82 */ s8 mUnk_82;
+    /* 82 */ s8 mUnk_82;                    // PORT: whose ball it is, for players 3 and 4
     /* 83 */ s8 mCurrentFuncStep;
     /* 84 */ u8 mTileDrawBits;
     /* 85 */ u8 mDirection;

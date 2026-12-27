@@ -69,7 +69,7 @@ static inline BOOL IsInvincibleTimerRunning(SlotPlayer *slotPlayer) {
     return gInvincibleTimers[slotPlayer->mOwnerSlot] != 0;
 }
 
-s8 gProjectileCounts[4];  // PORT: 3 in the original, kind 3 counts in the unused byte behind it
+s8 gProjectileCounts[6];  // PORT: 3 in the original, see BALL_KIND_OF_SLOT
 ProjectilePool *gProjectilePool;
 TileContact gProjectileContacts[16];
 LineAttachment gProjectilePlacements[16];
@@ -90,6 +90,7 @@ ProjectilePool::ProjectilePool() {
     for (s32 i = 0; i < 3; i++) {
         gProjectileCounts[i] = 0;
     }
+    gProjectileCounts[4] = gProjectileCounts[5] = 0;  // PORT: coop
 }
 
 ProjectilePool::~ProjectilePool() {
@@ -113,7 +114,7 @@ void ProjectilePool::DrawProjectiles() {
             scale.mY = projectile->mScale.y;
             projectile->mEntryTable.AddCurrentRowMainOamEntries(
                 projectile->mPos.x, projectile->mPos.y + 0x4000,
-                (projectile->mTileDrawBits | (projectile->mDirection ^ 1)), deluxe_ball_colour(projectile->mKind), 3, &scale, 0, &zeroRecord, 0);
+                (projectile->mTileDrawBits | (projectile->mDirection ^ 1)), BALL_IS_PLAYERS(projectile->mKind) ? deluxe_ball_colour(BALL_SLOT(projectile->mKind)) : 0, 3, &scale, 0, &zeroRecord, 0);
         }
         projectile++;
     }
@@ -243,6 +244,7 @@ BOOL Projectile::SetupAtPosition(s8 kind, Vector *pos, u8 direction, Vector *unu
     mPrevPos.x = pos->x;
     mPrevPos.y = pos->y;
     mPrevPos.z = pos->z;
+    if (kind >= 4) mUnk_82 = BALL_SLOT(kind);  // PORT: coop
     mDirection = direction;
     mPosRectId = GetContainingRectId(&mPos);
     mScale.x = 0x1000;
@@ -311,7 +313,7 @@ BOOL Projectile::AdvanceSlotKind(s32 funcArgument) {
         UpdateVelocityY();
         contact->ResetResult();
         gProjectilePlacements[mPoolIndex].SetLine(NULL);
-        contact->SetupFromPointers(&mPos, &mVelocity, &mKind, &gProjectileTopBounds, &gProjectileUndersideBounds,
+        contact->SetupFromPointers(&mPos, &mVelocity, mKind >= 4 ? &mUnk_82 : &mKind, &gProjectileTopBounds, &gProjectileUndersideBounds,
                                    &gProjectileSideBounds, placement, 0);
         UpdateTileDrawBits(&mPos);
         if (AddCrossingRippleAndEmitters(mPos, &mPrevPos, 1, 1) == 2) {
@@ -367,7 +369,7 @@ BOOL Projectile::AdvanceSlotKind(s32 funcArgument) {
         mTrailFrames = mTrailFrames + 1;
         if (mTrailFrames > 2) {
             mTrailFrames = 0;
-            if (deluxe_ball_colour(mKind) == 0) AddTransientToPool(0x12, &mPos, 0, 0, 0, mTileDrawBits);  // PORT: no sparks from ice
+            if (!BALL_IS_PLAYERS(mKind) || deluxe_ball_colour(BALL_SLOT(mKind)) == 0) AddTransientToPool(0x12, &mPos, 0, 0, 0, mTileDrawBits);  // PORT: no sparks from ice
         }
     }
     return TRUE;
@@ -469,10 +471,10 @@ void SlotColliderCallback(Collider *self, Collider *other) {
 }
 
 BOOL Projectile::TryContactForSlot() {
-    SlotPlayer *slotObject = GetObjectBySlot(mKind);
+    SlotPlayer *slotObject = GetObjectBySlot(BALL_SLOT(mKind));
     Collider *collider = &gProjectileCollider;
     gSceneDriver->mVelocity.x = mVelocity.x;
-    gSceneDriver->SetOwnerSlot(mKind);
+    gSceneDriver->SetOwnerSlot(BALL_SLOT(mKind));
     collider->ResetContactsKeepPrevBits();
     collider->RecordContactsAtPosition(&mPos, &gSlotColliderParams, slotObject->mCollider.mDepthFilter, 0);
     if ((u16) (collider->mContactCategoryBits & 0x331) != 0) {
@@ -636,7 +638,7 @@ BOOL Projectile::AdvanceKindThree(s32 funcArgument) {
 }
 
 void Projectile::UpdateSlotKindOrRemove() {
-    if ((u8) mKind <= 1) {
+    if (BALL_IS_PLAYERS(mKind)) {
         Update();
     } else {
         CreateEmittersAndRemove();

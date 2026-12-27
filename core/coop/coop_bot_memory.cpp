@@ -26,3 +26,16 @@ extern "C" int coop_bot_hold(int slot) {  // like an enemy that swallows him and
     SlotPlayer *p = gCurrentKind == 3 ? GetObjectBySlot(slot) : NULL;
     return p != NULL && p->TryEnterInertAction(1);
 }
+
+// The balls that fly now, 5 numbers each: kind, whose, speed x, speed y, x. Returns how many.
+#include "ov010/projectile.h"
+extern "C" int coop_bot_balls(int32_t *out) {
+    int n = 0;
+    for (int i = 0; gCurrentKind == 3 && gProjectilePool != NULL && i < 16; i++) {
+        const Projectile &b = gProjectilePool->mProjectiles[i];
+        if (b.mPresent == 0) continue;
+        int32_t *o = out + 5 * n++;
+        o[0] = b.mKind, o[1] = BALL_SLOT(b.mKind), o[2] = b.mVelocity.x, o[3] = b.mVelocity.y, o[4] = b.mPos.x;
+    }
+    return n;
+}

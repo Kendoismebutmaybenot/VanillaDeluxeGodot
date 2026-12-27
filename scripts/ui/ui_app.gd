@@ -175,6 +175,9 @@ func pop() -> void:
 		return
 	_drop_top()
 	_prompt_kind = ""         # bindings may have changed
+	if stack.is_empty() and view.game == null:       # the title had to end for a room
+		front()
+		return
 	if stack.is_empty():
 		_back_to_game()
 	else:
@@ -480,6 +483,22 @@ func _crashed(why: String) -> void:
 	push(AskScreen.choose((why + "\n" if why != "" else "") + UiText.t("crash.saved"), [
 		[UiText.t("crash.again"), Color8(70, 180, 40), func(): _close_game(); _again.call()],
 		[UiText.t("crash.menu"), Color8(40, 120, 220), leave_game]], 0, UiText.t("crash.head")))
+
+
+## An online room needs the game program for itself. The title of the DS game that runs behind the menu ends, the menu stays. It comes
+## back when the last menu closes, see pop().
+func end_title() -> void:
+	if view.game == null or online_with: return
+	view.game.stop()
+	view.game = null
+	view.st.scene = "none"
+	for s in stack.duplicate():
+		if s is MainMenu: continue
+		stack.erase(s)
+		remove_child(s)
+		s.queue_free()
+	view.refresh_all()
+	_show_stack()
 
 
 func _close_game() -> void:

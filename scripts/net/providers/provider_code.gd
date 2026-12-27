@@ -144,7 +144,10 @@ func _friend_notes() -> void:
 func _give_up(why: String) -> void:
 	var r := routers()
 	leave()
-	_fail(UiText.t(why if why != "online.code.no_way" or not (r.own in ["hard", "steps"] or r.friend in ["hard", "steps"]) else "online.code.routers"))
+	var own: bool = r.own in ["hard", "steps"]; var other: bool = r.friend in ["hard", "steps"]
+	if why == "online.code.no_way" and (own or other):       # says whose router it is and what helps
+		_fail(UiText.t("online.code.routers." + ("both" if own and other else "own" if own else "friend")) + "\n\n" + UiText.t("online.code.routers.how") + ("\n\n" + UiText.t("online.code.routers.port") % [r.port, r.home] if own else ""))
+	else: _fail(UiText.t(why))
 
 
 # ----------------------------------------------------------------

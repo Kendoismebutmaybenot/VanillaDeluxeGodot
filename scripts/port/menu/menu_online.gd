@@ -50,6 +50,11 @@ func open() -> void:
 			list.assign(m.app.make_providers.call())
 		else:
 			net = NetPlay.new(null, RomCheck.keep_path)       # starts the game program by itself with the first room
+			var app: UiApp = m.app
+			var start: Callable = net.link.maker
+			net.link.maker = func() -> RefCounted:
+				app.end_title()          # the title behind the menu runs in the same game program: it would end the room's when it closes
+				return start.call()
 			list.assign(net.providers().filter(func(q: NetProvider) -> bool: return q.id() != "local" and (q.id() != "yougame" or Config.yougame_id() != "")))   # switched off: not shown
 	page = Page.HOME
 	problem = ""
@@ -205,6 +210,9 @@ func _failed(message: String) -> void:
 	problem = message
 	if AskScreen.is_blocked(message):
 		m.app.push(AskScreen.nostart(message))
+	elif message.contains("\n"):       # too long for the line on the page
+		problem = ""
+		m.app.push(AskScreen.tell(message))
 	UiSound.play("no")
 	if page == Page.TEXT:
 		_copied = ""
