@@ -82,6 +82,7 @@ func show_parts(core: Object, block: PackedByteArray, look: int, to: Vector2i, d
 	if watched:
 		_draw.net_blocks = _fit.blocks
 		_draw.rd.capture_timestamp("vd_net_begin")
+	ClassicGuard.begins()
 	var took := _draw.take(block, core)
 	if watched: _draw.rd.capture_timestamp("vd_net_end")
 	if not took: return false
@@ -97,11 +98,13 @@ func ds_left(wide: float) -> float: return _draw._origin(wide, 1.0) if _draw and
 
 ## The look was switched off: the DS picture stays for the first steps next time.
 func rest() -> void:
+	ClassicGuard.ends()
 	_blocks = 0
 	_fit.rest()
 
 
 func _exit_tree() -> void:
+	ClassicGuard.ends()
 	if _draw:
 		texture = null
 		_draw.free_all()

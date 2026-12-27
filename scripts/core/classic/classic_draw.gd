@@ -75,7 +75,7 @@ var _fresh := 0               # game frames for which the network works harder: 
 
 
 static func available() -> bool:
-	return RenderingServer.get_rendering_device() != null
+	return RenderingServer.get_rendering_device() != null and ClassicGuard.allowed()
 
 
 func _init(device: RenderingDevice = null) -> void:

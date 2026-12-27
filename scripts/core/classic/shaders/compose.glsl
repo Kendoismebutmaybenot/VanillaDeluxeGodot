@@ -97,40 +97,41 @@ void main() {
 	vec3 raw = unpackUnorm4x8(uint(v.at.y)).rgb, seen = raw;
 	uint top = 32u;  // the topmost thing so far
 	if ((first & top) != 0u && effect > 1u) seen = effect == 2u ? mix(raw, vec3(1), evy) : raw * (1. - evy);
-	for (int prio = 3; prio >= 0; prio--) for (int n = 3; n >= -2; n--) {
-		vec4 c;
-		uint bit;
+	// One plain loop with a fixed end and no jumps inside: some drivers for small graphics chips do not come out of the other kind.
+	for (int i = 0; i < 24; i++) {
+		int prio = 3 - i / 6, n = 3 - i % 6;
+		vec4 c = vec4(0);
+		uint bit = 16u;
 		if (n >= 0) {
-			if (v.layer_info[n].x == 0 || v.layer_info[n].y != prio) continue;
 			bit = 1u << n;
-			if ((shown & bit) == 0u) continue;
-			if (v.layer_info[n].x == 1) {
+			int kind = v.layer_info[n].y == prio && (shown & bit) != 0u ? v.layer_info[n].x : 0;
+			if (kind == 1) {
 				c = texelFetch(poly, q, 0), c.a = 1. - c.a;  // that picture stores how much shines through
 				if (v.edge.z > 0. && (ds.x < 0. || ds.x > 256.)) {  // the cover is only as wide as the DS picture: it goes on
 					vec4 e = texelFetch(poly, ivec2((v.screen.w + (ds.x < 0. ? .5 : 255.5)) * v.screen.z, q.y), 0);
 					if (e.a < .01 && dot(e.rgb, vec3(1)) < .01) c = vec4(0, 0, 0, 1);
 				}
+			} else if (kind != 0) {
+				bool distant = up > 1 && (int(v.time.w) >> n & 1) != 0;
+				c = background(n, distant ? vec2((float(full.x) + .5) / (v.screen.z * float(up)) - v.screen.w, ds.y) : ds, distant ? float(up) : 1.);
 			}
-			else if (up > 1 && (int(v.time.w) >> n & 1) != 0) c = background(n, vec2((float(full.x) + .5) / (v.screen.z * float(up)) - v.screen.w, ds.y), float(up));
-			else c = background(n, ds, 1.);
 		} else {
 			int k = prio + (n == -2 ? 4 : 0);
-			bit = 16u;
-			if ((v.have.x >> k & 1u) == 0u || (shown & bit) == 0u) continue;
-			c = texelFetch(sprites[k], q, 0);
+			if ((v.have.x >> k & 1u) != 0u && (shown & bit) != 0u) c = texelFetch(sprites[k], q, 0);
 		}
-		if (c.a < .003) continue;
-		vec3 own = c.rgb / c.a, now = own;
-		bool behind = (second & top) != 0u;
-		if (n == -2 && behind) now = min(own * eva + raw * evb, vec3(1));
-		else if ((first & bit) != 0u) {
-			if (effect == 1u && behind && !(n >= 0 && v.layer_info[max(n, 0)].x == 1)) now = min(own * eva + raw * evb, vec3(1));
-			else if (effect == 2u) now = mix(own, vec3(1), evy);
-			else if (effect == 3u) now = own * (1. - evy);
+		if (c.a >= .003) {
+			vec3 own = c.rgb / c.a, now = own;
+			bool behind = (second & top) != 0u;
+			if (n == -2 && behind) now = min(own * eva + raw * evb, vec3(1));
+			else if ((first & bit) != 0u) {
+				if (effect == 1u && behind && !(n >= 0 && v.layer_info[max(n, 0)].x == 1)) now = min(own * eva + raw * evb, vec3(1));
+				else if (effect == 2u) now = mix(own, vec3(1), evy);
+				else if (effect == 3u) now = own * (1. - evy);
+			}
+			seen = mix(seen, now, c.a);
+			raw = mix(raw, own, c.a);
+			if (c.a >= .5) top = bit;
 		}
-		seen = mix(seen, now, c.a);
-		raw = mix(raw, own, c.a);
-		if (c.a >= .5) top = bit;
 	}
 	seen = master > 0. ? mix(seen, vec3(1), min(master, 1.)) : seen * (1. + max(master, -1.));
 	imageStore(result, full, vec4(seen, 1.));
