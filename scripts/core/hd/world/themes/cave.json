@@ -8,7 +8,7 @@
 		"rock": { "slab": [10, 25], "high": [8, 13], "chips": 0.4, "crystals": 2, "crystal_light": 2.5, "slab_colours": ["#d2c6ae", "#bcb1a2", "#a8a2a2", "#dcd1b6", "#9a97a4"],
 			"near": "#6a7396", "deep": "#343c62", "grid": 21, "boulder": [6, 21], "cover": [0.0, 0.0] },
 		"lamps": { "every": 20, "colour": "#ffa552", "power": 5.0, "range": 150 },
-		"colours": { "brick": "#4f86c6", "mortar": "#1d3356", "gold": "#58a6ee", "gold_dark": "#2c62ae", "mark_side": "#1d3c78", "crystal_a": "#48d8ff", "crystal_b": "#b48cff" },
+		"colours": { "brick": "#4f86c6", "mortar": "#1d3356", "used": "#4a6c9e", "used_dark": "#25406e", "gold": "#58a6ee", "gold_dark": "#2c62ae", "mark_side": "#1d3c78", "crystal_a": "#48d8ff", "crystal_b": "#b48cff" },
 		"haze": "#1d3546", "haze_of": 0,
 		"light": { "sun": "#c9b8d8", "sun_power": 1.7, "sky": "#7f8cc8", "sky_power": 0.42, "height": -48, "side": -38, "far_shadows": 0, "blur": 0.03, "glow": 0.6, "shadow_opacity": 0.7 },
 		"cave": { "ring": "#46597a", "ring_dark": "#1a2a42", "chamber": "#5a7a84" },

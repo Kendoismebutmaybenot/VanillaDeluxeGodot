@@ -196,7 +196,7 @@ func tiles_unlike(known: Dictionary, behaviour := {}) -> Dictionary:
 	for y in range(tile[1], tile[1] + tile[3]):
 		for x in range(tile[0], tile[0] + tile[2]):
 			var now := tile[at] if tile[at] != EMPTY else 0
-			if switches and now: now = _switched(now, switches, behaviour)
+			if switches and now: now = _switched(now, switches)
 			at += 1
 			var cell := Vector2i(x, y)
 			var was: int = known.get(cell, 0)
@@ -207,17 +207,18 @@ func tiles_unlike(known: Dictionary, behaviour := {}) -> Dictionary:
 
 ## A switch counts: the game leaves the numbers of the tiles and gives them another meaning (ComputeRemappedTileFlags in the core).
 const COIN := 34
+const COINS := [34, 104, 105, 106]   # the ones the P switch turns into bricks, value 0x20000 in the game
 const BRICK := 80
 const BLUE_COIN := 2002         # those that are only there while the P switch counts, see base.json
 const RED_BLOCK := 2001         # the solid red block of the ! switch has no number of its own, see base.json
 
-static func _switched(tile: int, switches: int, behaviour: Dictionary) -> int:
+static func _switched(tile: int, switches: int) -> int:
 	if switches & 6 and (tile == 29 or tile == 30): return RED_BLOCK
 	if switches & 2 and (tile == 39 or tile == 40): return COIN
 	if switches & 1:
 		if tile == 36 or tile == 37: return BLUE_COIN
 		if tile == BRICK: return COIN
-		if tile < 256 and behaviour.get(tile, 0) == 0x20000: return BRICK
+		if COINS.has(tile): return BRICK
 	return tile
 
 

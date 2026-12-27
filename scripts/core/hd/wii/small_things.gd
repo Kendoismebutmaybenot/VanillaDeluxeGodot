@@ -14,7 +14,8 @@ const FLAME := preload("shaders/own_flame.gdshader")
 const C := HdSprites.Col
 const F := HdSprites.Flag
 const JUMPS := {0xf0: 1, 0xf1: 1, 0xf3: 1, 0xf5: 1, 0xf7: 1}          # classes that are a block of one tile, for a while
-const SWITCHES := {0xf2: "switch_question", 0xf4: "switch_p", 0xf6: "switch_mark"}
+const SWITCHES := {0xf2: "switch_question", 0xf4: "switch_p", 0xf6: "switch_mark", 0xf3: "switch_question", 0xf5: "switch_p", 0xf7: "switch_mark"}
+const HIDDEN := {0xf3: 1, 0xf5: 1, 0xf7: 1}      # switches that sit in a brick: the game draws the brick, a whole square, until somebody hits it
 const BLOCKS := {0x47: "donut", 0x52: "face_yellow", 0xd6: "face_green", 0x56: "target"}   # blocks of one tile
 const WATER := {0x32: 1, 0x33: 1, 0x34: 1, 0x35: 1}                    # bubbles of a current
 const MEMORY := 90              # steps for which it is known what a block was
@@ -183,7 +184,8 @@ func _what(s: PackedInt32Array, o: int, q: Dictionary, w: Array, extra: int, fee
 		var shape: String = {0: "mushroom_green" if w[7] == "green" else "mushroom", 1: "star", 2: ["flower", "flower_ice", "propeller", "acorn"][extra], 20: "mushroom_mini"}.get(w[1], "")
 		if shape != "": return [shape, Vector3.ONE]      # the head of the vine is on the same sheet, see below
 	elif name != "": return []
-	if JUMPS.has(kind) and box.size.x >= 14 and box.size.y >= 14:
+	var whole: bool = q.full >= 1.0 and box.size == Vector2i(16, 16)
+	if JUMPS.has(kind) and box.size.x >= 14 and box.size.y >= 14 and (whole or not HIDDEN.has(kind)):
 		if world == null: return []
 		var id := s[o + C.OBJECT]
 		if not _kind.has(id): _kind[id] = _near(s, o, feed, 28.0) if kind < 0xf3 else "brick"
