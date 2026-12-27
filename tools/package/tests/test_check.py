@@ -37,6 +37,14 @@ def in_pack(data):
     return change
 
 
+def renamed(folder):
+    """A picture that is not the one we know."""
+    exe = folder / "Vanilla Deluxe.exe"
+    whole = exe.read_bytes()
+    assert b"imported/deluxe_view.webp-" in whole
+    exe.write_bytes(whole.replace(b"imported/deluxe_view.webp-", b"imported/deluxe_vieX.webp-"))
+
+
 CASES = {
     "nothing changed": (None, True),
     "a ROM in the folder": (add("game.nds", rom), False),
@@ -50,6 +58,7 @@ CASES = {
     "the user's name in 16-bit text": (add("nsmb_core.exe", getpass.getuser().upper().encode("utf-16-le")), False),
     "a local path": (add("Read me.txt", str(Path(__file__).resolve()).encode()), False),
     "another program instead of the engine": (lambda f: shutil.copyfile(f / "nsmb_core.exe", f / "Vanilla Deluxe.exe"), False),
+    "another picture in the pack": (renamed, False),
     "a missing file": (lambda f: (f / "nsmb_core.exe").unlink(), False),
 }
 failed = 0

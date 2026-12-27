@@ -47,6 +47,8 @@ MAGIC = {
 PACKED = re.compile(r"\.(gdc?|gde|gdextension|remap|scn|tscn|gdshader|gdshaderinc|json|uid|cfg|import|glsl|res|fontdata|ttf|binary|txt)$|"
                     r"/uid_cache\.bin$|^project\.binary$|/global_script_class_cache\.cfg$|"
                     r"^\.godot/shader_cache/\w+/[0-9a-f]{64}/[0-9a-f]{40}\.vulkan\.cache$|^data/shaders\.zip$")   # finished shaders of our own and the engine's
+# The only finished pictures that may be in it. Each is a view of our own scenery, drawn by our own program. Name and SHA-256 of the file.
+PICTURES = {"scripts/port/menu/deluxe_view.webp": "67f278be9c9b862a71683f0caa0ac0315c6a6c2849ad422b6c27aa7c97754fc6"}
 SHADER = re.compile(r"^\w+/[0-9a-f]{64}/[0-9a-f]{40}\.vulkan\.cache$")    # all that may be in data/shaders.zip, first bytes GDSC
 
 
@@ -312,6 +314,15 @@ def packed_blocks(data):
 
 
 # ---------------------------------------------------------------- all together
+def our_picture(inner):
+    """The name of our picture, if this file of the pack belongs to it: what the engine makes of it, or the note where that lies."""
+    for name in PICTURES:
+        made = f".godot/imported/{name.rsplit('/', 1)[1]}-{hashlib.md5(('res://' + name).encode()).hexdigest()}.ctex"
+        if inner in (made, name + ".import"):
+            return name
+    return None
+
+
 def folder(path, template, staged=None, rom=None, forbid=(), project=None, compare_with=(), yaz0=None, theirs=()):
     """(problems, open points, notes) of a finished folder. staged: names of the project files that may be in the pack.
     compare_with: folders with files of other games, yaz0: the library made of yaz0.c.
@@ -355,7 +366,7 @@ def folder(path, template, staged=None, rom=None, forbid=(), project=None, compa
                 if not re.search(rb'^stun=\["[^"]+:\d+"', pack.get(ONLINE, b""), re.M):
                     problems.append(f"the pack has no {ONLINE} with a server for connections between two homes")
             for inner, content in pack.items():
-                if not PACKED.search(inner):
+                if not PACKED.search(inner) and not our_picture(inner):
                     problems.append(f"the pack holds {inner}, a kind of file that is not allowed")
                 if re.search(r"(^|/)(tests?|port_tests|legado|pruebas_melonds|core/(game|hw|build))(/|_|\.|$)", inner):
                     problems.append(f"the pack holds {inner}, which is test data or source")
@@ -372,7 +383,7 @@ def folder(path, template, staged=None, rom=None, forbid=(), project=None, compa
                 bases = {re.sub(r"\.(gd|tscn|json|gdextension|gdshader|gdshaderinc|ttf|glsl|cfg)$", "", s) for s in staged}
                 for inner in pack:
                     plain = re.sub(r"\.(remap|import|uid)$", "", inner)
-                    if not inner.startswith(".godot/") and inner not in ("project.binary", "data/shaders.zip") and re.sub(r"\.\w+$", "", plain) not in bases:
+                    if not inner.startswith(".godot/") and inner not in ("project.binary", "data/shaders.zip") and not our_picture(inner) and re.sub(r"\.\w+$", "", plain) not in bases:
                         problems.append(f"the pack holds {inner}, which is not one of the project's files")
             pieces[name + " (end of the program)"] = data[min(start, max(0, start - (64 << 10))):start]
         else:
@@ -380,6 +391,8 @@ def folder(path, template, staged=None, rom=None, forbid=(), project=None, compa
     for name in staged if project else ():
         if name != "export_presets.cfg":     # never exported, and it names the folder of the export template
             pieces["project file " + name] = (Path(project) / name).read_bytes()
+            if name in PICTURES and hashlib.sha256(pieces["project file " + name]).hexdigest() != PICTURES[name]:
+                problems.append(f"{name} is not the picture that we know: look at it, then write its SHA-256 into check.py")
     for name, data in pieces.items():
         if name.startswith("Licenses/Godot"):
             continue  # the engine's own text, names its authors
