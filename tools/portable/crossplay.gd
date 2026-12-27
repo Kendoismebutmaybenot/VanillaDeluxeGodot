@@ -20,6 +20,7 @@ var frames := {}
 var checks := {}
 var stale := 0.0
 var requesting_pause := false
+var last_poll_ms := 0
 
 func open(host:bool, invite:String, choice:int, widescreen:bool, deluxe:bool) -> void:
 	code=invite.strip_edges().replace(" ","").replace("-","").to_upper()
@@ -50,6 +51,15 @@ func close() -> void:
 
 func poll(dt:float) -> void:
 	if problem!="":return
+	var now:=Time.get_ticks_msec()
+	# Godot 4.8 checks for an overdue pong before reading the receive queue.
+	# After a stall, drain the socket once before enforcing the usual timeout.
+	if now-last_poll_ms>=1000 and wire.get_ready_state()==WebSocketPeer.STATE_OPEN:
+		var interval:=wire.heartbeat_interval
+		wire.heartbeat_interval=0.0
+		wire.poll()
+		wire.heartbeat_interval=interval
+	last_poll_ms=now
 	wire.poll()
 	stale+=dt
 	if wire.get_ready_state()==WebSocketPeer.STATE_CLOSED:
