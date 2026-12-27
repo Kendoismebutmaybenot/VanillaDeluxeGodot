@@ -62,6 +62,8 @@ Without an RTX card, take the first one. Everything else works the same.
 
 In Deluxe, some blocks that hold a Fire Flower in Vanilla hold one of the three others. You can see which one it is: a blue flower, an orange mushroom with a propeller, or an acorn.
 
+Deluxe also has a **spin** on R: on the ground it is a spin jump, in the air one quick turn that holds you up for a moment. L still moves the camera.
+
 ## Two, three and four players
 - **The adventure on one PC:** choose a file, then **2 Players**, **3 Players** or **4 Players** on the page Choose a Player. Everybody needs a controller, and the keyboard counts as one. The page shows who has which one. You can plug in more at any time, also in a level.
 
