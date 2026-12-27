@@ -3,6 +3,7 @@
 #include "main/slot_players.h"
 
 #include "ov010/slot_player.h"
+#include "main/slot_input.h"  // PORT: cheats
 #include "deluxe.h"  // PORT
 #include "main/text_reader_and_canvas.h"
 #include "main/sub_oam_entries.h"
@@ -14346,6 +14347,7 @@ BOOL SlotPlayer::TryTakeDamage(ColliderObject *other, s32 knockBackSpeedX, u32 k
             0) {
         return FALSE;
     }
+    if (cheat(CHEAT_SAFE)) return FALSE;  // PORT: cheats
     if (IsAnyInvulnerableTimerRunning() == 0 && (mStatusFlags & PLAYER_FLAG_NO_DAMAGE) == 0 &&
         IsNonZeroForDamageChecks(gInvincibleTimers[mOwnerSlot]) == 0 &&
         IsSameValueForDamageChecks(mPower, SLOT_PLAYER_STATE_POWER_GIANT) == 0) {
@@ -17353,6 +17355,9 @@ BOOL SlotPlayer::AdvanceOnExecute() {
         ClearInputBits();
     } else {
         RefreshInputBits();
+        if ((mContactFlags & SLOT_PLAYER_CONTACT_NEGATIVE_Y_BLOCKED) != 0 && cheat_early_jump(mOwnerSlot)) {  // PORT: cheats
+            mPressedBits |= gSlotActionMasks[mOwnerSlot].mJumpMask;
+        }
     }
     if ((mStatusFlags & PLAYER_FLAG_HORIZONTAL_INPUT_CLEARED) != 0) {
         ClearHorizontalInputBits();
@@ -17465,6 +17470,7 @@ BOOL SlotPlayer::AdvanceOnExecute() {
     mPathProgressTracker.RefreshSlotProgress();
     coop_after_player(this);  // PORT: coop
     deluxe_step(mOwnerSlot);  // PORT: Deluxe mode
+    cheats_step(this);  // PORT: cheats
     return TRUE;
 }
 

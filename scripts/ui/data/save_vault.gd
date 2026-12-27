@@ -73,6 +73,9 @@ static func _swap_in(mode: String, bytes: PackedByteArray) -> bool:
 	return store(mode, bytes)
 
 
+## Files with a save of the game in them: melonDS and flash cards (.sav), DeSmuME and DraStic (.dsv), RetroArch (.srm), Action Replay (.duc)
+const ENDS := ["sav", "dsv", "srm", "duc"]
+
 ## The actions below return a UiText key that says what happened.
 static func undo(mode: String) -> String:
 	if not has_undo(mode):
@@ -105,19 +108,22 @@ static func import_from(mode: String, source: String) -> String:
 	return "save.imported" if _swap_in(mode, r) else "save.write"
 
 
-## Finds the 8 KB save inside a .sav of any size. Flash cards pad it and some programs add a tail, both are fine.
+## Finds the 8 KB save inside a file of any size: where it begins, -1 = nowhere. Flash cards pad it, DeSmuME adds a tail, and an Action
+## Replay file has 500 bytes before it.
 static func find_start(b: PackedByteArray) -> int:
-	for k in FILES + OTHERS:
-		if _magic_at(b, k[0] * 0x80) or _magic_at(b, HALF + k[0] * 0x80):
-			return 0
+	for from: int in [0, 500]:
+		for k in FILES + OTHERS:
+			if _magic_at(b, from + k[0] * 0x80) or _magic_at(b, from + HALF + k[0] * 0x80):
+				return from
 	return -1
 
 
 ## A clean 8 KB save, or empty when no file block has a right checksum.
 static func read_foreign(b: PackedByteArray) -> PackedByteArray:
-	if find_start(b) < 0:
+	var from := find_start(b)
+	if from < 0:
 		return PackedByteArray()
-	var out := b.slice(0, mini(b.size(), SIZE))
+	var out := b.slice(from, mini(b.size(), from + SIZE))
 	out.resize(SIZE)
 	for k in FILES:
 		if not block(out, k[0], k[1]).is_empty():

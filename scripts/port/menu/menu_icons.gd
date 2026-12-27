@@ -111,6 +111,7 @@ static func _make() -> void:
 	s["controls"] = _sign("<path d='M30 28 L70 28 C86 28 92 48 93 64 C94 78 80 80 74 70 L68 62 L32 62 L26 70 C20 80 6 78 7 64 C8 48 14 28 30 28 Z'/>",
 		"<path d='M31 38 L31 52 M24 45 L38 45' stroke='#2a9d57' stroke-width='6' stroke-linecap='round'/><circle cx='65' cy='49' r='4.6' fill='#e33b32'/><circle cx='74' cy='41' r='4.6' fill='#2a9d57'/>")
 	s["game"] = _sign("<path d='%s'/>" % _star(50, 53, 38, 19))
+	s["cheats"] = _sign("<path d='M18 74 L56 36 L66 46 L28 84 Z'/><path d='%s'/>" % _star(70, 31, 20, 9), "<path d='M36 24 L36 34 M31 29 L41 29 M80 60 L80 70 M75 65 L85 65' stroke='#fff' stroke-width='5' stroke-linecap='round'/>")
 	s["save"] = _sign("<path d='M20 16 L70 16 L84 30 L84 84 L16 84 L16 20 Z'/>", "<rect x='32' y='17' width='32' height='21' rx='2' fill='#5a6078'/><rect x='52' y='20' width='7' height='15' fill='#fff'/><rect x='28' y='52' width='44' height='29' rx='3' fill='#7b84a4'/>")
 	s["hand"] = [90, 100, _defs([_ramp("a", [[0, "#ffffff"], [1, "#ccd8ef"]])]) + "<g stroke-linejoin='round' stroke-linecap='round'><path d='%s' fill='%s' stroke='%s' stroke-width='12'/><path d='%s' fill='url(#a)' stroke='#fff' stroke-width='1.5'/></g><path d='M45 48 L45 58 M58 51 L58 60 M70 56 L70 64' stroke='#8d9bc0' stroke-width='4' stroke-linecap='round'/>" % [HAND, EDGE, EDGE, HAND]]
 	s["globe"] = _sign("<circle cx='50' cy='50' r='34'/>", "<path d='M50 16 C32 34 32 66 50 84 C68 66 68 34 50 16 Z M18 42 L82 42 M18 60 L82 60' fill='none' stroke='#6d5bd0' stroke-width='5'/>")

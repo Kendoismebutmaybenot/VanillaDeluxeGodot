@@ -40,6 +40,7 @@ func _ready() -> void:
 		add_child(LaunchSetup.new())
 		return
 	LookGuard.at_start()
+	var died := ClassicGuard.at_start()
 	GfxShaders.lay_out()
 	UiWork.stop = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -53,6 +54,9 @@ func _ready() -> void:
 	w.files_dropped.connect(_dropped)
 	CoreInput.shared().devices_changed.connect(_devices_changed)
 	UiSettings.listeners.append(_setting_changed)
+	if died and not UiStyles.is_ds(UiStyles.now()):
+		UiStyles.use(UiStyles.ORIGINAL)
+		UiSettings.save_file()
 	view.visible = false
 	add_child(view)
 	add_child(bug)
@@ -74,6 +78,7 @@ func _exit_tree() -> void:
 		CoreInput.shared().devices_changed.disconnect(_devices_changed)
 	UiWork.finish_all()
 	LookGuard.at_end()
+	ClassicGuard.ends()
 	UiSettings.listeners.erase(_setting_changed)
 
 
@@ -194,6 +199,10 @@ func show_only(s: UiScreen) -> void:
 
 ## A look that closed the program the last time: said once, see LookGuard. True while the message is open.
 func _look_went_back() -> bool:
+	var died := ClassicGuard.news()
+	if died != "":
+		push(AskScreen.tell(UiText.t(died)))
+		return true
 	var look := LookGuard.news()
 	if look == "": return false
 	push(AskScreen.tell(tr("The game closed while the look %s was getting ready.") % tr(MenuLook.word(look)) + "\n" + tr("The look is Clean again. A newer driver for your graphics card may help.")))
@@ -266,8 +275,12 @@ func start_file(mode: String, file: int, player: int) -> void:
 	play_mode(mode)
 	if view.game and not view.game.open_file(file, player):
 		toast(UiText.t("hud.own_menu") % (file + 1))
-	elif view.game and view.game.consoles() > 1:
-		view.open(view.game)            # two pictures now
+	elif view.game:
+		if view.game.consoles() > 1: view.open(view.game)            # two pictures now
+		_tell_cheats()
+	if view.game and UiStyles.is_ds(UiStyles.now()):
+		var narrow := ClassicGuard.why_narrow()
+		if narrow != "": toast(UiText.t(narrow), 9.0)
 
 
 ## The minigames, alone or with up to 4 players on this PC.
@@ -658,7 +671,7 @@ func _dropped(files: PackedStringArray) -> void:
 	var s := top()
 	if s is FirstStart:
 		s.dropped(files)
-	elif s is MainMenu and files[0].get_extension().to_lower() == "sav":
+	elif s is MainMenu and files[0].get_extension().to_lower() in SaveVault.ENDS:
 		s.import_path(files[0])
 
 
@@ -677,7 +690,7 @@ func pick_file(kind: String, done: Callable) -> void:
 	_dialog.use_native_dialog = true
 	_dialog.file_mode = {"save_out": FileDialog.FILE_MODE_SAVE_FILE, "wii": FileDialog.FILE_MODE_OPEN_DIR}.get(kind, FileDialog.FILE_MODE_OPEN_FILE)
 	if kind != "wii":
-		_dialog.filters = PackedStringArray([{"rom": "*.nds,*.zip", "zip": "*.zip"}.get(kind, "*.sav")])
+		_dialog.filters = PackedStringArray([{"rom": "*.nds,*.zip", "zip": "*.zip", "save_in": ",".join(SaveVault.ENDS.map(func(e: String) -> String: return "*." + e))}.get(kind, "*.sav")])
 	if kind == "save_out":
 		_dialog.current_file = "New Super Mario Bros.sav"
 	_dialog.file_selected.connect(func(p: String): done.call(p))
@@ -688,8 +701,17 @@ func pick_file(kind: String, done: Callable) -> void:
 
 # --- Rest ---------------------------------------------------------------------------------------
 
-func _setting_changed(_key: String) -> void:
+func _setting_changed(key: String) -> void:
+	if key in UiSettings.CHEATS:
+		if view.game: view.game.set_cheats(UiSettings.cheats())
+		return
 	view.arrange()
+
+
+## Says which cheats are on when a file starts: nobody should wonder why Mario is never hurt.
+func _tell_cheats() -> void:
+	var on := UiSettings.CHEATS.filter(func(k: String) -> bool: return UiSettings.num(k) == 1)
+	if on.size() and online_with == null: toast(UiText.t("cheats.on") % ", ".join(on.map(func(k: String) -> String: return UiText.t("opt." + k))), 5.0)
 
 
 func _notification(what: int) -> void:

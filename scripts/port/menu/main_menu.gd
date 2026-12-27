@@ -17,7 +17,7 @@ const BAND := MenuDraw.BAND_T
 const MODES := [["story", Color8(70, 180, 40), "im_marioIcon_01"], ["mvl", Color8(30, 150, 110), "vs"],
 	["mini", Color8(40, 150, 160), "im_star_02"], ["options", Color8(110, 90, 210), "im_kinoko_02"]]
 const CATS := [["video", Color8(40, 120, 220)], ["audio", Color8(220, 120, 40)], ["controls", Color8(40, 160, 90)],
-	["game", Color8(170, 60, 160)], ["save", Color8(90, 90, 100)]]
+	["game", Color8(170, 60, 160)], ["cheats", Color8(200, 60, 60)], ["save", Color8(90, 90, 100)]]
 const GAMES := ["vanilla", "deluxe"]
 const DELUXE_READY := true             # the Deluxe game mode (extra power-ups), not the Deluxe graphics
 const SKINS := ["classic"]     # the choice shows itself as soon as there is a second one
@@ -126,7 +126,7 @@ func build() -> void:
 	if state == S.TITLE and RomStore.is_ready():
 		for i in 2:
 			_character(i, 300)
-		_ahead = [[S.GAME, 0, 0], [S.FILES, file, 0], [S.PLAYER, 0, 0], [S.OPTIONS, 0, 0], [S.GAME, 3, 0], [S.GAME, 1, 0], [S.PLAYER, 1, 0], [S.OPTIONS, 0, 1], [S.OPTIONS, 0, 2], [S.OPTIONS, 0, 3], [S.OPTIONS, 0, 4], [S.REMAP, 0, 2]]
+		_ahead = [[S.GAME, 0, 0], [S.FILES, file, 0], [S.PLAYER, 0, 0], [S.OPTIONS, 0, 0], [S.GAME, 3, 0], [S.GAME, 1, 0], [S.PLAYER, 1, 0], [S.OPTIONS, 0, 1], [S.OPTIONS, 0, 2], [S.OPTIONS, 0, 3], [S.OPTIONS, 0, 4], [S.OPTIONS, 0, 5], [S.REMAP, 0, 2]]
 
 
 func _exit_tree() -> void:
@@ -1066,6 +1066,8 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("rom", [UiText.t("change")], true, _change_rom)
 			add_row.call("wiiu", [UiText.t("opt.wii.no" if WiiUFiles.root() == "" else "opt.wii.yes")], true, _choose_wiiu)
 			add_row.call("wii", [UiText.t("opt.wii.yes" if PortWiiAssets.available() else "opt.wii.no")], true, _choose_wii)
+		"cheats":
+			for k: String in UiSettings.CHEATS: add_row.call(k, t.call(["off", "on"]), app.online_with == null)
 		"save":
 			var b := SaveVault.load_save(GAMES[game])
 			add_row.call("which", t.call(["mode.vanilla", "mode.deluxe"]))
@@ -1091,8 +1093,10 @@ func _build_options() -> void:
 
 ## Buttons down the left side, for categories and for devices.
 func _categories(list: Array, chosen: int, act: Callable) -> void:
+	var step := minf(72.0, 352.0 / list.size())          # never lower than the panel beside them
+	var h := minf(58.0, step - 7.0)
 	for i in list.size():
-		_p(Rect2(M, BAND - 2 + i * 72, 300, 58), 1, "sel" if i == chosen else "", func(d: MenuDraw): d.button(list[i][0], list[i][1], Rect2(0, 0, 300, 58), i == chosen, 0.46, list[i][2]), act.bind(i)).sig = ["cat", i, i == chosen, list[i]]
+		_p(Rect2(M, BAND - 2 + i * step, 300, h), 1, "sel" if i == chosen else "", func(d: MenuDraw): d.button(list[i][0], list[i][1], Rect2(0, 0, 300, h), i == chosen, 0.46, list[i][2]), act.bind(i)).sig = ["cat", i, i == chosen, list[i]]
 
 
 func _list_x() -> float:

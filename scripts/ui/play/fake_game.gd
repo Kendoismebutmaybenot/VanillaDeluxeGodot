@@ -118,6 +118,10 @@ func _touched(p: Vector2i) -> void:
 					d.world = i + 1
 
 
+var cheats := 0
+func set_cheats(bits: int) -> void: cheats = bits
+
+
 func set_paused(on: bool) -> void:
 	paused = on
 

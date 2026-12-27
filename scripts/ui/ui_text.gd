@@ -108,7 +108,7 @@ const TABLES := {"en": {
 	"look.title": "Deluxe Look", "look.style": "Style", "look.ground": "Ground", "look.plants": "Plants", "look.blocks": "Blocks", "look.hills": "Hills", "look.sky": "Sky",
 	"look.reset": "Reset", "look.style.help": "The look of the whole scenery.", "look.part.help": "Take this part from another style.", "look.whole": "This style only works as a whole.",
 	# Options
-	"opt.video": "Video", "opt.audio": "Audio", "opt.controls": "Controls", "opt.game": "Game", "opt.save": "Save Data",
+	"opt.video": "Video", "opt.audio": "Audio", "opt.controls": "Controls", "opt.game": "Game", "opt.save": "Save Data", "opt.cheats": "Cheats",
 	"style": "Style", "style.title": "Choose a Style", "style.hint": "You can change it at any time: Options, Style, or the F8 key.",
 	"style.original": "Original", "style.wide": "Original Widescreen", "style.new": "Original + New UI", "style.wiiu": "Wii U", "style.deluxe": "Deluxe",
 	"style.original.info": "The DS game as it is: its own menus and both screens, now in widescreen, every dot in its place.",
@@ -182,6 +182,8 @@ const TABLES := {"en": {
 	"opt.wall.paper": "Wallpaper", "opt.wall.scene": "Scenery", "opt.wall.black": "Black",
 	"opt.touch": "Touch Parts", "opt.touch.help": "How both screens are shown in minigames and other touch parts.",
 	"opt.touch.big": "Large Bottom", "opt.touch.even": "Same Size", "opt.touch.stack": "Stacked",
+	"opt.cheat_lives": "Infinite Lives", "opt.cheat_lives.help": "A lost life is not taken away. Works at once, alone or together on one PC, never online.", "opt.cheat_safe": "No Damage", "opt.cheat_safe.help": "Enemies and spikes do not hurt. Falling down, lava and being crushed still do. Works at once, alone or together on one PC, never online.", "opt.cheat_time": "No Time Limit", "opt.cheat_time.help": "The time stands still. Works at once, alone or together on one PC, never online.", "opt.cheat_jump": "Early Jump", "opt.cheat_jump.help": "Jump also counts when you press it a moment before you land. The DS game does not do that. Works at once, alone or together on one PC, never online.",
+	"cheats.on": "Cheats: %s",
 	"opt.powers": "New Power-Ups", "opt.powers.help": "In Deluxe files: Ice Flower, Propeller Mushroom and Super Acorn. Off: only the original ones. Counts from the next start of a file.",
 	"opt.boot": "On Start", "opt.boot.help": "Begin with the title screen, or go straight into the last file.",
 	"opt.boot.last": "Last File", "opt.boot.title": "Title Screen",
@@ -247,7 +249,7 @@ const TABLES := {"en": {
 	# Save data
 	"opt.which": "Game", "opt.which.help": "Vanilla and Deluxe keep separate save data.",
 	"opt.export": "Export", "opt.export.help": "Write a .sav file. It also works on a DS flash card or in other programs.",
-	"opt.import": "Import", "opt.import.help": "Read a .sav file from a DS or another program.",
+	"opt.import": "Import", "opt.import.help": "Read a save from a DS or an emulator: .sav, .dsv, .srm or .duc. You can also drop the file on this window.",
 	"opt.undo": "Undo", "opt.undo.help": "Bring back the save data from before the last import or erase.",
 	"opt.erase": "Erase", "opt.erase.help": "Erase all three files of this game.",
 	"save.go": "Choose File", "save.undo.do": "Bring Back", "save.erase.do": "Erase All",
@@ -285,6 +287,9 @@ const TABLES := {"en": {
 	"bug.hint": "What went wrong? Just type it here. You can also send it without a text.",
 	"bug.what": "This goes straight to Hero, with this picture, the place in the game and the game's log. No names and no folders.",
 	"bug.thanks": "Thank you! Your report is on its way.",
+	"guard.wide": "Your graphics driver stopped while the game drew its wide picture. The game now shows the DS picture in 4:3 on this PC. A newer driver for your graphics card may help.",
+	"guard.style": "Your graphics driver stopped twice in this style. The game starts in the Original style now. You can choose another one at any time. A newer driver for your graphics card may help.",
+	"guard.narrow": "The DS picture stays 4:3 on this graphics card: the wide one can stop its driver. Wii U and Deluxe are wide.",
 	"bug.last": "The game did not close properly last time. Press F1 to tell us.",
 	"crash.head": "The game stopped", "crash.saved": "Your last save is safe. Press F1 to tell us what happened.", "crash.again": "Start Again", "crash.menu": "Back to Menu",
 }}

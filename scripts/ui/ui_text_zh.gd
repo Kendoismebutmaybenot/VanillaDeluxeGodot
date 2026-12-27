@@ -107,7 +107,7 @@ const TABLE := {
 	"look.title": "Deluxe 外观", "look.style": "风格", "look.ground": "地面", "look.plants": "植物", "look.blocks": "砖块", "look.hills": "山丘", "look.sky": "天空",
 	"look.reset": "重置", "look.style.help": "整个场景的外观。", "look.part.help": "从其他风格里选用这一部分。", "look.whole": "这个风格只能整体使用。",
 	# Options
-	"opt.video": "画面", "opt.audio": "声音", "opt.controls": "操作", "opt.game": "游戏", "opt.save": "存档",
+	"opt.video": "画面", "opt.audio": "声音", "opt.controls": "操作", "opt.game": "游戏", "opt.save": "存档", "opt.cheats": "金手指",
 	"style": "风格", "style.title": "选择风格", "style.hint": "随时可以更改：选项、风格，或按 F8 键。",
 	"style.original": "原版", "style.wide": "原版宽屏", "style.new": "原版 + 新界面", "style.wiiu": "Wii U", "style.deluxe": "Deluxe",
 	"style.original.info": "DS 原版游戏：原来的菜单和两个屏幕，现在是宽屏，每个像素都在原来的位置。",
@@ -181,6 +181,8 @@ const TABLE := {
 	"opt.wall.paper": "壁纸", "opt.wall.scene": "风景", "opt.wall.black": "黑色",
 	"opt.touch": "触摸部分", "opt.touch.help": "小游戏和其他触摸部分里，两个屏幕的显示方式。",
 	"opt.touch.big": "下屏较大", "opt.touch.even": "大小相同", "opt.touch.stack": "上下排列",
+	"opt.cheat_lives": "无限生命", "opt.cheat_lives.help": "失误时不会减少生命。立即生效，单人或同一台电脑多人游戏时可用，联机时无效。", "opt.cheat_safe": "不受伤害", "opt.cheat_safe.help": "敌人和尖刺不会造成伤害。掉落、岩浆和被压扁仍然有效。立即生效，单人或同一台电脑多人游戏时可用，联机时无效。", "opt.cheat_time": "无时间限制", "opt.cheat_time.help": "时间不会减少。立即生效，单人或同一台电脑多人游戏时可用，联机时无效。", "opt.cheat_jump": "提前跳跃", "opt.cheat_jump.help": "落地前一瞬间按下跳跃也会生效。DS 原版没有这个功能。立即生效，单人或同一台电脑多人游戏时可用，联机时无效。",
+	"cheats.on": "金手指：%s",
 	"opt.powers": "新道具", "opt.powers.help": "Deluxe 存档中的冰花、螺旋桨蘑菇和超级橡果。关闭后只有原版道具。下次开始存档时生效。",
 	"opt.boot": "启动时", "opt.boot.help": "从标题画面开始，或直接进入上次的存档。",
 	"opt.boot.last": "上次的存档", "opt.boot.title": "标题画面",
@@ -246,7 +248,7 @@ const TABLE := {
 	# Save data
 	"opt.which": "游戏", "opt.which.help": "Vanilla 和 Deluxe 的存档是分开的。",
 	"opt.export": "导出", "opt.export.help": "写出一个 .sav 文件。它也能用于 DS 烧录卡或其他程序。",
-	"opt.import": "导入", "opt.import.help": "读取来自 DS 或其他程序的 .sav 文件。",
+	"opt.import": "导入", "opt.import.help": "读取 DS 或模拟器的存档：.sav、.dsv、.srm 或 .duc。也可以把文件拖到这个窗口上。",
 	"opt.undo": "撤销", "opt.undo.help": "恢复上次导入或删除之前的存档。",
 	"opt.erase": "删除", "opt.erase.help": "删除这个游戏的全部三个存档。",
 	"save.go": "选择文件", "save.undo.do": "恢复", "save.erase.do": "全部删除",
@@ -284,6 +286,9 @@ const TABLE := {
 	"bug.hint": "出了什么问题？直接在这里输入。也可以不写文字就发送。",
 	"bug.what": "会直接发给 Hero，包括这张画面、游戏里的位置和游戏日志。不包含姓名和文件夹。",
 	"bug.thanks": "谢谢！报告已经发出。",
+	"guard.wide": "游戏绘制宽屏画面时，您的显卡驱动停止了工作。现在这台电脑将以 4:3 显示 DS 画面。更新显卡驱动可能会有帮助。",
+	"guard.style": "使用这个风格时，您的显卡驱动连续两次停止工作。游戏现在以原版风格启动，您可以随时选择其他风格。更新显卡驱动可能会有帮助。",
+	"guard.narrow": "在这块显卡上，DS 画面保持 4:3：宽屏画面可能使驱动停止工作。Wii U 和 Deluxe 风格是宽屏的。",
 	"bug.last": "上次游戏没有正常关闭。按 F1 告诉我们。",
 	"crash.head": "游戏停止了", "crash.saved": "上次的存档是安全的。按 F1 告诉我们发生了什么。", "crash.again": "重新开始", "crash.menu": "返回菜单",
 }

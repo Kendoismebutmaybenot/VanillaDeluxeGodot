@@ -110,6 +110,7 @@ class Gate extends RefCounted:
 	func set_muted(on: bool) -> void: core.set_muted(on)
 	func set_sound_levels(music: int, effects: int) -> void: core.set_sound_levels(music, effects)
 	func set_suit_sounds(on: bool) -> void: core.set_suit_sounds(on)
+	func set_cheats(bits: int) -> void: core.set_cheats(bits)
 
 
 const SCENE := "res://scenes/core/core_player.tscn"
@@ -153,7 +154,7 @@ func start(mode: String, rom_path: String, host: Node) -> String:
 		player.queue_free()
 		player = null
 		return UiText.t("opt.missing")
-	if cheevos: player.before_run = cheevos.begin
+	if cheevos and UiSettings.cheats() == 0: player.before_run = cheevos.begin
 	if player.start(FileAccess.get_file_as_bytes(rom_path)):
 		return _connect_gate()
 	var why := player.message.text
@@ -176,7 +177,17 @@ func _connect_gate() -> String:
 	player.controls.begin(gate)
 	player.ahead.begin(gate, CoreOptions.run_ahead())
 	player.left_game.connect(func(): _state = _state.merged({"left": 1}, true))
+	set_cheats(UiSettings.cheats())
 	return ""
+
+
+## Count at once, also in a running level. A game with a friend never has any, and with one of them on nothing is earned any more.
+func set_cheats(bits: int) -> void:
+	if player == null: return
+	if online: bits = 0
+	if bits != 0 and cheevos: cheevos.leave_game()
+	gate.set_cheats(bits)
+	player.ahead.resend()
 
 
 func open_file(file: int, who: int) -> bool:

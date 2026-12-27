@@ -1,4 +1,5 @@
 #include "coop.h"  // PORT: coop
+#include "deluxe.h"  // PORT: cheats
 #include "autoload_3/course_node_bits.h"
 #include "main/display_and_geometry_init.h"
 #include "types.h"
@@ -477,7 +478,7 @@ void CourseScene::AdvanceActiveState() {
                 } else {
                     if (gTimeRemaining != 0) {
                         if (gTimeRemainingGateFlags == 0) {
-                            gTimeRemaining -= 0x5c;
+                            if (!cheat(CHEAT_TIME)) gTimeRemaining -= 0x5c;  // PORT: cheats
                             if (gTimeRemaining <= 0) {
                                 gTimeRemaining = 0;
                                 gCourseGateFlags |= 4;

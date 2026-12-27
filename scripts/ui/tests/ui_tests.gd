@@ -95,7 +95,7 @@ func _make(size: Vector2i, scene := "", wide := false) -> void:
 
 
 ## Every state of the main menu, and the screens around it.
-const SCREENS := ["title", "game", "files", "player", "online", "options0", "options1", "options2", "options3", "options4", "remap", "sound", "look",
+const SCREENS := ["title", "game", "files", "player", "online", "options0", "options1", "options2", "options3", "options4", "options5", "remap", "sound", "look",
 	"first_start", "wrong_file", "changed_file", "ask", "tell", "blocked", "scanner", "crash", "pause", "style"]
 
 
@@ -269,6 +269,8 @@ func _settings() -> void:
 	_ds_options()
 	_look_guard()
 	_cheevos_closed()
+	_cheats()
+	_driver_guard()
 	UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
 	UiSettings.values.more = 1              # every row, see _options_few
 	UiSettings.values.look = STYLE
@@ -280,6 +282,52 @@ class NoSite extends RefCounted:
 	func achieve(_what: int, _number: int, _status: int, _data: PackedByteArray) -> int:
 		asked += 1
 		return 0
+
+## A graphics driver that died while the wide DS picture was drawn: the next start goes without that way of drawing.
+func _driver_guard() -> void:
+	var before := [ClassicGuard.file, ClassicGuard.log_file, ClassicGuard.test_card, ClassicGuard._d, ClassicGuard._off]
+	var me := OS.get_process_id()
+	ClassicGuard.file = "user://guard_test_%d.json" % me
+	ClassicGuard.log_file = "user://guard_test_%d.txt" % me
+	var write := func(text: String) -> void:
+		var f := FileAccess.open(ClassicGuard.log_file, FileAccess.WRITE); f.store_string(text); f.close()
+	var died := "    9.48  ERROR: Vulkan device was lost. This could be due to a driver issue (command_queue_execute_and_present)"
+	ClassicGuard.test_card = "Some Card, 1.3"
+	write.call("closed normally")
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed(), ClassicGuard.news(), ClassicGuard.why_narrow()], [false, true, "", ""], "a normal PC draws the wide picture")
+	ok(not FileAccess.file_exists(ClassicGuard.file), "and nothing is written for it")
+	ClassicGuard.begins()
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed(), ClassicGuard.news()], [false, true, ""], "a program that was ended in the middle for another reason changes nothing")
+	ClassicGuard.begins(); write.call(died)
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed(), ClassicGuard.news(), ClassicGuard.news()], [false, false, "guard.wide", ""], "the driver died in it: without the wide picture, said once")
+	write.call("closed normally")
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed(), ClassicGuard.why_narrow(), ClassicGuard.why_narrow()], [false, false, "guard.narrow", ""], "that stays, and the game says once why the picture is 4:3")
+	ClassicGuard.test_card = "Some Card, 1.4"
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed()], [false, true], "a new driver gets a new try")
+	ClassicGuard.begins(); ClassicGuard.ends(); write.call(died)
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed(), ClassicGuard.news()], [false, true, ""], "the driver died in a 3D style: once can happen")
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed(), ClassicGuard.news()], [true, true, "guard.style"], "twice in a row: the Original style")
+	write.call("closed normally")
+	eq([ClassicGuard.at_start(), ClassicGuard.news()], [false, ""], "and only then")
+	ClassicGuard.test_card = "Intel(R) Iris(R) Xe Graphics, 1.4.323"
+	eq([ClassicGuard.at_start(), ClassicGuard.allowed()], [false, false], "Iris Xe starts without it")
+	for k in ["guard.wide", "guard.style", "guard.narrow"]: ok(UiText.t(k) != k, "words for " + k)
+	for p in [ClassicGuard.file, ClassicGuard.log_file]: if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
+	ClassicGuard.file = before[0]; ClassicGuard.log_file = before[1]; ClassicGuard.test_card = before[2]; ClassicGuard._d = before[3]; ClassicGuard._off = before[4]
+
+
+## The bits of the cheats go to the running game at once, and to none that is played with a friend.
+func _cheats() -> void:
+	var was := UiSettings.values.duplicate(true)
+	UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
+	eq(UiSettings.cheats(), 0, "no cheat is on at first")
+	for i in UiSettings.CHEATS.size():
+		UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
+		UiSettings.values[UiSettings.CHEATS[i]] = 1
+		eq(UiSettings.cheats(), 1 << i, UiSettings.CHEATS[i])
+		for k in ["opt.%s", "opt.%s.help"]: ok(UiText.t(k % UiSettings.CHEATS[i]) != k % UiSettings.CHEATS[i], "words for " + k % UiSettings.CHEATS[i])
+	UiSettings.values = was
+
 
 func _cheevos_closed() -> void:
 	if OS.get_environment("VD_RA_HOST") != "": return
@@ -569,6 +617,15 @@ func _saves() -> void:
 	for f in [good, padded, tail]:
 		eq(SaveVault.import_from("vanilla", _write("in.sav", f)), "save.imported", "import of %d bytes" % f.size())
 		eq(SaveVault.load_save("vanilla"), good, "the 8 KB save is kept exactly")
+	# what other programs put around it: DeSmuME and DraStic 122 bytes behind, RetroArch nothing or up to 1 MB, Action Replay 500 bytes before
+	var desmume := padded.duplicate(); desmume.append_array("|<--Snip above here to create a raw sav by excluding this DeSmuME savedata footer:".to_ascii_buffer()); desmume.append_array(_noise(24)); desmume.append_array("|-DESMUME SAVE-|".to_ascii_buffer())
+	var retro := good.duplicate(); retro.resize(0x100000)
+	var replay := "ARDS000000000001".to_ascii_buffer(); replay.append_array(_noise(484)); replay.append_array(padded)
+	for one: Array in [["a.dsv", desmume], ["a.srm", retro], ["a.duc", replay], ["a.SAV", good]]:
+		eq(SaveVault.erase("vanilla"), "save.erased", "empty before " + one[0])
+		eq(SaveVault.import_from("vanilla", _write(one[0], one[1])), "save.imported", "import of " + one[0])
+		eq(SaveVault.load_save("vanilla"), good, one[0] + " is the same save")
+		ok(one[0].get_extension().to_lower() in SaveVault.ENDS, "the file window shows " + one[0])
 	eq(SaveVault.import_from("vanilla", _write("bad.sav", _noise(8192))), "save.bad", "a strange file is refused")
 	var broken := good.duplicate()
 	for n in [2, 7, 12]:
@@ -1647,7 +1704,7 @@ func _options_flow() -> void:
 	app.push(MainMenu.options())
 	var m := _menu()
 	# Each row changes its setting with left, right and the mouse, and comes back after a full round
-	for t in 4:
+	for t in 5:
 		m._choose_cat(t)
 		for r in m._rows_of(t):
 			if r.act.is_valid() or r.id in ["lang", "monitor"]:
@@ -1677,6 +1734,11 @@ func _options_flow() -> void:
 					click(Vector2(p.r.end.x - 40.0, p.r.get_center().y) * m.k)
 					break
 			eq(UiSettings.num(r.id), was, "%s: click on the right arrow" % r.id)
+			if r.id in UiSettings.CHEATS:
+				key(KEY_RIGHT)
+				eq(game.cheats, 1 << UiSettings.CHEATS.find(r.id), "%s: the running game knows at once" % r.id)
+				key(KEY_RIGHT)
+				eq(game.cheats, 0, "%s: and when it is off again" % r.id)
 	m._choose_cat(0)
 	UiSettings.put("window", 0)
 	ok(not _row("size").on, "window size is off in fullscreen")
@@ -1692,7 +1754,7 @@ func _save_flow() -> void:
 	await _make(Vector2i(1920, 1080), "level")
 	app.make_source = func(): game = FakeGame.new(); return game
 	SaveVault.store("vanilla", UiTestSaves.sample())
-	_open("options4")
+	_open("options5")
 	next_file = UiSettings.path.get_base_dir() + "/exported.sav"
 	_row("export")
 	key(KEY_ENTER)
@@ -1706,7 +1768,7 @@ func _save_flow() -> void:
 	ok(SaveVault.is_blank(SaveVault.load_save("vanilla")), "erase after Yes")
 	ok(game != first and app.game_running(), "the running game starts again with the new save")
 	eq(first.stopped, "dropped", "and the old game does not write over it")
-	_open("options4")
+	_open("options5")
 	ok(not _row("erase").on and not _row("export").on and _row("undo").on, "only what is possible is on")
 	_row("import")
 	key(KEY_ENTER)
@@ -1715,7 +1777,7 @@ func _save_flow() -> void:
 	key(KEY_ENTER)
 	eq(SaveVault.load_save("vanilla"), UiTestSaves.sample(), "import brings the save in")
 	app.leave_game()
-	_open("options4")
+	_open("options5")
 	_row("which")
 	key(KEY_RIGHT)
 	ok(_menu().game == 1 and not _row("export").on, "Deluxe has its own, empty save")

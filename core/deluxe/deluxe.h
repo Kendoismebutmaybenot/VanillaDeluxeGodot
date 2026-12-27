@@ -59,6 +59,18 @@ void deluxe_wear(int slot, int power);           // for tests: puts the suit on
 void deluxe_drop(int slot, int power);           // for tests: a flower on the player's place, -1 = the one out of his box
 void deluxe_hurt(int slot);                      // for tests
 
+// Cheats, deluxe_cheats.cpp. In both game modes, alone or together on one PC, never against each other or online. They can be switched
+// while the game runs. All off = the original game.
+enum {
+    CHEAT_LIVES = 1,       // a lost life is not taken away
+    CHEAT_SAFE = 2,        // enemies and spikes do not hurt. Falling down, lava and being crushed do
+    CHEAT_TIME = 4,        // the time stands still
+    CHEAT_EARLY_JUMP = 8,  // jump pressed up to 6 steps before the ground still counts
+};
+int cheat(int what);
+int cheat_early_jump(int slot);
+void cheats_step(void *player);
+
 // The pictures of the new items, deluxe_pictures.cpp. Made in the level's first step, in place of the Fire Flower's
 struct OamSourceEntry;
 int deluxe_steps(void);                          // steps since the game began

@@ -35,6 +35,10 @@ func advance(_delta: float, _pens: Array[Vector2i], _input: bool) -> void: pass
 func collect() -> void: pass
 ## How strong a player blows, 0 to 7, for the next steps.
 func blow(_player: int, _strength: int) -> void: pass
+## The bits of the cheats that are on, UiSettings.cheats().
+func set_cheats(_bits: int) -> void: pass
+
+
 func set_paused(_on: bool) -> void: pass
 ## keep_save false: the save on disk was just replaced and must not be written over.
 func stop(_keep_save := true) -> void: pass

@@ -192,6 +192,10 @@ func connected() -> bool:
 	return _core != null
 
 
+## The game goes on, nothing is earned in it any more.
+func leave_game() -> void: _disconnect_game()
+
+
 func _disconnect_game() -> void:
 	if _core:
 		_core.achieve(Tell.OFF, 0, 0, PackedByteArray())

@@ -1,4 +1,5 @@
 #include "coop.h"  // PORT: coop
+#include "deluxe.h"  // PORT: cheats
 #include "main/slot_players.h"
 #include "main/frame_counter.h"
 #include "ov010/slot_player.h"
@@ -300,6 +301,7 @@ s32 RemoveLifeFromSlot(u32 slotIndex) {
     }
     if (slotIndex < (u32) coop_slots()) {  // PORT: coop, was (slotIndex & ~1) == 0
         slotIndex = coop_purse(slotIndex);  // PORT: coop
+        if (cheat(CHEAT_LIVES)) return gLivesRemaining[slotIndex];  // PORT: cheats
         if (coop_campaign() && gLivesRemaining[slotIndex] <= 0) return 0;
         gLivesRemaining[slotIndex] -= 1;
         return gLivesRemaining[slotIndex];
