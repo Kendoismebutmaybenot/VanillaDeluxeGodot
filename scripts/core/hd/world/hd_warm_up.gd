@@ -15,6 +15,12 @@ const WORLD_1 := ["nohara", "chika", "chika3", "suichu", "toride", "toride_boss"
 
 static var _kept := {}     ## every prepared shader. As long as it is used somewhere, the engine keeps what it has made for it
 static var trace := false  ## prints how long every material took
+## The graphics driver had all of it on the disk already, from an earlier start of this program: what is drawn for the first time does not
+## stop the picture then. Not known (false) before the end of the preparation.
+static var remembered := false
+const QUICK := 120         # ms of waiting per material. From the disk it is one or two pictures, made new about 400 (16 threads)
+var _waited := 0
+var _look_at := 0
 const BEHIND := Vector3(0, 0, 200000)
 
 var _ready_to_show := []  # [node, name]
@@ -80,6 +86,9 @@ func _process(_delta: float) -> void:
 		return
 	if _waiting:
 		_last = "waiting"
+		var now := Time.get_ticks_msec()
+		if _marks != -1 or _rest: _waited += mini(now - _look_at, 1000)
+		_look_at = now
 		if _marks == -1:
 			if _frames == 0:
 				if _next.is_empty():
@@ -87,6 +96,8 @@ func _process(_delta: float) -> void:
 					if _rest == null: _rest = GfxShaders.Rest.new()
 					if not _rest.is_there(): return
 					_waiting = false
+					remembered = not _rest.gave_up and _waited < QUICK * _count
+					print("shaders are ready, %d of them, %d ms of waiting" % [_count, _waited])
 				for i in mini(AT_ONCE, _next.size()):
 					var x: Array = _next.pop_back()
 					var node := _sample(x[0])

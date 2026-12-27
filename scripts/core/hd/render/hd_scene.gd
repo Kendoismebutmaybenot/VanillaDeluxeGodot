@@ -323,6 +323,11 @@ func _is_settled() -> bool:
 		_settled()
 		_all_done = true
 		return true
+	# The engine still makes faster versions of what was drawn in the preparation, up to 20 s. Nothing has to wait for those.
+	if _done_before and HdWarmUp.remembered and (_on_map or _knows_all()) and _way() == _drawn_as:
+		_settled()
+		_all_done = true
+		return true
 	if not _settling.is_there(): return false
 	_all_done = not _settling.gave_up and _way() == _drawn_as and _without < NO_3D
 	if _all_done: _finished.merge(_shaders_now)
