@@ -186,6 +186,7 @@ func _coin_in(colour: String, mark: String) -> ArrayMesh:
 # ---------------------------------------------------------------- pipes, 32 wide. The mouth is at y = 0 and looks up.
 
 const PIPE_MOUTH := 12.0  # height of the thick end
+const PIPE_TORN := 7.0    # height of the end that is left when Mega Mario has knocked the pipe away
 
 var _tone := ""
 
@@ -244,6 +245,34 @@ func _pipe_mouth() -> ArrayMesh:
 	m.tint = _pipe_colour(true)
 	m.add_lathe(PackedVector2Array([Vector2(15.25, -PIPE_MOUTH + 0.4), Vector2(15.15, -16.0)]), 48)
 	return m.build(null, look.material("pipe"))
+
+
+# How deep the torn edge is all around, from the front to the right. In front like the picture of the DS: a low place left of the middle,
+# one right of it, one at the side.
+const TEETH := [2.6, 0.3, 1.2, 3.0, 1.0, 0.2, 3.8, 2.2, 0.6, 1.8, 3.4, 0.4, 2.0, 0.7, 3.2, 1.5, 0.2, 2.8, 0.9, 3.6, 0.5, 1.9, 0.2, 2.4, 0.8, 3.1, 1.4, 0.3, 2.9, 0.6, 1.0, 4.4]
+
+## What is left of a pipe: a sharp edge, the wall as thick as it is, dark inside.
+func _pipe_torn() -> ArrayMesh:
+	var m := HdMesh.new()
+	var n := TEETH.size()
+	var inside := _pipe_colour(true)
+	var out_side: ArrayMesh
+	for side: Array in [[15.2, 15.2, 1.0, _pipe_colour(), _pipe_colour()], [13.4, 15.2, 0.0, inside, _pipe_colour()], [13.4, 13.4, -1.0, inside, inside.darkened(0.5)]]:
+		if side[2] < 0.0:  # nothing shines in there
+			out_side = m.build(null, look.material("pipe"))
+			m = HdMesh.new()
+		var first := m.v.size()
+		for row in 2:
+			for i in n + 1:
+				var a := TAU * i / n
+				var out := Vector3(sin(a), 0, cos(a))
+				m.tint = side[3 + row]
+				var y: float = -TEETH[i % n] if row == 0 or side[2] == 0.0 else -PIPE_TORN
+				m.vert(out * side[row] + Vector3.UP * y, Vector3.UP if side[2] == 0.0 else out * side[2], Vector2(float(i) / n, y))
+		m.grid(first, 2, n + 1, side[2] < 0.0)
+	m.tint = Color(0.01, 0.03, 0.02)
+	m.add_lathe(PackedVector2Array([Vector2(0.0, -PIPE_TORN + 0.2), Vector2(13.4, -PIPE_TORN + 0.2)]), 32)
+	return m.build(out_side, look.material("matte"))
 
 
 ## 1 pixel high, stretched to the length of the pipe.
@@ -636,6 +665,17 @@ func _pole_foot() -> ArrayMesh:
 	m.tint = Color(_c("fort_light"), 0)
 	m.add_lathe(PackedVector2Array([Vector2(0, 14.5), Vector2(13.4, 14.5)]), 28)
 	_teeth(m, 14.2, 15.6, 7, 3.6, 2.6, 2.4)
+	return m.build(null, look.material("fort"))
+
+
+## What is left of it when Mega Mario has run through the pole: some stones of its lowest row.
+func _pole_foot_broken() -> ArrayMesh:
+	var m := HdMesh.new()
+	for q: Array in [[-10.4, 2.6, 7.0, 6.2, 5.0, 0.10], [-3.6, 1.6, 7.4, 3.6, 7.0, -0.05], [3.2, 1.8, 6.6, 4.0, 6.0, 0.06], [9.6, 2.4, 6.6, 5.4, 5.4, -0.12], [-7.0, 1.4, 6.0, 3.0, -4.0, 0.0], [6.0, 1.5, 7.0, 3.2, -5.0, 0.1], [0.0, 1.0, 8.0, 2.2, 0.0, 0.0]]:
+		m.tint = Color(_c("fort_light" if q[3] > 5.0 else "fort"), 0.0)
+		m.xf = Transform3D(Basis(Vector3.BACK, q[5]), Vector3(q[0], q[1], q[4]))
+		m.add_round_box(Vector3(q[2], q[3], 7.0), 0.9, 2)
+	m.xf = Transform3D.IDENTITY
 	return m.build(null, look.material("fort"))
 
 

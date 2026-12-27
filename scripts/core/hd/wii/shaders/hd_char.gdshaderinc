@@ -135,6 +135,22 @@ vec4 hd_tex(sampler2D t, vec2 uv, ivec2 mode) {
 	return mix(plain, sum, big);
 }
 
+// The dots of the DS as they are: each one a clean square, its edges one dot of the screen wide, so nothing crawls when it moves.
+vec2 sharp_dots(vec2 uv, vec2 size, vec2 dx, vec2 dy) {
+	vec2 p = uv * size, wide = max(abs(dx * size) + abs(dy * size), vec2(0.0001));
+	vec2 seam = floor(p + 0.5);
+	return (seam + clamp((p - seam) / wide, vec2(-0.5), vec2(0.5))) / size;
+}
+
+// The same for a picture of the DS on one of its models.
+vec4 hd_dots_tex(sampler2D t, vec2 uv, ivec2 mode, float dots) {
+	vec2 size = vec2(textureSize(t, 0)), dx = dFdx(uv), dy = dFdy(uv);
+	float texels = max(length(dx * size), length(dy * size));
+	if (dots < 0.5 || texels >= 1.0) return hd_tex(t, uv, mode);
+	vec2 q = sharp_dots(uv, size, dx, dy);
+	return mix(textureGrad(t, hd_wrap(uv, mode, size), dx, dy), textureLod(t, hd_wrap(q, mode, size), 0.0), clamp((1.0 - texels) * 2.0, 0.0, 1.0));
+}
+
 vec3 hd_linear(vec3 c) {
 	c = clamp(c, 0.0, 1.0);
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));

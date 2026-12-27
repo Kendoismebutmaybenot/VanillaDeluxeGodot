@@ -209,6 +209,10 @@ func _build_pipes(cells: Dictionary) -> void:
 	for id in look.get_at("pipes.mouth_first", []): first[int(id)] = true
 	var last := {}
 	for id in look.get_at("pipes.mouth_last", []): last[int(id)] = true
+	var torn_up := {}      # Mega Mario has knocked the rest away
+	for id in look.get_at("pipes.torn_up", []): torn_up[int(id)] = true
+	var torn_down := {}
+	for id in look.get_at("pipes.torn_down", []): torn_down[int(id)] = true
 	for c: Vector2i in cells:
 		var along = ids.get(cells[c])
 		if along == null or along == Vector2i.ZERO: continue
@@ -217,15 +221,17 @@ func _build_pipes(cells: Dictionary) -> void:
 		if goes_on.call(c - along): continue
 		var n := 1
 		while goes_on.call(c + along * n): n += 1
-		var node := _pipe(c, along, n, first.has(cells[c]), last.has(cells[c + along * (n - 1)]), tone)
+		var low: int = cells[c + along * (n - 1)]
+		var torn := [torn_up.has(cells[c]) or n > 1 and torn_down.has(cells[c]), torn_down.has(low) or n > 1 and torn_up.has(low)]
+		var node := _pipe(c, along, n, first.has(cells[c]), last.has(low), tone, torn)
 		var across := Vector2i.RIGHT if along == Vector2i.DOWN else Vector2i.DOWN
 		for i in n:
 			_built[c + along * i] = node
 			_built[c + along * i + across] = node
 
 
-# cell: upper left tile of the pipe. mouth_a: thick end at the start, mouth_b: at the end.
-func _pipe(cell: Vector2i, along: Vector2i, count: int, mouth_a: bool, mouth_b: bool, tone := "") -> Node3D:
+# cell: upper left tile of the pipe. mouth_a: thick end at the start, mouth_b: at the end. torn: the same two ends are broken off.
+func _pipe(cell: Vector2i, along: Vector2i, count: int, mouth_a: bool, mouth_b: bool, tone := "", torn := [false, false]) -> Node3D:
 	var small := tone == "small"  # one tile wide
 	if small: tone = ""
 	var end := "" if tone == "" else "@" + tone
@@ -235,14 +241,14 @@ func _pipe(cell: Vector2i, along: Vector2i, count: int, mouth_a: bool, mouth_b: 
 	else: node.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(cell.x * CELL, -cell.y * CELL - 16, 0))
 	var from := 0.0
 	var to := length
-	if mouth_a:
-		node.add_child(_one("pipe_mouth" + end))
-		from = HdShapes.PIPE_MOUTH
-	if mouth_b:
-		var m := _one("pipe_mouth" + end)
+	if mouth_a or torn[0]:
+		node.add_child(_one(("pipe_mouth" if mouth_a else "pipe_torn") + end))
+		from = HdShapes.PIPE_MOUTH if mouth_a else HdShapes.PIPE_TORN
+	if mouth_b or torn[1]:
+		var m := _one(("pipe_mouth" if mouth_b else "pipe_torn") + end)
 		m.transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(0, -length, 0))
 		node.add_child(m)
-		to -= HdShapes.PIPE_MOUTH
+		to -= HdShapes.PIPE_MOUTH if mouth_b else HdShapes.PIPE_TORN
 	if to > from:
 		var body := _one("pipe_body" + end)
 		body.scale = Vector3(1, to - from, 1)

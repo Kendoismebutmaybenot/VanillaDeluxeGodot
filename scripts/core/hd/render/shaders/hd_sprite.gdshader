@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, ambient_light_disabled, alpha_to_coverage;
 #include "hd_character_light.gdshaderinc"
 uniform sampler2D picture : source_color, repeat_disable, filter_nearest;
+global uniform float hd_dots;      // 1: the dots of the DS stay square
 
 vec4 texel(ivec2 p, ivec2 size) {
 	if (p.x < 0 || p.y < 0 || p.x >= size.x || p.y >= size.y) return vec4(0.0);
@@ -31,6 +32,11 @@ void fragment() {
 		}
 	}
 	float a = cover / all;
+	if (hd_dots > 0.5) {
+		vec4 own = texel(c, size);
+		sum = own.rgb; have = 1.0;
+		a = own.a;
+	}
 	float edge = max(fwidth(a), 0.002);
 	ALPHA = clamp((a - 0.5) / edge + 0.5, 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

@@ -24,7 +24,7 @@ const FPS_MAX := 1000
 const DEFAULTS := {
 	"fps_mode": Fps.MONITOR, "fps_cap": 240, "vsync": true, "layout": Layout.MAIN, "sharp": true, "volume": 1.0, "music": 10, "effects": 10, "direct_sound": false,
 	"late_input": false, "low_delay": 1, "run_ahead": 2, "share_adapter": true, "adapter": true, "rom_path": "",
-	"graphics": Graphics.CLASSIC, "deluxe_quality": 2, "deluxe_style": "clean", "classic_look": 0, "classic_wide": true, "upscale": 0, "rays": 0, "neural": 0,
+	"graphics": Graphics.CLASSIC, "deluxe_quality": 2, "deluxe_style": "clean", "classic_look": 0, "classic_wide": true, "dots": -1, "upscale": 0, "rays": 0, "neural": 0,
 	"asked": 1, "fits_itself": true, "deluxe_share": 100, "own_share": false, "classic_fits": true,
 }
 ## Who changes one of these chose the graphics himself: GfxFit leaves them alone from then on.
@@ -121,6 +121,11 @@ static func deluxe_styles() -> PackedStringArray:
 ## How Classic is drawn (ClassicDraw.Look): 0 the exact DS picture, 1 smooth, 2 redrawn.
 static func classic_look() -> int: return _read("classic_look")
 static func set_classic_look(value: int) -> void: _write("classic_look", clampi(value, 0, 2))
+## The pictures of the DS in the 3D styles, on everything that has no newer model: true = its square dots, false = smooth curves.
+## Until the player chooses: square in Deluxe, smooth in the Wii U style, where they stand beside pictures of that game.
+static func dots() -> bool: return _read("dots") == 1 or _read("dots") < 0 and _read("deluxe_style") != "N_wiiu"
+static func set_dots(on: bool) -> void:
+	if dots() != on: _write("dots", int(on))
 ## ClassicFit may still go from Redrawn to Smooth, once.
 static func classic_fits() -> bool: return _read("classic_fits")
 ## Classic: true = the level fills a 16:9 window, false = the DS picture (4:3).
@@ -232,6 +237,7 @@ static func read_file() -> void:
 	_values.fps_cap = clampi(_values.fps_cap, FPS_MIN, FPS_MAX)
 	_values.volume = clampf(_values.volume, 0.0, 1.0)
 	_values.classic_look = clampi(_values.classic_look, 0, 2)
+	_values.dots = clampi(_values.dots, -1, 1)
 	_values.low_delay = clampi(_values.low_delay, 0, 2)
 	_values.upscale = clampi(_values.upscale, 0, 4)
 	_values.neural = clampi(_values.neural, 0, 3)

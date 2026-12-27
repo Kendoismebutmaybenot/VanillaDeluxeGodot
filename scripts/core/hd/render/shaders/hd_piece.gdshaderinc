@@ -14,6 +14,7 @@ uniform vec4 flash = vec4(0.0);       // the game colours what was hit (Bosses, 
 uniform float lit = 1.0;              // 0: the game chose the final colour itself (effects)
 uniform float soft = 0.0;             // 1: a Toad of core/coop/coop_toad.cpp. In place of a place in a picture his corners have their shadow, 0..255 / 16
 uniform float rough = 0.62;
+global uniform float hd_dots;         // 1: pictures of the DS keep their square dots (CoreOptions.dots)
 uniform float shine = 0.06;           // little, or the sky colours the clean reds and blues
 
 vec3 to_linear(vec3 c) {
@@ -26,6 +27,13 @@ float wrap_one(float x, float how, float edge) {
 	return clamp(1.0 - abs(1.0 - mod(x, 2.0)), edge, 1.0 - edge);
 }
 
+// The dots of the DS as they are: each one a clean square, its edges one dot of the screen wide, so nothing crawls when it moves.
+vec2 sharp_dots(vec2 uv, vec2 size, vec2 dx, vec2 dy) {
+	vec2 p = uv * size, wide = max(abs(dx * size) + abs(dy * size), vec2(0.0001));
+	vec2 seam = floor(p + 0.5);
+	return (seam + clamp((p - seam) / wide, vec2(-0.5), vec2(0.5))) / size;
+}
+
 // The pictures of the DS are small. Shown larger they get smooth curves between their dots, and where two colours meet a clean edge as wide
 // as one dot of the screen, like hd_tex in ../../wii/shaders/hd_char.gdshaderinc: soft shading stays soft, lines and spots stay sharp.
 vec4 smooth_picture(vec2 uv) {
@@ -36,6 +44,10 @@ vec4 smooth_picture(vec2 uv) {
 	vec4 plain = textureGrad(picture, vec2(wrap_one(uv.x, wrap.x, rim.x), wrap_one(uv.y, wrap.y, rim.y)), dx, dy);
 	float big = clamp((1.0 - texels) * 2.0, 0.0, 1.0);
 	if (big <= 0.0) return plain;
+	if (hd_dots > 0.5) {
+		vec2 q = sharp_dots(uv, size, dx, dy);
+		return mix(plain, textureLod(picture, vec2(wrap_one(q.x, wrap.x, rim.x), wrap_one(q.y, wrap.y, rim.y)), 0.0), big);
+	}
 	vec2 at = uv * size - 0.5;
 	vec2 f = fract(at), c = floor(at) + 0.5;
 	vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w3 = f * f * f / 6.0;

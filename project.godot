@@ -85,6 +85,10 @@ enabled=PackedStringArray("res://addons/vd_herramientas/plugin.cfg")
 
 [shader_globals]
 
+hd_dots={
+"type": "float",
+"value": 0.0
+}
 hd_rays={
 "type": "float",
 "value": 0.0

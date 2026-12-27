@@ -6,10 +6,10 @@ static func build(m: Dictionary) -> Dictionary:
 	var modes := "cull_disabled, " if m.get("two_sided", true) else "cull_back, "
 	var code := "shader_type spatial;\nrender_mode %s%s, depth_draw_opaque, diffuse_lambert, ambient_light_disabled;\n" % [modes, "blend_mix"]
 	code += "#include \"res://scripts/core/hd/wii/shaders/hd_char.gdshaderinc\"\n#include \"res://scripts/core/hd/render/shaders/hd_character_light.gdshaderinc\"\n"
-	code += "uniform sampler2D t0 : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;\nuniform int hd_hidden = -1;\nuniform ivec2 wrap = ivec2(1);\n"
+	code += "global uniform float hd_dots;\nuniform sampler2D t0 : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;\nuniform int hd_hidden = -1;\nuniform ivec2 wrap = ivec2(1);\n"
 	code += "varying vec4 in_col;\nvoid vertex() {\n\tin_col = COLOR;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tPOSITION = row_place(PROJECTION_MATRIX, VIEW_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);\n}\n"
 	var mirror: bool = m.get("mirror", false)   # the DS looks the picture up by the direction the surface faces: metal
-	code += "void fragment() {\n\tvec4 c = %s * in_col;\n" % ("texture(t0, normalize(NORMAL).xy * vec2(0.46, -0.46) + 0.5)" if mirror else "hd_tex(t0, UV, wrap)")
+	code += "void fragment() {\n\tvec4 c = %s * in_col;\n" % ("texture(t0, normalize(NORMAL).xy * vec2(0.46, -0.46) + 0.5)" if mirror else "hd_dots_tex(t0, UV, wrap, hd_dots)")
 	if not soft: code += "\tif (c.a < 0.5) discard;\n"
 	code += "\tc.rgb = mix(c.rgb * hd_tint.rgb, hd_flash.rgb, hd_flash.a);\n\tvec3 base = hd_linear(c.rgb);\n"
 	code += "\tfloat own = clamp(hd_glow + hd_tint.a - 1.0, 0.0, 1.0);\n\tALBEDO = base * (1.0 - own); EMISSION = base * own + character_light(NORMAL, VIEW, base) * (1.0 - own);\n"

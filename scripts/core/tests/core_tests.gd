@@ -62,6 +62,8 @@ func _ready() -> void:
 	CorePlayer.save_file = folder + "/save.bin"
 	test_clock()
 	test_sprites_when_the_camera_steps_back()
+	test_what_mega_mario_leaves()
+	test_dots_of_the_ds()
 	test_blocks_under_run_ahead()
 	test_corrections()
 	test_view()
@@ -142,6 +144,46 @@ func test_sprites_when_the_camera_steps_back() -> void:
 		sprites.queue_free()
 	for r in made:
 		check(r.size() == 1 and (r[0] as Rect2).is_equal_approx(Rect2(184, -116, 32, 32)), "a flat sprite keeps its size and place in the level when the camera steps back: %s" % [r])
+
+
+## Mega Mario knocks a pipe away: the game puts a torn end where the rest of it stands, and stones where the goal pole was. In the 3D
+## styles there was only a hole in the ground.
+func test_what_mega_mario_leaves() -> void:
+	var w := HdWorld.new(); w.course = HdCourse.new(); add_child(w)
+	w.look = HdTheme.open(["base"]); w.things = HdThings.new(); w.add_child(w.things)
+	var kinds := [[[112, 113], [116, 132], [138, 139], 1.0], [[228, 229], [230, 246], [214, 215], 1.0], [[234, 235], [252, 236], [218, 219], 1.0], [[142], [156], [146], 0.5]]   # mouth, body, what the game writes
+	for i in kinds.size():
+		for y in 3:
+			var row: Array = kinds[i][0 if y == 0 else 1]
+			for x in row.size(): w.course.cells[Vector2i(i * 4 + x, y)] = row[x]
+	w.course.cells[Vector2i(40, 5)] = 55; w.course.cells[Vector2i(41, 5)] = 56
+	w.things.build(w.course.cells, w.look, HdShapes.new(w.look))
+	var parts := func(cell: Vector2i) -> Array: return w.things._built[cell].get_children().map(func(m: MeshInstance3D) -> String: return str(w.things.shapes._made.find_key(m.mesh)).get_slice("@", 0)) if w.things._built.has(cell) else []
+	for i in kinds.size(): check(parts.call(Vector2i(i * 4, 2)) == ["pipe_mouth", "pipe_body"], "pipe %d stands whole" % i)
+	var hit := {Vector2i(40, 5): 46, Vector2i(41, 5): 47}
+	for i in kinds.size():
+		for x in kinds[i][2].size():
+			for y in 2: hit[Vector2i(i * 4 + x, y)] = 0
+			hit[Vector2i(i * 4 + x, 2)] = kinds[i][2][x]
+	w.set_tiles(hit)
+	for i in kinds.size():
+		check(parts.call(Vector2i(i * 4, 2)) == ["pipe_torn", "pipe_body"], "of pipe %d a torn end is left: %s" % [i, parts.call(Vector2i(i * 4, 2))])
+		check(not w.things._built.has(Vector2i(i * 4, 0)) and absf(w.things._built[Vector2i(i * 4, 2)].position.y + 32.0) < 0.1, "and nothing above it")
+	var foot: Array = w.things.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion() and n is MeshInstance3D and absf(n.position.x - 41 * 16.0) < 1.0)
+	check(foot.size() == 1 and foot[0].mesh == w.things.shapes.mesh("pole_foot_broken"), "of the goal pole one heap of stones is left, not the old foot with it")
+	for pair in [[122, 123], [198, 199], [202, 203], [145], [154]]: check(w.things.knows(pair[0]), "tile %d, which the game puts there, is known" % pair[0])
+	w.queue_free()
+
+
+## Pictures of the DS on things without a newer model: square dots in Deluxe, smooth in the Wii U style, until the player chooses.
+func test_dots_of_the_ds() -> void:
+	var was: Dictionary = CoreOptions._values.duplicate()
+	CoreOptions._values.dots = -1
+	CoreOptions._values.deluxe_style = "clean"; check(CoreOptions.dots(), "Deluxe keeps the square dots")
+	CoreOptions._values.deluxe_style = "N_wiiu"; check(not CoreOptions.dots(), "the Wii U style draws them smooth")
+	CoreOptions._values.dots = 1; check(CoreOptions.dots(), "what the player chose counts in every style")
+	CoreOptions._values.dots = 0; CoreOptions._values.deluxe_style = "clean"; check(not CoreOptions.dots(), "in both directions")
+	CoreOptions._values = was
 
 
 ## Run-ahead shows a step again with other content, or leaves steps out. The scenery must always end up with the blocks the

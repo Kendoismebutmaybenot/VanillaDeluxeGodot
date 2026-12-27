@@ -155,12 +155,16 @@ func set_tile(cell: Vector2i, id: int) -> void:
 ## changes: cell -> new tile id, all changes of one frame.
 func set_tiles(changes: Dictionary) -> void:
 	var earth := {}
+	var before := {}       # first the whole map, then what stands there: larger things have several tiles
 	for c: Vector2i in changes:
-		var id: int = changes[c]
-		var old: int = course.cells.get(c, 0)
-		if id == old: continue
-		if id: course.cells[c] = id
+		var was: int = course.cells.get(c, 0)
+		if changes[c] == was: continue
+		before[c] = was
+		if changes[c]: course.cells[c] = changes[c]
 		else: course.cells.erase(c)
+	for c: Vector2i in before:
+		var id: int = changes[c]
+		var old: int = before[c]
 		var value: int = course.behaviour.get(id, 0) if is_ground(id) else 0
 		if value != (course.behaviour.get(old, 0) if is_ground(old) else 0): earth[c] = value
 		things.set_tile(c, id)

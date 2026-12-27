@@ -158,7 +158,7 @@ static int run(const LinkCommand *c) {
 
 // Arguments, all hexadecimal: memory, ROM memory, request event, answer event, size of the ROM memory, parent process
 int main(int argc, char **argv) {
-    // For tests of single rooms: VD_LEVEL=world,level,area[,power[,entrance]] counted from 0, instead of where the game wants to go
+    // For tests of single rooms: VD_LEVEL=world,level,area[,power (+ 16 Super Star, + 256 * kept item)[,entrance]] counted from 0, instead of where the game wants to go
     if (const char *room = getenv("VD_LEVEL"))
         for (int i = 0; i < 5 && *room; i++) {
             hw_level_override[i] = (int) strtol(room, (char **) &room, 10);

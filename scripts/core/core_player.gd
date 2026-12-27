@@ -95,6 +95,7 @@ func _ready() -> void:
 	pace = LowDelay.new()
 	add_child(pace)
 	CoreOptions.changed().connect(_on_option)
+	_on_option("dots")
 	view.wide_changed.connect(func() -> void: if core: _choose_picture())
 	view.eased.connect(func(what: String) -> void: eased.emit(tr(what)))
 	CoreInput.shared().devices_changed.connect(_on_devices)
@@ -622,6 +623,7 @@ func _apply_view_options() -> void:
 
 
 func _on_option(key: String) -> void:
+	if key in ["dots", "deluxe_style"]: RenderingServer.global_shader_parameter_set(&"hd_dots", 1.0 if CoreOptions.dots() else 0.0)
 	if key == "run_ahead" and ahead.active:
 		ahead.set_show(CoreOptions.run_ahead())
 	if key == "music" or key == "effects":

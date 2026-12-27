@@ -16474,7 +16474,7 @@ s32 SlotPlayer::TryInitOnCreate() {
     mLineRider.SetObjectAndLayer(this, 0);
     slotPlayer->mLifeRemoved = 0;
     mPathProgressTracker.InitForOwner(this);
-    if (hw_level_override[3] >= 16) gInvincibleTimers[slotPlayer->mOwnerSlot] = 1200;  // PORT: tests, he comes in with a Super Star
+    if (hw_level_override[3] >= 0 && hw_level_override[3] & 16) gInvincibleTimers[slotPlayer->mOwnerSlot] = 1200;  // PORT: tests, he comes in with a Super Star
     if (gInvincibleTimers[slotPlayer->mOwnerSlot] > 0x3c) {
         slotPlayer->RequestSoundForCurrentSlot(2);
         slotPlayer->SetInvincibleDrawFlag();

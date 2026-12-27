@@ -132,6 +132,8 @@ const TABLE := {
 	"opt.mix": "混合搭配", "opt.mix.help": "预览并选择外观，或从不同风格选用地面、植物、砖块、山丘和天空。",
 	"opt.more": "更多选项", "opt.more.0": "显示", "opt.more.1": "隐藏", "opt.more.help": "这一页的其他所有设置。",
 	"opt.classic": "经典画面效果", "opt.classic.help": "“原始像素”就是 DS 原来的画面。其他选项用清晰的线条绘制同一个画面。",
+	"opt.dots": "DS 贴图", "opt.dots.help": "用于 3D 风格中仍使用 DS 原版图像的物体。“清晰像素”保留方形像素，“平滑”把它们画成曲线。",
+	"opt.dots.0": "清晰像素", "opt.dots.1": "平滑",
 	"opt.classic.0": "原始像素", "opt.classic.1": "平滑", "opt.classic.2": "高清（重绘）",
 	"opt.picture": "经典画面比例", "opt.picture.help": "宽屏会在两侧显示更多关卡内容。DS（4:3）是原来的画面。",
 	"opt.picture.0": "宽屏", "opt.picture.1": "DS（4:3）",

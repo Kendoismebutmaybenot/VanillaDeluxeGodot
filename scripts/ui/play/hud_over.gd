@@ -14,6 +14,7 @@ const LEAST := 2.0
 ## Like hd_sprite.gdshader: the outline of a small picture is a clean curve at any size, its colours stay as they are.
 const SMOOTH := "shader_type canvas_item;
 uniform float fade = 0.0;
+global uniform float hd_dots;
 void fragment() {
 	ivec2 size = textureSize(TEXTURE, 0);
 	vec2 at = UV * vec2(size) - 0.5;
@@ -29,7 +30,9 @@ void fragment() {
 		sum += s.rgb * w; have += w;
 	}
 	float a = cover / all, edge = max(fwidth(a), 0.002);
-	COLOR = vec4(have > 0.0001 ? sum / have : vec3(0.0), clamp((a - 0.5) / edge + 0.5, 0.0, 1.0) * (have > 0.0001 ? deep / have : 0.0)) * vec4(1.0, 1.0, 1.0, COLOR.a);
+	vec4 own = c.x < 0 || c.y < 0 || c.x >= size.x || c.y >= size.y ? vec4(0.0) : texelFetch(TEXTURE, c, 0);
+	if (hd_dots > 0.5) COLOR = own * vec4(1.0, 1.0, 1.0, COLOR.a);
+	else COLOR = vec4(have > 0.0001 ? sum / have : vec3(0.0), clamp((a - 0.5) / edge + 0.5, 0.0, 1.0) * (have > 0.0001 ? deep / have : 0.0)) * vec4(1.0, 1.0, 1.0, COLOR.a);
 	// Words come and go at the edges of the DS screen. In a wide window these are in the middle of the picture: there they fade
 	if (fade > 0.0 && size.x == 384) COLOR.a *= smoothstep(0.0, fade, UV.x * 384.0 - 64.0) * smoothstep(0.0, fade, 320.0 - UV.x * 384.0);
 }"
