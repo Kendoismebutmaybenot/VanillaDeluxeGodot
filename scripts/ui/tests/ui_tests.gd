@@ -54,7 +54,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -1065,6 +1065,86 @@ func _check_boxes(h: HudView, n: int, all: Rect2, what: String) -> void:
 
 
 # --- Flows --------------------------------------------------------------------------------------
+
+## Record just the two drawing paths and their geometry; the ordinary text/layout recorder
+## is still used so the two styles can be compared without a window or game assets.
+class PortraitTrace extends MenuDraw:
+	var imported: Array[Dictionary] = []
+	var normal: Array[Dictionary] = []
+	func image(t: Texture2D, r: Rect2, mod := Color.WHITE) -> void:
+		imported.append({"texture": t, "rect": r, "mod": mod})
+	func icon(name: String, at: Vector2, h: float, mod := Color.WHITE, squeeze := 1.0) -> void:
+		normal.append({"name": name, "at": at, "height": h, "mod": mod})
+		super(name, at, h, mod, squeeze)
+
+
+func _hybrid_portraits() -> void:
+	await _make(Vector2i(1280, 720), "level", true)
+	var before := WiiUFiles.root()
+	var root := UiSettings.path.get_base_dir().path_join("synthetic_portraits")
+	DirAccess.make_dir_recursive_absolute(root.path_join(WiiUFiles.ACTORS))
+	DirAccess.make_dir_recursive_absolute(root.path_join("menu"))
+	var names := ["hud_face0", "hud_face1", "hud_face_toad1", "hud_face_toad2"]
+	for i in names.size():
+		var img := Image.create_empty(8 + i, 9, false, Image.FORMAT_RGBA8)
+		img.fill(Color.from_hsv(float(i) / 4.0, 0.9, 0.8))
+		eq(img.save_png(root.path_join("menu").path_join(names[i] + ".png")), OK, "synthetic portrait written")
+	WiiUFiles.use(root)
+	MenuSkinWiiu.refresh()
+	UiStyles.use(UiStyles.NEW_UI)
+	for i in names.size():
+		ok(HudView.hybrid_face(i & 1, maxi(0, i - 1)) == null, "New UI never uses the imported portrait path")
+	CoreInput.shared().party = 4
+	game.d.players = _players(4)
+	game.d.together = 4
+	await frames(2)
+	var h := app.view.hud
+	h.now += 9.0
+	var normal := PortraitTrace.new()
+	normal.record = true
+	h.draw_with(normal)
+	var areas := h.areas.duplicate()
+	var face_names := [PlayerLook.FACES[0], PlayerLook.FACES[1], PlayerLook.TOADS[0], PlayerLook.TOADS[1]]
+	var old_faces := normal.normal.filter(func(v: Dictionary) -> bool: return v.name in face_names)
+	eq(old_faces.size(), 9, "four lives, the course marker and four reserve portraits use existing face icons")
+	UiStyles.use(UiStyles.HYBRID)
+	for i in names.size():
+		var t := HudView.hybrid_face(i & 1, maxi(0, i - 1))
+		ok(t != null and t == MenuSkinWiiu.pic(names[i]), "Hybrid uses the correct imported character portrait")
+	var hybrid := PortraitTrace.new()
+	hybrid.record = true
+	h.draw_with(hybrid)
+	eq(h.areas, areas, "Hybrid keeps every clickable reserve-item area")
+	eq(hybrid.texts, normal.texts, "Hybrid keeps text, fonts, positions and sizes")
+	eq(hybrid.normal, normal.normal.filter(func(v: Dictionary) -> bool: return not v.name in face_names), "only portraits have changed")
+	eq(hybrid.imported.size(), old_faces.size(), "every player portrait is replaced")
+	for i in mini(hybrid.imported.size(), old_faces.size()):
+		var pic: Dictionary = hybrid.imported[i]
+		var old: Dictionary = old_faces[i]
+		eq(pic.rect.get_center(), old.at, "portrait centre unchanged")
+		eq(pic.rect.size.y, old.height, "portrait height unchanged")
+		eq(pic.mod, old.mod, "portrait tint and dimming unchanged")
+		var name_at := face_names.find(old.name)
+		eq(pic.texture, MenuSkinWiiu.pic(names[name_at]), "portrait remains attached to the right player")
+	# Missing only one face leaves that character's usual icon, without affecting the others.
+	DirAccess.remove_absolute(root.path_join("menu/hud_face_toad2.png"))
+	MenuSkinWiiu.refresh()
+	var missing := PortraitTrace.new()
+	missing.record = true
+	h.draw_with(missing)
+	ok(missing.normal.any(func(v): return v.name == PlayerLook.TOADS[1]), "missing Blue Toad portrait falls back")
+	ok(missing.imported.size() < hybrid.imported.size() and missing.imported.size() > 0, "only the missing portrait falls back")
+	# The other visual modes retain the regular icon logic.
+	for mode in [UiStyles.ORIGINAL, UiStyles.WIDE, UiStyles.WIIU, UiStyles.DELUXE, UiStyles.NEW_UI]:
+		UiSettings.values.look = mode
+		ok(HudView.hybrid_face(0, 0) == null, UiStyles.IDS[mode] + " does not enter the Hybrid portrait path")
+	UiSettings.values.look = UiStyles.NEW_UI
+	UiStyles.dress()
+	if before != "": WiiUFiles.use(before)
+	else: DirAccess.remove_absolute(WiiUFiles.NOTE)
+	MenuSkinWiiu.refresh()
+	CoreInput.shared().party = 1
+
 
 ## The six styles: what each one starts with, what is kept, and where the game begins.
 func _styles_flow() -> void:

@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	now += delta
 	if st and st.reserve > 0: _kinds[1] = st.reserve_kind
 	if visible and (how != "none" or room.has_area()) and st:
-		var sig := [menu_here, st.page if menu_here else 0, room, friend.duplicate(), how, area, gap, taken, counters, picking, UiNav.picture_kind(), st.scene, st.sub, st.panel, st.wallpaper, st.world, st.node, st.lives, st.coins, st.score, st.time, st.star_coins.duplicate(),
+		var sig := [UiStyles.now(), menu_here, st.page if menu_here else 0, room, friend.duplicate(), how, area, gap, taken, counters, picking, UiNav.picture_kind(), st.scene, st.sub, st.panel, st.wallpaper, st.world, st.node, st.lives, st.coins, st.score, st.time, st.star_coins.duplicate(),
 			st.star_total, st.battle, st.progress, st.checkpoint, st.character, st.reserve, st.reserve_kind, st.reserve_ready, st.crew, st.look, st.alive, st.challenge, st.bonus, st.worlds.duplicate()]
 		if sig != _drawn or _moves():
 			_drawn = sig
@@ -180,7 +180,7 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 	var small := how == "side" and st.crew.size() > 2          # beside a 4:3 picture the number stands below them
 	var step := 30.0 if small else 36.0
 	for i in maxi(1, st.crew.size()):          # one supply of lives for all
-		d.icon(face_of(i), Vector2(EDGE + (16 if small else 22) + i * step, y - _pop(life_at) * 7.0), 30 if small else 38, _dim(i))
+		_draw_face_of(d, i, Vector2(EDGE + (16 if small else 22) + i * step, y - _pop(life_at) * 7.0), 30 if small else 38, _dim(i))
 	if small: y += 38.0
 	d.text("x%02d" % st.lives, Vector2(EDGE + (2.0 if small else 52.0 + step * maxi(0, st.crew.size() - 1)), y), 0.5, MenuDraw.WHITE2, 0, 1)
 	if counters:
@@ -225,7 +225,7 @@ func _items(d: MenuDraw, at: Vector2) -> void:
 		_item(d, at - Vector2(46, 0))
 		if n == 2:
 			_box(d, at - (Vector2(158, 0) if how == "over" else Vector2(46, 136)), 1, 1.0)
-			d.icon(face_of(0), at - Vector2(84, 40), 32)
+			_draw_face_of(d, 0, at - Vector2(84, 40), 32)
 		return
 	# three and four: smaller and as low as the keys below them allow, so that they cover little of the level
 	for i in n: _box(d, at - (Vector2(36.0 + (n - 1 - i) * 92.0, -30.0) if how == "over" else Vector2(46.0, (n - 1 - i) * 114.0)), i, 0.74 if how == "over" else 0.8)
@@ -236,19 +236,32 @@ func _battle(d: MenuDraw, y: float) -> void:
 	var goal := clampi(int(st.battle[2]), 1, 10)
 	for who in 2:
 		var here := y + who * 46.0
-		d.icon(["im_marioIcon_01", "im_luijiIcon_01"][st.character ^ who], Vector2(EDGE + 22, here), 34)
+		_draw_face(d, st.character ^ who, 0, Vector2(EDGE + 22, here), 34)
 		for i in goal:
 			var got: bool = i < int(st.battle[who])
 			d.icon("im_star_02", Vector2(EDGE + 64 + i * (38 if goal <= 5 else 28), here), 34 if goal <= 5 else 26, Color.WHITE if got else Color(0.1, 0.12, 0.25, 0.55))
 
 
-func _face() -> String:
-	return PlayerLook.icon(st.character, st.look)
+## Only the portraits of Hybrid use the imported Wii U display assets. Menus, numbers, items
+## and all other icons still go through the original New UI drawing. An incomplete import is fine.
+static func hybrid_face(character: int, look: int) -> Texture2D:
+	if UiStyles.now() != UiStyles.HYBRID or MenuSkinWiiu.folder() == "": return null
+	return MenuSkinWiiu.pic(PlayerLook.name_of("hud_face", character, look))
+
+
+func _draw_face(d: MenuDraw, character: int, look: int, at: Vector2, h: float, mod := Color.WHITE) -> void:
+	var t := hybrid_face(character, look)
+	if t == null:
+		d.icon(PlayerLook.icon(character, look), at, h, mod)
+		return
+	var face_size := Vector2(h * float(t.get_width()) / t.get_height(), h)
+	d.image(t, Rect2(at - face_size / 2.0, face_size), mod)
 
 
 ## Of the players who are shown together, in their order. With one it is the own one.
-func face_of(i: int) -> String:
-	return PlayerLook.icon(st.crew[i].character, st.crew[i].look) if i < st.crew.size() else _face()
+func _draw_face_of(d: MenuDraw, i: int, at: Vector2, h: float, mod := Color.WHITE) -> void:
+	if i < st.crew.size(): _draw_face(d, st.crew[i].character, st.crew[i].look, at, h, mod)
+	else: _draw_face(d, st.character, st.look, at, h, mod)
 
 
 ## Of three and four: who has lost and floats back is pale.
@@ -277,7 +290,7 @@ func _course(d: MenuDraw, r: Rect2) -> void:
 		d.icon("flag", Vector2(road.position.x + span * st.checkpoint + 6, y - 14), 28)
 	d.icon("castle", Vector2(r.end.x - 12, y - 8), 32)
 	if st.alive or fmod(now, 8 * FRAME) >= 4 * FRAME:
-		d.icon(_face(), Vector2(road.position.x + maxf(4.0, span * st.progress), y - 5), 28)
+		_draw_face(d, st.character, st.look, Vector2(road.position.x + maxf(4.0, span * st.progress), y - 5), 28)
 
 
 static func item_pic(what: int, kind: int) -> String: return EXTRAS[kind] if what == 2 else ITEMS[what]
@@ -307,7 +320,7 @@ func _box(d: MenuDraw, m: Vector2, i: int, s: float) -> void:
 		if q.slot == 0 and not st.panel.is_empty():      # the game tells how that of player 1 moves
 			_turned(d, item_pic(q.reserve, q.kind), m + Vector2(0, float(st.panel[5]) * MenuDraw.H / 192.0), 58.0 * s * float(st.panel[3]) / 4096.0, float(st.panel[4]) * TAU / 65536.0)
 		else: d.icon(item_pic(q.reserve, q.kind), m, 58.0 * s * (1.0 + 0.09 * maxf(0.0, sin(now * 6.0)) if q.ready else 1.0))
-	d.icon(face_of(i), m + Vector2(-34, -37) * s, 32 if s == 1.0 else 29, _dim(i))
+	_draw_face_of(d, i, m + Vector2(-34, -37) * s, 32 if s == 1.0 else 29, _dim(i))
 	areas["item" if i == 0 else "item%d" % (i + 1)] = d.px(r)
 	if q.ready and q.mine >= 0:
 		var word := UiPads.item_word(q.mine)
@@ -404,7 +417,7 @@ func _map(d: MenuDraw, v: Vector2) -> void:
 	# With the level he stands on, as the DS writes it at the top. Where its picture is shown it does so itself
 	d.text(level_name() if counters and picking < 0 else UiText.t("mode.world") % st.world, Vector2(EDGE, y), 0.5, MenuDraw.ORANGE, 0, 1, _room(d))
 	y += 48.0
-	d.icon(_face(), Vector2(EDGE + 22, y), 38)
+	_draw_face(d, st.character, st.look, Vector2(EDGE + 22, y), 38)
 	d.text("x%02d" % st.lives, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
 	if st.star_total >= 0 and counters:        # the DS picture shows them itself
 		y += 46.0
