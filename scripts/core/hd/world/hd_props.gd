@@ -175,6 +175,19 @@ func _build(cells: Array) -> void:
 		for c: Vector2i in group: _thing[c] = node
 
 
+## One thing of this kind by itself, below `into`. For what moves: hd_doors.gd.
+func one_thing(kind: String, group: Dictionary, box: Rect2i, into: Node3D) -> void:
+	_meshes.clear()
+	_copy = false
+	_node = into
+	call("_" + kind, group, box)
+	for material: String in _meshes:
+		var m := MeshInstance3D.new()
+		m.mesh = _meshes[material].build()
+		m.material_override = look.material(material)
+		into.add_child(m)
+
+
 # ---------------------------------------------------------------- tools. Places are pixels from the upper left corner of the thing, y down.
 const MANY := ["brickwork", "cliff", "tower", "stones", "tower_wall", "strip", "fence"]
 

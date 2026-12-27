@@ -43,6 +43,7 @@ var actors: Node3D
 var house := preload("res://scripts/core/hd/wii/house_things.gd").new()   # blocks and cards in a Toad's house
 var mushrooms := preload("res://scripts/core/hd/world/hd_mushroom_lifts.gd").new()   # mushrooms that move
 var loose_pipes := preload("res://scripts/core/hd/world/hd_loose_pipes.gd").new()     # pipes that Mega Mario has knocked away
+var doors := preload("res://scripts/core/hd/world/hd_doors.gd").new()                    # doors while they open
 var quality := HdLight.Quality.HIGH
 var _rom: NdsRom
 var _area := ""
@@ -81,6 +82,7 @@ func _init() -> void:
 	stage.add_child(house)
 	add_child(mushrooms)
 	add_child(loose_pipes)
+	add_child(doors)
 
 
 func open(rom: PackedByteArray) -> void:
@@ -459,6 +461,7 @@ func _choose_place(on_map: bool) -> void:
 	stage.visible = not on_map
 	mushrooms.visible = not on_map
 	loose_pipes.visible = not on_map
+	doors.visible = not on_map
 	if actors and "small" in actors: actors.small.scenery.visible = not on_map
 	light.sun.visible = not on_map
 	light.show_finish(is_visible_in_tree())
@@ -499,6 +502,7 @@ func step(core: RefCounted) -> void:
 	pieces.hidden_objects = actors.step(feed) if actors else {}
 	for id: int in mushrooms.step(feed, pieces._pictures, world): pieces.hidden_objects[id] = true
 	for id: int in loose_pipes.step(feed, world): pieces.hidden_objects[id] = true
+	pieces.hidden_models = doors.step(feed, world, func(n: String) -> bool: return actors != null and actors.library.source_of(n) != "ds")
 	pieces.update(feed)
 	liquids.update(feed)
 	sprites.hidden_objects = pieces.hidden_objects
@@ -528,6 +532,7 @@ func show_moment(t: float, window: Vector2) -> void:
 	house.show_moment(feed, t)
 	mushrooms.show_moment(feed, t)
 	loose_pipes.show_moment(feed, t)
+	doors.show_moment(feed, t)
 	if actors:
 		actors.show_moment(feed, t)
 	liquids.show_moment(feed, t, camera.position)

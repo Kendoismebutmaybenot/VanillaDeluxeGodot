@@ -261,40 +261,51 @@ func _crest(out: ArrayMesh) -> ArrayMesh:
 
 ## Door to the boss, 48 x 48: two leaves of red planks, iron at the corners and in the middle, golden rings. Origin = middle of
 ## the lower edge.
-func _boss_door() -> ArrayMesh:
+func _boss_door() -> ArrayMesh: return boss_leaf(0.0)
+
+
+## one: -1 the left leaf alone, 1 the right one, 0 the closed door
+func boss_leaf(one: float) -> ArrayMesh:
 	var m := HdMesh.new()
 	var iron := HdMesh.new()
 	var gold := HdMesh.new()
 	m.tint = _c("door_red").darkened(0.6)
-	m.xf.origin = Vector3(0, 24, -2)
-	m.add_round_box(Vector3(47, 47.5, 4), 0.6, 1)
+	var wide := 1.0 if one == 0.0 else 0.5
+	var middle := one * 12.0
+	m.xf.origin = Vector3(middle, 24, -2)
+	m.add_round_box(Vector3(47 * wide, 47.5, 4), 0.6, 1)
 	for side: float in [-1.0, 1.0]:
+		if side == -one: continue
 		for i in 3:
 			m.tint = _c("door_red").lerp(_c("door_orange"), [0.75, 0.45, 0.15][i])
 			m.xf.origin = Vector3(side * (4.0 + i * 7.1), 24, 0.6 - 0.25 * i)
 			m.add_round_box(Vector3(6.9, 46, 5), 1.1, 3)
 	iron.tint = _c("door_iron")
 	for y: float in [0.6, 47.4]:
-		iron.xf.origin = Vector3(0, y, 1.6)
-		iron.add_round_box(Vector3(48, 3.0, 8), 0.8, 2)
+		iron.xf.origin = Vector3(middle, y, 1.6)
+		iron.add_round_box(Vector3(48 * wide, 3.0, 8), 0.8, 2)
 	for x: float in [-22.9, 22.9]:
+		if x * one < 0.0: continue
 		iron.xf.origin = Vector3(x, 24, 1.6)
 		iron.add_round_box(Vector3(2.8, 47, 8), 0.8, 2)
 	for sx: float in [-1.0, 1.0]:
+		if sx == -one: continue
 		for sy: float in [-1.0, 1.0]:  # plates over the corners
 			iron.xf = Transform3D(Basis.IDENTITY, Vector3(sx * 22.0, 24 + sy * 22.6, 3.4))
 			var p := PackedVector2Array([Vector2(0, 0), Vector2(-sx * 13, 0), Vector2(-sx * 9, -sy * 3.5), Vector2(-sx * 3.8, -sy * 8.5), Vector2(0, -sy * 13)])
 			if sx * sy > 0.0: p.reverse()
 			iron.add_plate(p, 2.0, 0.5, 2)
 	for y: float in [16.0, 24.0]:
-		iron.xf = Transform3D(Basis.IDENTITY, Vector3(0, y + 4.0, 3.2))
-		iron.add_round_box(Vector3(46, 2.4, 1.8), 0.6, 2)
+		iron.xf = Transform3D(Basis.IDENTITY, Vector3(middle, y + 4.0, 3.2))
+		iron.add_round_box(Vector3(46 * wide, 2.4, 1.8), 0.6, 2)
 	iron.tint = _c("door_iron").lightened(0.5)
 	for q in [[-19.5, 44.0], [19.5, 44.0], [-19.5, 4.0], [19.5, 4.0], [-14.0, 28.0], [14.0, 28.0], [-14.0, 20.0], [14.0, 20.0]]:
+		if q[0] * one < 0.0: continue
 		iron.xf = Transform3D(Basis.IDENTITY, Vector3(q[0], q[1], 4.4))
 		iron.add_blob(Vector3(1.5, 1.5, 1.0), 14)
 	gold.tint = Color.WHITE
 	for x: float in [-5.2, 5.2]:
+		if x * one < 0.0: continue
 		var ring := PackedVector2Array()
 		for i in 13:
 			var a := TAU * i / 12.0

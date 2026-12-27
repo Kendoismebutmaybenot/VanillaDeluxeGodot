@@ -13,6 +13,7 @@ const FOG := 32                 # flag of a piece in the colour of the list d3_f
 const FORWARD := {0xd5: 16.0, 3: 4.0, 0xec: -40.0}   # class -> how far to the front. The turning gates in pipes lie on the wall of bricks, not in it. Smoke is not cut off by the ground. The flag of the fort comes up behind it
 
 var hidden_objects := {}        # object id -> true: another module draws this object
+var hidden_models := {}         # row in d3_model -> true: the same for one model of an object that has several
 var hide_blocks := false        # the scenery draws ? blocks, bricks and coins itself
 var hide_liquids := false       # HdLiquids draws water, lava and poison
 var wipe: HdWipe                # takes the mask that opens and closes a level
@@ -108,6 +109,7 @@ func update(feed: HdFeed) -> void:
 		var vertices := b[o + HdFeed.Batch.VERTICES]
 		if vertices == 0 or kind > Kind.SOFT or hidden_objects.has(b[o + HdFeed.Batch.OBJECT]) and b[o + HdFeed.Batch.OBJECT] != 0:
 			continue
+		if hidden_models.has(b[o + HdFeed.Batch.MODEL]): continue
 		if hide_liquids and (HdLiquids.draws(b[o + HdFeed.Batch.OBJECT_KIND]) or HdLiquids.is_sheet(b, o, f)):
 			continue
 		if hide_blocks and (_is_block(feed, b, f, i) or feed.block_pictures.has(b[o + HdFeed.Batch.MODEL])):
