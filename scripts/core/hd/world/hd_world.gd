@@ -41,12 +41,13 @@ func open(from: HdCourse, style := HdTheme.DEFAULT) -> void:
 	_others = HdProps.not_ground(course.behaviour, course.tileset, look)
 	ground = HdGround.new()
 	ground.shapes = shapes
-	ground.ids = course.cells
+	var cells := _with_sides(is_ground)
+	ground.ids = cells
 	ground.pictures = course.pictures
 	ground.seen = course.views
 	add_child(ground)
 	var values := _soil()
-	ground.build(course.cells, values, is_ground, look)
+	ground.build(cells, values, is_ground, look)
 	things = HdThings.new()
 	add_child(things)
 	things.build(course.cells, look, shapes)
@@ -240,3 +241,47 @@ func light_for_tests(parent: Node) -> void:
 		r.material = finish_material()
 		layer.add_child(r)
 		parent.add_child(layer)
+
+
+## The DS shows 256 dots, so beside a room of that width (towers, bonus rooms) its level has nothing. A wide window shows more: there the
+## rock of the room's edge goes on, up to whatever lies next to it. An open edge stays open.
+const WIDEST_ZONE := 352         # dots a wide window shows
+const SIDE := 8                  # tiles
+## Walls of single stones: how wide and high each is, and its tiles. Everywhere else the tile of the edge is earth like the rest.
+const STONES := {"toride": [[[258, 259]], [[260, 261], [276, 277]], [[256], [272]], [[257]], [[273]], [[274]]],
+	"toride_boss": [[[432, 433]], [[464]]]}
+func _with_sides(is_ground: Callable) -> Dictionary:
+	var narrow := course.views.filter(func(z: Rect2i) -> bool: return z.size.x < WIDEST_ZONE)
+	if narrow.is_empty(): return course.cells
+	var out: Dictionary = course.cells.duplicate()
+	for z: Rect2i in narrow:
+		var ends := [[floori(z.position.x / 16.0), -1], [ceili(z.end.x / 16.0) - 1, 1]]
+		for y in range(floori(z.position.y / 16.0) - 1, ceili(z.end.y / 16.0) + 1):
+			for e: Array in ends:
+				var from := Vector2i(e[0], y)
+				var id: int = course.cells.get(from, -1)
+				if id < 0 or not is_ground.call(id): continue
+				for n in range(1, SIDE + 1):
+					var at := from + Vector2i(e[1] * n, 0)
+					if course.cells.has(at): break
+					out[at] = id
+	if STONES.has(course.tileset): _lay_stones(out, STONES[course.tileset])
+	return out
+
+
+## Lays stones over the cells that were added, always the same ones: the largest that fits, but not always.
+func _lay_stones(cells: Dictionary, stones: Array) -> void:
+	var free := {}
+	for c: Vector2i in cells: if not course.cells.has(c): free[c] = true
+	var order := free.keys()
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or a.y == b.y and a.x < b.x)
+	for c: Vector2i in order:
+		if not free.has(c): continue
+		var from := absi(hash(c)) % stones.size()
+		for n in stones.size():
+			var stone: Array = stones[(from + n) % stones.size()]
+			var fits := true
+			for y in stone.size(): for x in stone[y].size(): fits = fits and free.has(c + Vector2i(x, y))
+			if not fits: continue
+			for y in stone.size(): for x in stone[y].size(): cells[c + Vector2i(x, y)] = stone[y][x]; free.erase(c + Vector2i(x, y))
+			break
