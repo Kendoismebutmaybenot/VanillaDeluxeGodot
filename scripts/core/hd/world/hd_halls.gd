@@ -180,16 +180,27 @@ const HdRock := preload("hd_rock.gd")
 const HdStatue := preload("hd_statue.gd")
 
 ## Bowser as a statue on its foot, 48 wide, 64 high, as in the boss room of the original: roaring, seen from the side. The
-## figure is that of the game itself. Without it only the foot stands there. Origin = middle of the lower edge.
+## figure is that of the game itself. Origin = middle of the lower edge.
 func _statue_bowser() -> ArrayMesh:
+	return _statue([["kp_roar3", "kp_wait"], 0.44, s.look.num("statue.turn", -70.0)], [["kp_roar2"], 0.3, -75.0])
+## The one in the last castle: standing, seen from the front.
+func _statue_king() -> ArrayMesh:
+	return _statue([["kp_roar3", "kp_wait"], 0.95, 0.0], [["kp_roar"], 0.8, 0.0])
+
+
+## newer, own: clips, moment 0..1 and turn, for the model of the newer games and for the one in the ROM.
+func _statue(newer: Array, own: Array) -> ArrayMesh:
 	var stone := HdMesh.new()
 	var c := _c("statue_foot")
 	for b in [["36x6x24x10", Vector3(36, 6, 24), 0.0], ["28x8x20x8", Vector3(28, 8, 20), 5.0], ["32x4x24x8", Vector3(34, 4, 24), 12.6]]:
 		HdRock.into(stone, b[0], 1, Transform3D(Basis.IDENTITY, Vector3(8, b[2] + b[1].y * 0.5, 0)), c)
 	var out := stone.build(null, s.look.material("stones"))
-	if not HdStatue.possible(): return _crest(out)
+	var from: Array = HdStatue.NEWER if HdStatue.possible() else ["ds"]
+	var pose := newer if HdStatue.possible() else own
+	var clips: Array = pose[0]
+	var share: float = pose[1]
+	var turn: float = pose[2]
 	var high := s.look.num("statue.high", 46.0)
-	var turn := s.look.num("statue.turn", -70.0)
 	var colour := _c("statue")
 	var files := s.files
 	var material := s.look.material("statue")
@@ -200,11 +211,11 @@ func _statue_bowser() -> ArrayMesh:
 		a[Mesh.ARRAY_VERTEX] = Transform3D(Basis.IDENTITY, Vector3(4, 16, 0)) * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		out.surface_set_material(out.get_surface_count() - 1, material)
-	var had := HdStatue.kept("koopa", [], 0.0, high, colour, turn)
+	var had := HdStatue.kept("koopa", clips, share, high, colour, turn)
 	if not had.is_empty(): put.call(had)
 	else:  # the first time ever: the room does not wait, the figure comes as soon as it is made
 		HdStatue.later(func() -> void:
-			var figure := HdStatue.figure("koopa", [], 0.0, high, colour, turn, files)
+			var figure := HdStatue.figure("koopa", clips, share, high, colour, turn, files, from)
 			put.call_deferred(figure))
 	return out
 

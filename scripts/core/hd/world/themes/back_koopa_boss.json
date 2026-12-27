@@ -38,7 +38,7 @@
 				{"shape": "column_small", "x": 0, "y": 352, "every": 128, "every_y": 256, "z": -6},
 				{"shape": "glow", "x": 70, "y": 372, "look": "beam", "w": 26, "h": 120, "slant": 50, "wider": 2.0, "every": 128, "every_y": 256, "z": 2} ] },
 			{ "factor": 0.5, "rise": 0.5, "items": [
-				{"shape": "statue_bowser", "x": 150, "y": 480, "size": 2.3, "every": 512, "z": -8},
+				{"shape": "statue_king", "x": 150, "y": 480, "size": 2.3, "every": 512, "z": -8},
 				{"shape": "column_castle", "x": 88, "y": 304, "every": 128, "every_y": 256, "z": -6},
 				{"shape": "torch", "x": 88, "y": 366, "every": 128, "every_y": 256, "z": 15},
 				{"shape": "glow", "x": 88, "y": 346, "look": "flame", "w": 13, "h": 21, "every": 128, "every_y": 256, "z": 17},

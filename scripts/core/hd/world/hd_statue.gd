@@ -1,7 +1,7 @@
 extends RefCounted
 ## Statues: a figure of the game itself, standing still in a chosen pose, as one plain mesh for a stone material. The model
-## comes from the player's own files of the newer games (scripts/core/hd/wii/library.gd). The model of the ROM has too few
-## faces to be a sculpture.
+## comes from the player's own files of the newer games (scripts/core/hd/wii/library.gd), or from the ROM: the
+## library makes that one rounder.
 ##   figure(key, clips, share, high) -> arrays of a mesh, empty = not possible. clips: the first one the model has, none = as it was modelled.
 ##   share 0..1: moment of the clip.
 ##   The figure stands on y = 0, high pixels tall, and looks to the left.
@@ -90,7 +90,11 @@ static func _solid(m: Model, rows: PackedFloat32Array, high: float, turn: float,
 	var bones := []
 	for i in m.data.bone_name.size():
 		var o := i * 12
-		bones.append(Transform3D.IDENTITY if rows.is_empty() else Transform3D(Basis(Vector3(rows[o], rows[o + 4], rows[o + 8]), Vector3(rows[o + 1], rows[o + 5], rows[o + 9]), Vector3(rows[o + 2], rows[o + 6], rows[o + 10])), Vector3(rows[o + 3], rows[o + 7], rows[o + 11])))
+		if rows.is_empty():
+			bones.append(Transform3D.IDENTITY)
+			continue
+		var now := Basis(Vector3(rows[o], rows[o + 4], rows[o + 8]), Vector3(rows[o + 1], rows[o + 5], rows[o + 9]), Vector3(rows[o + 2], rows[o + 6], rows[o + 10]))
+		bones.append(Transform3D(now, Vector3(rows[o + 3], rows[o + 7], rows[o + 11]) - now * m.data.bind[i].origin))   # a row holds where the joint is now, see Clip.bake
 	var spin := Basis(Vector3.UP, deg_to_rad(turn))
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
