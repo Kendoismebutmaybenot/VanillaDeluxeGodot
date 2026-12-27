@@ -1,3 +1,4 @@
+#include "deluxe.h"  // PORT: Deluxe mode
 #include "coop.h"  // PORT: coop
 #include "autoload_3/course_tables_rect_entries.h"
 #include "ov000/tile_map_view_ov000.h"
@@ -1462,7 +1463,7 @@ void TileMapView::AdvanceKeyScrollOffset(s32 slotIndex) {
                 StartSoundIdUnlessRunning(SE_SYS_CAMERA_MOVE, NULL);
             }
         }
-    } else if ((downBits & 0x100) != 0) {
+    } else if ((downBits & 0x100) != 0 && !deluxe_takes_r()) {  // PORT: Deluxe mode
         ramp = ramp + KEY_SCROLL_RAMP_PER_CALL;
         if (ramp >= KEY_SCROLL_RAMP_LIMIT) {
             offset = offset + KEY_SCROLL_OFFSET_PER_CALL;

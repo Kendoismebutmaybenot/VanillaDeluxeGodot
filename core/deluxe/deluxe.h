@@ -27,6 +27,7 @@ typedef enum {
     MOVE_ROLL,            // acorn, the somersault at the top of the push
     MOVE_SAIL,            // acorn, after the push: down with flapping arms, jump held
     MOVE_CLING,           // acorn, holds on to a wall
+    MOVE_SPIN,            // everybody: the short spin in the air
 } ExtraMove;
 
 // Sounds of the new suits. The DS has none of them: it plays the nearest one it has, unless the display has the real ones.
@@ -41,6 +42,7 @@ int deluxe_power(int slot);         // ExtraPower the player wears now
 void deluxe_step(int slot);         // after a player's step
 
 // Hooks. All do nothing when deluxe_on is 0.
+int deluxe_takes_r(void);                       // 1 = R is the spin here, it does not move the camera
 int deluxe_air_move(void *player);              // in place of throwing a ball. 1 = a new movement began
 int deluxe_box(int slot);                       // ExtraPower of the flower in the reserve box
 int deluxe_throw_sound(int slot);               // a ball flies. 1 = no DS sound for it

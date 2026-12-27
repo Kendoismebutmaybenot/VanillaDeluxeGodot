@@ -9,6 +9,8 @@ The same game with more power-ups. Choose the tab **Deluxe** where you select a 
 | Propeller Mushroom | Press jump again in the air to fly up. Hold jump to float down, press down to drill |
 | Super Acorn | Hold jump to glide. Press run in the air for one push up, after it hold jump to fall slowly. Push against a wall to hold on to it, from there you can jump and push again |
 
+**Spin:** R on the ground is a spin jump, as high as a jump but longer in the air. R in the air is one quick turn that holds you up for a moment, again after half a second. The camera does not move with R in this mode, L still does. Not with the Mega Mushroom, under water, or while you carry something.
+
 Blocks that hold a Fire Flower in the original hold one of the four. Which one depends only on where the block is, so a level is the same every time. The reserve box keeps the kind.
 
 You see which one it is before you take it: in the level, in the box and on the world map, in every style. The page Select a File says what the two modes are, and the first Deluxe file starts with a short note (once, `deluxe_told` in the settings).

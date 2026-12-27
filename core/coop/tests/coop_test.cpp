@@ -9,7 +9,7 @@
 //   --bot MASK          players that run to the right by themselves in levels (1 = player 1, 3 = both)
 //   --grab SEED         both players pick each other up and throw all the time. Counts it, and players inside walls
 //   --no-carry         rule: nobody can be picked up
-//   --mash SEED        all players press random buttons in levels
+//   --mash SEED        all players press random buttons in levels. --spin: also R
 //   --own-camera, --contact 0|1|2, --separate, --alone     rules of the campaign, see coop.h
 //   --steps N          stops after N steps (default 600)
 //   --shots EVERY PREFIX, --shot STEP FILE     pictures, upper screen first
@@ -158,6 +158,7 @@ static LONG CALLBACK on_crash(EXCEPTION_POINTERS *e) {
 static struct { int kind, start, count[400]; } sScene;
 
 static unsigned sMash, sBot;
+static bool sSpin;                     // the random buttons have R, too: the spin of the Deluxe mode
 static unsigned next_random(unsigned *r) { return *r = *r * 1664525 + 1013904223, *r >> 8; }
 
 // Only depends on the step, so going back gives the same again.
@@ -169,6 +170,7 @@ static unsigned mash(int player, int step) {
     if (next_random(&r) & 3) pad |= PADB_Y;
     r = sMash * 6151 + player * 15485863 + step / 9, next_random(&r), next_random(&r);
     if (next_random(&r) % 5 < 2) pad |= PADB_A;
+    if (sSpin && next_random(&r) % 4 == 0) pad |= PADB_R;
     return pad;
 }
 
@@ -323,6 +325,7 @@ int main(int argc, char **argv) {
         else if (a == "--alone") r.alone = 1;
         else if (a == "--goal") goalPrefix = next();
         else if (a == "--bot") sBot = atoi(next());
+        else if (a == "--spin") sSpin = true;
         else if (a == "--mash") sMash = strtoul(next(), nullptr, 0);
         else if (a == "--grab") sGrabSeed = strtoul(next(), nullptr, 0);
         else if (a == "--no-carry") r.no_carry = 1;

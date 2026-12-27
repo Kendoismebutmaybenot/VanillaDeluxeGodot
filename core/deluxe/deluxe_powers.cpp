@@ -29,13 +29,18 @@ enum {
     PUSH_SPEED = 0x1800,      // sideways, it grows a little until the top
     ROLL_STEPS = 18,
     CLING_STEPS = 90,         // so long the acorn holds on to a wall
+    KEY_R = 0x100,
+    SPIN_JUMP = 0x2d00,       // R on the ground: as high as a jump that is held, about 4 blocks, but longer in the air. The whirling platforms: 0x6000
+    SPIN_STEPS = 16,          // R in the air: once around, and as long it hardly falls
+    SPIN_PAUSE = 30,          // until the next one
+    SPIN_FALL = -0x500,
     SOUNDS = 8,
     THINGS = 24,
     SLOTS = 4,
 };
 
 static struct Extra {
-    struct { s32 power, box, used, wore, move, since, cling, wall_x; } player[SLOTS];   // used: the push of this jump is gone
+    struct { s32 power, box, used, wore, move, since, cling, wall_x, spin, rest; } player[SLOTS];   // used: the push of this jump is gone
     struct { s32 what; u32 step; } sound[SOUNDS];
     s32 next_sound;
     struct { u32 id; s32 power; } item[THINGS];
@@ -111,9 +116,36 @@ void deluxe_item_stored(void *item, int slot) {
 }
 
 // ---------------------------------------------------------------- moves
+int deluxe_takes_r(void) { return deluxe_on; }
+
+// Spin jump and spin in the air, as in New Super Mario Bros. U with R. The jump is the original's own from the whirling platforms,
+// with all it can do (Down: straight to the ground). 1 = a new movement began.
+static int spin(SlotPlayer *p) {
+    auto &e = s.player[p->mOwnerSlot];
+    if ((p->mPressedBits & KEY_R) == 0 || e.rest > 0 || p->mPower == SLOT_PLAYER_STATE_POWER_GIANT) return 0;
+    if (p->mLinkedObject != NULL || (p->mActionFlags & PLAYER_FLAG_CARRYING) != 0 || (p->mMotionFlags & PLAYER_FLAG_SPIN_JUMP) != 0) return 0;
+    if ((p->mContactFlags & SLOT_PLAYER_CONTACT_CENTER_UNDER_SURFACE) != 0) return 0;
+    if ((p->mContactFlags & SLOT_PLAYER_CONTACT_NEGATIVE_Y_BLOCKED) != 0) {
+        if ((p->mContactFlags & SLOT_PLAYER_CONTACT_POSITIVE_Y_BLOCKED) != 0) return 0;
+        SpinJumpStartParams record;
+        record.mJumpSpeed = SPIN_JUMP;
+        record.mSpinAnglePerCall = 0x1200;
+        record.mWithSound = 1;
+        e.rest = SPIN_PAUSE;
+        return TryEnterSpinJumpWithParams(p, &record);
+    }
+    if (p->mCurrentFunc != &SlotPlayer::AdvanceFall) return 0;
+    e.spin = SPIN_STEPS;
+    e.rest = SPIN_PAUSE;
+    StartSoundIdStacked(SE_PLY_JUMPDAI, &p->mPos);
+    return 0;
+}
+
 int deluxe_air_move(void *player) {
+    if (!deluxe_on) return 0;
     SlotPlayer *p = (SlotPlayer *) player;
     auto &e = s.player[p->mOwnerSlot];
+    if (spin(p)) return 1;
     if (p->mPower != SLOT_PLAYER_STATE_POWER_PROJECTILE || e.power < EXTRA_PROPELLER) return 0;
     if ((p->mContactFlags & (SLOT_PLAYER_CONTACT_NEGATIVE_Y_BLOCKED | SLOT_PLAYER_CONTACT_CENTER_UNDER_SURFACE)) != 0) {
         e.used = 0;
@@ -282,6 +314,14 @@ void deluxe_step(int slot) {
         e.wore = wears;
         if (wears) watch_move(p, slot);
         else begin(slot, MOVE_NONE);
+        if (e.rest > 0) e.rest--;
+        if ((p->mContactFlags & (SLOT_PLAYER_CONTACT_NEGATIVE_Y_BLOCKED | SLOT_PLAYER_CONTACT_CENTER_UNDER_SURFACE)) != 0 || p->mCurrentFunc != &SlotPlayer::AdvanceFall) e.spin = 0;
+        if (e.spin > 0) {
+            if (p->mVelocity.y < SPIN_FALL) p->mVelocity.y = SPIN_FALL;
+            p->mRotation.mAngleY += (SPIN_STEPS + 1 - e.spin) * (0x10000 / SPIN_STEPS);
+            e.spin--;
+            begin(slot, MOVE_SPIN);
+        }
     }
 }
 
