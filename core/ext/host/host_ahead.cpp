@@ -68,7 +68,7 @@ static void after(uint32_t step, int shown) {
     uint32_t slot;
     LinkFrame *f = free_slot(&slot);
     f->time_begin = run_began;
-    f->top_is_main = hw_top_is_main != 0;
+    f->top_is_main = host_top_is_main();
     f->have = wish.want;
     if (wish.want & LINK_PICTURES)
         for (int s = 0; s < 2; s++) memcpy(f->picture[s], hw_screen[s == 0 ? !hw_top_is_main : hw_top_is_main != 0], sizeof f->picture[s]);

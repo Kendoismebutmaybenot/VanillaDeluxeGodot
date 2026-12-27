@@ -19,6 +19,19 @@ extern "C" int deluxe_quiet;
 extern "C" int cheats_on;
 static uint32_t steps;
 
+// Which screen has the action: the one with the main engine. With 3D on both screens (Trampoline Time, Bounce and Trounce) the game
+// gives it to the other screen in every step, and the display would swap its large and its small picture 60 times per second. So a
+// change counts when it has stayed for three steps, and while it goes to and fro it is the upper one, as in the other minigames.
+int host_top_is_main(void) {
+    static uint32_t seen = ~0u;
+    static int shown = 1;
+    seen = seen << 1 | (hw_top_is_main != 0);
+    if (__builtin_popcount((seen ^ seen >> 1) & 0x3ff) > 3) shown = 1;
+    else if ((seen & 7) == 7) shown = 1;
+    else if ((seen & 7) == 0) shown = 0;
+    return shown;
+}
+
 void host_sound(uint32_t muted) {
     snd_muted = muted & 1;
     deluxe_quiet = muted >> 1 & 1;
@@ -78,7 +91,7 @@ void host_messages(void) {
 static void publish(LinkFrame *f, const LinkCommand *c) {
     f->input_number = c->input.number;
     f->time_input = c->input.time;
-    f->top_is_main = hw_top_is_main != 0;
+    f->top_is_main = host_top_is_main();
     f->have = c->want;
     if (c->want & LINK_PICTURES)
         for (int s = 0; s < 2; s++) memcpy(f->picture[s], hw_screen[s == 0 ? !hw_top_is_main : hw_top_is_main != 0], sizeof f->picture[s]);
