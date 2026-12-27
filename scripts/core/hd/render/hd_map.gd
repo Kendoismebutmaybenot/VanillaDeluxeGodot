@@ -336,9 +336,14 @@ func _is_there() -> bool:
 	return wiiu.complete if wiiu and wiiu.shown == _number else (_number != 0 or _grown_once) and (wiiu == null or wiiu.shown == -2)
 
 
+## The game has sent what the map is made from. Its first steps are still empty.
+func is_told(feed: HdFeed) -> bool:
+	return _number >= 0 and feed.lists.get("d3_camera", PackedFloat32Array()).size() >= 32 and not feed.lists.get("d3_batch", PackedInt32Array()).is_empty()
+
+
 ## The game waits while threads make the map: the same step once more.
 func look_again(feed: HdFeed) -> void:
-	if _number < 0 or feed.lists.get("d3_batch", PackedInt32Array()).is_empty(): return
+	if not is_told(feed): return
 	if wiiu: _step_wiiu(feed)
 	can_show = _is_there()
 

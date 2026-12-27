@@ -280,7 +280,9 @@ func _process(_delta: float) -> void:
 	if _curtain_since >= 0 or _card_from >= 0:        # also between two steps: no new one tells that it is ready
 		if deluxe: deluxe.look_again()
 		_choose_picture()
-		if (_curtain_since >= 0 or _card_since >= 0) and not online and not ahead.active: return
+		var held := _curtain_holds()
+		if held != _held_there: _hold()
+		if (held or _card_since >= 0) and not online and not ahead.active: return
 	if ahead.active:
 		_draw_ahead()
 		return
@@ -514,7 +516,12 @@ func _hold() -> void:
 	# A game that already runs is never stopped for it, and a small PC needs too long to wait for
 	var wait := _warming and steps_done == 0 and not GfxStart.is_small() and Time.get_ticks_msec() - _warm_since < WARM_HOLD_MS
 	_waits = wait and not online
-	ahead.hold((paused or wait or _curtain_since >= 0 or _card_since >= 0) and not online)
+	_held_there = _curtain_holds()
+	ahead.hold((paused or wait or _held_there or _card_since >= 0) and not online)
+
+
+var _held_there := false
+func _curtain_holds() -> bool: return _curtain_since >= 0 and deluxe != null and deluxe.can_wait()
 
 
 ## The graphics card gets everything ready that Deluxe uses. It began behind the menu. If it is not done the game waits a

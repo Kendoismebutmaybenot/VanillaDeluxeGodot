@@ -382,6 +382,10 @@ func comes() -> bool: return feed.in_level() and (world != null or _tasks.has(_a
 func on_map() -> bool: return _map_steps > 0
 
 
+## The game can stand still now: everything that is being made is known.
+func can_wait() -> bool: return _map_steps == 0 or map.is_told(feed)
+
+
 ## A map that is being made while the game waits for it. Ask once per drawn picture.
 func look_again() -> void:
 	if _map_steps == 0 or _on_map: return
