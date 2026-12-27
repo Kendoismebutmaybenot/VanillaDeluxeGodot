@@ -79,8 +79,8 @@ Deluxe also has a **spin** on R: on the ground it is a spin jump, in the air one
 - **A camera each, for two on one PC:** on the page Choose a Player, take 2 Players and press Up or Down (or click **One Camera**). Both then have both screens of a DS for themselves and can walk apart.
 - **Mario vs. Luigi and minigames on one PC:** Select a Game, **Play Together**, then **Mario Vs. Luigi** or **Minigames**.
 - **Online:** Select a Game, **Play Together**, **Online**. Choose the game there: co-op for 2 to 4 (and the file you want to go on with), Mario vs. Luigi or minigames for up to four players. Then:
-  1. One of you takes **Create a Room** and gets a code of six letters, for example K7QX9M. Send it, or just say it.
-  2. The others take **Join a Room** and type it. At the sixth letter the game joins by itself. The same code works for all of them.
+  1. One of you takes **Create a Room** and gets a code of six letters and digits, for example K7QX9M. Send it, or just say it.
+  2. The others take **Join a Room** and type it. At the sixth one the game joins by itself. The same code works for all of them.
   3. Everybody presses **Ready**, and the one who made the room starts.
 
   The code is the key to an encrypted note that lies in the public address book of file sharing programs (Mainline DHT) while the room is open. There is no server of ours, and the game itself runs from PC to PC. Some networks at schools or at work block that: then choose **Long Invitation** in place of Room Code, for all of you. One takes **Invite a Friend** and sends the text, the other one copies it and takes **Paste an Invitation**, and sends back the answer that his game copies.

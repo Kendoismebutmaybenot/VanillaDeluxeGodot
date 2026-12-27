@@ -66,19 +66,21 @@ Or plug in a controller. Everything else is in the **[full guide](docs/PLAYING.m
   corrects at the next one. Here controllers are read about 1000 times a second, a press is sent the moment it happens, and your friend's PC
   corrects as soon as it arrives, in the middle of a step. In a test at 160 ms ping, the other player's press was right on the screen after
   89 ms instead of 101 ms, with about half as many visible corrections.
-- **PC to PC:** no server and no account. You send your friend a short text and you are connected.
+- **PC to PC:** no server and no account. You tell your friends a code of six letters and digits, and you are connected.
 - Both games compare themselves at every step, and repair a difference instead of ending the match.
 - Co-op through all worlds for 2 to 4 players, Mario vs. Luigi, and minigames for up to four, online or on one PC. Two PCs with two players each work, too.
 
 How it works, with all numbers: [docs/ONLINE.md](docs/ONLINE.md).
 
 ### Two ways to play, two ways to look
-- **Vanilla** is the original game. **Deluxe** adds the Ice Flower, the Propeller Mushroom and the Super Acorn.
+- **Vanilla** is the original game. **Deluxe** adds the Ice Flower, the Propeller Mushroom, the Super Acorn and a spin on R.
 - **Classic graphics** show the exact DS picture, on two screens like on the DS or wide on one. Wide only adds what lies to the left and right. **Deluxe graphics** draw the same game in 3D.
 - One screen instead of two, with everything of the second DS screen in reach.
 - With your own Wii U files of New Super Mario Bros. U, Deluxe graphics use its character models.
 - In co-op you can pick each other up and throw. When one takes the flag, the others can still reach it, and in a pipe there is a moment to come after.
 - Two on one PC can have **a camera each**, side by side.
+- **Cheats**, if you want them: infinite lives, no damage, no time limit, and jumps that also count a moment early. All off at first.
+- **Saves from an emulator** can be imported: `.sav`, `.dsv`, `.srm` and `.duc`.
 - The menus are in **English and Simplified Chinese**.
 
 ### Controllers
@@ -152,9 +154,12 @@ Knitted Wool or Papercraft, only work as a whole.
 
 ## Play online with a friend
 1. Both choose **Select a Game**, **Play Together**, **Online**.
-2. One takes **Invite a Friend**. The invitation is copied: paste it into your chat.
-3. The other copies it and takes **Paste an Invitation**. That copies an **answer**: paste it into the chat.
-4. The first one copies the answer. Both press **Ready**, and the one who made the room starts.
+2. One takes **Create a Room** and gets a code of six letters and digits, for example K7QX9M. Send it, or just say it.
+3. The others take **Join a Room** and type it. The game joins by itself.
+4. Everybody presses **Ready**, and the one who made the room starts.
+
+The code finds your friend through the public address book of file sharing programs, as an encrypted note. The game itself runs from PC to PC.
+Where a network blocks that, take **Long Invitation** in place of Room Code. More in the [full guide](docs/PLAYING.md).
 
 ## How exact is it?
 All 80 levels were played from start to goal by test programs and compared with the DS, turn by turn. Classic graphics and sound were compared

@@ -11,6 +11,10 @@ About 20 minutes. Talk to each other while doing it. No router setup is needed.
 Select a Game, Play Together, Online, press the button for **Test My Connection**. One "Difficult" is fine. "Difficult" on both sides: one of you switches on UPnP in the router first, or uses a phone's hotspot.
 
 ## 2. Connect
+1. Host: **Create a Room**. You get a code of six letters and digits: tell it to your friend.
+2. Friend: **Join a Room**, type the code. You are connected within a few seconds.
+
+The code is not found, on both sides? Then try the **Long Invitation** instead of Room Code, both of you:
 1. Host: **Invite a Friend**. The invitation is copied: send it. It is one word that begins with `VD`. It contains your internet address, so send it only to your friend. When the game asks about the clipboard, say Yes.
 2. Friend: copy the invitation in the chat, then **Paste an Invitation**. The game copies the **answer**. Send that back.
 3. Host: copy the answer in the chat. The game takes it, and you are connected within a few seconds.
@@ -30,7 +34,8 @@ Both: `online_log.txt` from `%APPDATA%\VanillaDeluxe`, the ping that was shown, 
 ## If it does not work
 | You see | Do |
 |---|---|
-| Not complete | Copy the whole word, it begins with `VD` |
+| No room has this code | Check the letters, and whether the room is still open. After that the Long Invitation |
+| Not complete | Long Invitation: copy the whole word, it begins with `VD` |
 | Another version or game file | Same package, USA game file |
 | No connection yet | The game says which router is the difficult one and what helps. The shown port can be forwarded in that router: UDP, to the shown address |
 | Often "Waiting for ..." | Cable, stop downloads |

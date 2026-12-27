@@ -26,7 +26,7 @@ The code is on branch `core-source-port`. Website: https://vanilla-deluxe-look.p
 | Vanilla and Deluxe mode | Deluxe adds the Ice Flower, the Propeller Mushroom, the Super Acorn and a spin on R. Own save files |
 | Co-op | Campaign for 2 to 4, on one PC, online, or both mixed. With two: 80 of 80 levels, all towers and castles and the ending won by two simulated players. The others can still reach the flag and come after into a pipe. Two on one PC can have a camera each |
 | Mario vs. Luigi | On one PC or online |
-| Online | PC to PC, no server. Rooms open with a code of six letters since 1.0.91. 23 of 23 kinds of router pairs connected in the finished program. Not possible: two difficult routers when one of them uses random ports. Two real homes: not tried yet |
+| Online | PC to PC, no server. Rooms open with a code of six letters and digits since 1.0.91. 23 of 23 kinds of router pairs connected in the finished program. Not possible: two difficult routers when one of them uses random ports. Two real homes: not tried yet |
 | Menus, HUD, import of the game files | Done |
 | Controllers | Every button can be changed. Xbox, PlayStation, Switch Pro, older pads and GameCube adapters passed with simulated devices. Real ones: not tried yet |
 | Bug reports | F1 or the button in the menus |
