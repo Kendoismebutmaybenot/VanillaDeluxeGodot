@@ -13,6 +13,12 @@ enum Tell { ON = 1, OFF, LOGIN_PASSWORD, LOGIN_TOKEN, LOGOUT, ANSWER, LIST }    
 
 enum Site { UNKNOWN, ACCEPTS, REFUSES }
 
+## Closed for players: nobody can sign in and no game is connected. The set of the site is made for the European version, whose variables
+## are at other addresses than in the USA version this game is made from, and the site does not accept the USA file (December 2026). Even if
+## it did, conditions would read the wrong variables here and players would earn wrong achievements. Open it only after an achievement was
+## really earned on the real site. Tests with a server on this PC work all the time.
+const OPEN := false
+
 const HOST := "https://retroachievements.org"
 const USA := "46e614880c985b2bd662965cd7464c9e"      # what the site calls the USA version of the game file
 const REFUSED_FROM := 1000000000        # numbers of files the site knows but does not accept
@@ -82,8 +88,16 @@ func signed_in() -> bool:
 
 # --- What the player does -----------------------------------------------------------------------
 
+static func is_open() -> bool:
+	return OPEN or host() != HOST
+
+
 ## No name and no password is needed for this question.
 func ask_site() -> void:
+	if not is_open():
+		site = Site.REFUSES
+		trouble = "cheevo.refused"
+		return
 	if site != Site.UNKNOWN or _asking: return
 	_asking = true
 	_send(host() + "/dorequest.php", "r=gameid&m=" + USA, "", func(status: int, body: PackedByteArray) -> void:
@@ -99,7 +113,7 @@ func ask_site() -> void:
 
 ## The password goes out once, and the server answers with a token.
 func sign_in(name: String, password: String) -> void:
-	if busy or name == "" or password == "":
+	if busy or name == "" or password == "" or not is_open():
 		return
 	busy = true
 	trouble = ""
@@ -154,6 +168,9 @@ func set_on(yes: bool) -> void:
 func begin(core: RefCounted) -> void:
 	_core = null
 	if not on or core == null or not core.has_method(&"achieve"):
+		return
+	if not is_open():
+		trouble = "cheevo.refused"
 		return
 	trouble = ""
 	if core.achieve(Tell.ON, 0, 0, ("" if host() == HOST else host()).to_utf8_buffer()) != 0:

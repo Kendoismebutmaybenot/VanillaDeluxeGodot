@@ -268,9 +268,36 @@ func _settings() -> void:
 	ok(UiSettings.SPLIT_SOUND, "music and effects can be set")
 	_ds_options()
 	_look_guard()
+	_cheevos_closed()
 	UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
 	UiSettings.values.more = 1              # every row, see _options_few
 	UiSettings.values.look = STYLE
+
+
+## Achievements stay closed for players until one was earned on the real site, see Cheevos.OPEN.
+class NoSite extends RefCounted:
+	var asked := 0
+	func achieve(_what: int, _number: int, _status: int, _data: PackedByteArray) -> int:
+		asked += 1
+		return 0
+
+func _cheevos_closed() -> void:
+	if OS.get_environment("VD_RA_HOST") != "": return
+	var before := Cheevos.path
+	Cheevos.path = "user://cheevos_closed_test.json"
+	var c := Cheevos.new()
+	add_child(c)
+	c.user = "somebody"; c._token = "token"; c.on = true          # signed in with 1.0.7
+	var core := NoSite.new()
+	c.begin(core)
+	eq([core.asked, c.connected(), c.trouble], [0, false, "cheevo.refused"], "a game is not connected to the real site, also not for somebody who signed in with 1.0.7")
+	c.user = ""; c._token = ""; c.on = false; c.trouble = ""
+	c.ask_site()
+	eq([c.site, c.trouble], [Cheevos.Site.REFUSES, "cheevo.refused"], "the page says so at once")
+	c.sign_in("somebody", "password")
+	eq([c.busy, c.get_child_count()], [false, 0], "and no password leaves this PC")
+	c.free()
+	Cheevos.path = before
 
 
 ## A look that closes the program is taken back at the next start, see LookGuard.
