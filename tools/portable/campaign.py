@@ -90,6 +90,29 @@ def stage_launcher():
           'var body := UiText.t("start.body")\n\tif OS.has_feature("mobile"):\n\t\tbody = "Choose your USA or iQue game file\\n(.nds or .zip) from Files. Your game\\nand saves stay on this device."')
     adapt("scripts/ui/screens/style_screen.gd","for i in UiStyles.IDS.size():","for i in 2:")
     adapt("scripts/ui/play/consoles_view.gd",'if who != "":','if who != "" and not OS.has_feature("mobile"):')
+    # SwiftShader can draw the rest of the canvas while both DS pictures
+    # remain black with SHARP. Keep the same textures, layout and input
+    # coordinates, but use Godot's built-in canvas material on that driver.
+    play = "scripts/ui/play/play_view.gd"
+    consoles = "scripts/ui/play/consoles_view.gd"
+    adapt(play, "var game: GameSource", '''static func use_sharp_filter() -> bool:
+	return not (OS.has_feature("android") and "swiftshader" in RenderingServer.get_video_adapter_name().to_lower())
+
+
+var game: GameSource''')
+    for script, node, material, predicate in [
+        (play, "t", "m", "use_sharp_filter()"),
+        (play, "paper", "pm", "use_sharp_filter()"),
+        (consoles, "t", "m", "PlayView.use_sharp_filter()"),
+    ]:
+        assignment = f"{node}.material = {material}"
+        adapt(script, assignment, f"{assignment} if {predicate} else null")
+        zoom = f'({node}.material as ShaderMaterial).set_shader_parameter("zoom",'
+        adapt(script, zoom, f"if {node}.material: {zoom}")
+    # Android cannot resolve the physical keyboard layout. Use the same
+    # physical label fallback as the headless launcher.
+    adapt("scripts/core/core_names.gd", 'if DisplayServer.get_name() != "headless" else key',
+          'if not OS.has_feature("android") and DisplayServer.get_name() != "headless" else key')
 
 
 def stage(team, linux=False):
@@ -130,7 +153,7 @@ def stage(team, linux=False):
     cache.mkdir(exist_ok=True)
     (cache/"extension_list.cfg").write_text("res://vd.gdextension\n", newline="\n")
     config = presets("Vanilla Deluxe","org.vanilladeluxe.campaign",team or "LOCALTEAM0")
-    config = config.replace('screen/immersive_mode=true','screen/immersive_mode=true\npermissions/internet=true').replace('version/code=1\n','version/code=2\n')
+    config = config.replace('screen/immersive_mode=true','screen/immersive_mode=true\npermissions/internet=true').replace('version/code=1\n','version/code=5\n')
     config += """
 [preset.5]
 name="windows"

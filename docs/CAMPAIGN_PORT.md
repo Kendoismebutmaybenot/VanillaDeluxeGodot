@@ -4,6 +4,12 @@ The portable build uses [the official v1.0.4 tag](https://github.com/seiiimy/Van
 
 ## Playing
 
+For Windows, Linux and Android rooms, use the matching 1.0.4 Crossplay preview. The separate Windows 1.0.6 release uses a different online service. Extract each desktop ZIP into its own folder and keep the native library beside the executable.
+
+Android build 5 requires Android 7 or later, a 64-bit ARM or x86 system and OpenGL ES 3.0. Install it over the signed build 4 to retain local files. Back up saves before switching signing identities. On SwiftShader, the game uses Godot's built-in texture filtering for both screens and the split-screen views. Other drivers retain the pixel scaling shader.
+
+To check for a display regression, capture the actual title screen after the intro on the 720 by 1280 portrait test emulator. Run `python tools/portable/check_android_display.py title.png` with Pillow installed. The check ignores the touch controls and rejects a flat picture on either screen. It complements the frame hashes, which are computed before the renderer draws the textures. Also check rotation and movement in a level, and repeat on a hardware renderer.
+
 Select **Choose File** and supply your own unmodified USA .nds file or a ZIP that contains it. The USA file is 32 MiB with SHA-1 a22713711b5cd58dfbafc9688dadea66c59888ce. The 1.0.4 iQue conversion path is included. Only the USA input was available for these checks. On iOS, you can also place your file in the app's Documents directory through Files and reopen the app.
 
 **Original** starts the game's own title, file selection, minigames and options. Touch the lower screen or use the controls configured under **Controls**. The two screens stack in portrait. Tap the pause icon on a phone or press Escape on desktop to open the 1.0.4 menu. **More Modes** provides the project's file selector, Deluxe power-ups, local multiplayer and network play. The in-game Start button still belongs to the game.
