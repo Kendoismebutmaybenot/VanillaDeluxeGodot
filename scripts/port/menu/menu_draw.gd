@@ -877,29 +877,34 @@ func key(what: String, at: Vector2) -> float:
 	var x := at.x
 	var pad := UiNav.picture_kind() != "keys"
 	for w in UiPrompt.words(what):
-		w = w.replace("\u00a0", " ")
-		var wide := _key_w(w)
-		var r := Rect2(x, at.y, wide, 42)
-		var rad := 21.0 if pad and (w.length() == 1 or w in ["cross", "circle", "square", "triangle"]) else 12.0
-		soft(Rect2(r.position + Vector2(0, 2), r.size), rad, 6, Color(0, 0, 0, 0.5))
-		fill(r, rad, [[0.0, Color8(150, 158, 182)], [1.0, Color8(92, 100, 128)]])
-		fill(Rect2(x + 1.5, at.y + 1.5, wide - 3, 36), rad - 1.5, [[0.0, Color.WHITE], [1.0, Color8(212, 220, 236)]])
-		var m := r.get_center() - Vector2(0, 1.5)
-		var ink := Color8(48, 56, 92)
-		match w:
-			"ud", "pad":
-				triangle(m + Vector2(0, -8), 8, Vector2.UP, ink)
-				triangle(m + Vector2(0, 8), 8, Vector2.DOWN, ink)
-			"lr", "<>":
-				triangle(m + Vector2(-8, 0), 8, Vector2.LEFT, ink)
-				triangle(m + Vector2(8, 0), 8, Vector2.RIGHT, ink)
-			"cross", "circle", "square", "triangle":
-				icon("key_" + w, m, 24)
-			_ when skin == "wiiu" and not MenuSkinWiiu._font("text").is_empty(): HudWiiu.on_key(self, w, m, 0.4 if w.length() == 1 else 0.3, ink, wide - 8.0)
-			_:
-				text(w, m, 0.4 if w.length() == 1 else 0.3, [ink, ink], 1, 1, wide - 8.0, Color(0, 0, 0, 0), 0.0)
-		x += wide + 5
+		x += one_key(w.replace("\u00a0", " "), Vector2(x, at.y), pad) + 5
 	return x - at.x - 5
+
+
+## A single key or button, 42 high, with a letter, a short word or a sign of SHAPES on it. pad: round, as on a controller. Its width.
+func one_key(w: String, at: Vector2, pad: bool) -> float:
+	var x := at.x
+	var wide := _key_w(w)
+	var r := Rect2(x, at.y, wide, 42)
+	var rad := 21.0 if pad and (w.length() == 1 or w in ["cross", "circle", "square", "triangle"]) else 12.0
+	soft(Rect2(r.position + Vector2(0, 2), r.size), rad, 6, Color(0, 0, 0, 0.5))
+	fill(r, rad, [[0.0, Color8(150, 158, 182)], [1.0, Color8(92, 100, 128)]])
+	fill(Rect2(x + 1.5, at.y + 1.5, wide - 3, 36), rad - 1.5, [[0.0, Color.WHITE], [1.0, Color8(212, 220, 236)]])
+	var m := r.get_center() - Vector2(0, 1.5)
+	var ink := Color8(48, 56, 92)
+	match w:
+		"ud", "pad":
+			triangle(m + Vector2(0, -8), 8, Vector2.UP, ink)
+			triangle(m + Vector2(0, 8), 8, Vector2.DOWN, ink)
+		"lr", "<>":
+			triangle(m + Vector2(-8, 0), 8, Vector2.LEFT, ink)
+			triangle(m + Vector2(8, 0), 8, Vector2.RIGHT, ink)
+		"cross", "circle", "square", "triangle":
+			icon("key_" + w, m, 24)
+		_ when skin == "wiiu" and not MenuSkinWiiu._font("text").is_empty(): HudWiiu.on_key(self, w, m, 0.4 if w.length() == 1 else 0.3, ink, wide - 8.0)
+		_:
+			text(w, m, 0.4 if w.length() == 1 else 0.3, [ink, ink], 1, 1, wide - 8.0, Color(0, 0, 0, 0), 0.0)
+	return wide
 
 
 func key_width(what: String) -> float:

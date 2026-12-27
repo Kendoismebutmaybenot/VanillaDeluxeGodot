@@ -284,7 +284,7 @@ class NoSite extends RefCounted:
 func _cheevos_closed() -> void:
 	if OS.get_environment("VD_RA_HOST") != "": return
 	var before := Cheevos.path
-	Cheevos.path = "user://cheevos_closed_test.json"
+	Cheevos.path = "user://cheevos_closed_test_%d.json" % OS.get_process_id()
 	var c := Cheevos.new()
 	add_child(c)
 	c.user = "somebody"; c._token = "token"; c.on = true          # signed in with 1.0.7
@@ -303,7 +303,7 @@ func _cheevos_closed() -> void:
 ## A look that closes the program is taken back at the next start, see LookGuard.
 func _look_guard() -> void:
 	var before := [LookGuard.file, CoreOptions.deluxe_style(), LookGuard._trying, LookGuard._good.duplicate()]
-	LookGuard.file = "user://look_guard_test.txt"; LookGuard._trying = ""; LookGuard._good.clear()
+	LookGuard.file = "user://look_guard_test_%d.txt" % OS.get_process_id()       # several test programs run at once; LookGuard._trying = ""; LookGuard._good.clear()
 	CoreOptions.set_deluxe_style("K_storybook")
 	LookGuard.trying("K_storybook")
 	ok(FileAccess.file_exists(LookGuard.file), "a look is written down before its shaders are made")
@@ -2433,6 +2433,8 @@ func _wiiu_flow() -> void:
 	ok(app.top() is MainMenu, "it is asked once")
 	UiSettings.values.wiiu_asked = 0
 	put.call(old + "/" + WiiUFiles.MADE_BY, "2\n/somewhere\n")
+	ok(WiiUFiles.is_older(), "files that 1.0.5 and 1.0.6 read have no faces of the Toads")
+	put.call(old + "/" + WiiUFiles.MADE_BY, "%d\n/somewhere\n" % WiiUFiles.MADE_NOW)
 	StyleScreen.ask_again(app)
 	ok(app.top() is MainMenu and not WiiUFiles.is_older(), "files of this version are fine")
 	WiiUFiles.forget()

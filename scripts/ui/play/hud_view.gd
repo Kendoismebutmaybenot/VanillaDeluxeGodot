@@ -227,7 +227,8 @@ func _items(d: MenuDraw, at: Vector2) -> void:
 			_box(d, at - (Vector2(158, 0) if how == "over" else Vector2(46, 136)), 1, 1.0)
 			d.icon(face_of(0), at - Vector2(84, 40), 32)
 		return
-	for i in n: _box(d, at - (Vector2(40.0 + (n - 1 - i) * 100.0, 0) if how == "over" else Vector2(46.0, (n - 1 - i) * 114.0)), i, 0.8)
+	# three and four: smaller and as low as the keys below them allow, so that they cover little of the level
+	for i in n: _box(d, at - (Vector2(36.0 + (n - 1 - i) * 92.0, -30.0) if how == "over" else Vector2(46.0, (n - 1 - i) * 114.0)), i, 0.74 if how == "over" else 0.8)
 
 
 ## Mario vs. Luigi: who has how many Big Stars, a row of places for each.
@@ -285,14 +286,16 @@ static func item_pic(what: int, kind: int) -> String: return EXTRAS[kind] if wha
 ## Reserve item in a round frame. It grows in, wobbles now and then and flies up when used, as in the original.
 func _frame(d: MenuDraw, m: Vector2, full: bool, s := 1.0) -> Rect2:
 	var r := Rect2(m - Vector2(46, 46) * s, Vector2(92, 92) * s)
-	d.alpha = 1.0 if full else 0.55
+	if not full:                 # an empty place: only its ring, the level stays visible in it
+		d.circle(m, 40 * s, Color(0.05, 0.12, 0.32, 0.26))
+		d.line(r.grow(-2 * s), 44 * s, 5.5 * s, Color(1, 1, 1, 0.8), Color(0.86, 0.91, 1.0, 0.8))
+		return r
 	d.soft(Rect2(r.position + Vector2(0, 4), r.size), 46 * s, 14, Color(0, 0, 0, 0.45))
 	d.fill(r, 46 * s, [[0.0, Color.WHITE], [1.0, Color8(196, 212, 238)]])
 	d.line(r, 46 * s, 1.5, Color8(60, 74, 120), Color8(28, 36, 74))
 	d.fill(r.grow(-6 * s), 40 * s, [[0.0, Color8(28, 52, 124)], [1.0, Color8(56, 108, 190)]])
 	d.line(r.grow(-6 * s), 40 * s, 2, Color(0, 0.03, 0.15, 0.55), Color(1, 1, 1, 0.25))
 	d.fill(Rect2(m.x - 28 * s, m.y - 37 * s, 56 * s, 26 * s), 13 * s, [[0.0, Color(1, 1, 1, 0.32)], [1.0, Color(1, 1, 1, 0.02)]])
-	d.alpha = 1.0
 	return r
 
 
@@ -304,12 +307,12 @@ func _box(d: MenuDraw, m: Vector2, i: int, s: float) -> void:
 		if q.slot == 0 and not st.panel.is_empty():      # the game tells how that of player 1 moves
 			_turned(d, item_pic(q.reserve, q.kind), m + Vector2(0, float(st.panel[5]) * MenuDraw.H / 192.0), 58.0 * s * float(st.panel[3]) / 4096.0, float(st.panel[4]) * TAU / 65536.0)
 		else: d.icon(item_pic(q.reserve, q.kind), m, 58.0 * s * (1.0 + 0.09 * maxf(0.0, sin(now * 6.0)) if q.ready else 1.0))
-	d.icon(face_of(i), m + Vector2(-38, -40) * s, 32 if s == 1.0 else 30, _dim(i))
+	d.icon(face_of(i), m + Vector2(-34, -37) * s, 32 if s == 1.0 else 29, _dim(i))
 	areas["item" if i == 0 else "item%d" % (i + 1)] = d.px(r)
 	if q.ready and q.mine >= 0:
 		var word := UiPads.item_word(q.mine)
 		if word != "":
-			d.text(word, m + Vector2(0, 66 if s == 1.0 else 53), 0.32 if s == 1.0 else 0.28, MenuDraw.WHITE2, 1, 1, 0.0 if s == 1.0 else 94.0)
+			_word_key(d, word, m + Vector2(0, 46.0 * s + 3.0), 32.0 if s == 1.0 else 27.0, not UiPads.on_keys(q.mine), 120.0 if s == 1.0 else 86.0)
 
 
 func _item(d: MenuDraw, m: Vector2) -> void:
@@ -357,6 +360,19 @@ func _key(d: MenuDraw, what: String, at: Vector2, h: float, align := 0) -> void:
 	d.origin += at * kk
 	d.k = kk * h / 42.0
 	d.key(what, Vector2(-d.key_width(what) * align / 2.0, 0))
+	d.k = kk
+	d.origin = keep
+
+
+## The button of one of several players, on a key as in the help bar. at: middle of its upper edge, h: height, most: how wide it may get.
+func _word_key(d: MenuDraw, word: String, at: Vector2, h: float, pad: bool, most: float) -> void:
+	var wide := MenuDraw._key_w(word)
+	var q := minf(h / 42.0, most / wide)
+	var keep := d.origin
+	var kk := d.k
+	d.origin += at * kk
+	d.k = kk * q
+	d.one_key(word, Vector2(-wide / 2.0, 0), pad)
 	d.k = kk
 	d.origin = keep
 

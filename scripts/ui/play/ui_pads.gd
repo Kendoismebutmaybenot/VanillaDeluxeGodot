@@ -48,6 +48,11 @@ static func held(pointer: bool, a_touches: bool, one := false) -> int:
 
 
 ## Name of the button that uses the item of a player on this PC, 0 to 3, on his own controller.
+## Does this player sit at the keyboard?
+static func on_keys(player: int) -> bool:
+	return CoreInput.shared().devices.any(func(d: CoreDevice) -> bool: return CoreInput.shared().seat(d) == player and d.kind == CoreNames.KEYBOARD)
+
+
 static func item_word(player: int) -> String:
 	for d in CoreInput.shared().devices:
 		if CoreInput.shared().seat(d) == player:
