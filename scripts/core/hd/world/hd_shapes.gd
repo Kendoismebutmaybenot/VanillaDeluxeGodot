@@ -652,6 +652,17 @@ func _wall_ring(m: HdMesh, r: float, y0: float, y1: float, colour: String, joint
 	m.add_lathe(PackedVector2Array([Vector2(r, y0), Vector2(maxf(r - 5.0, 0), y0)]), seg)
 
 
+## The front of such a wall from one side of the middle to its right end, with the same joints.
+func _wall_part(m: HdMesh, r: float, y0: float, y1: float, colour: String, joints: bool, from: float, seg := 18) -> void:
+	m.tint = Color(_c(colour), 1.0 if joints else 0.0)
+	var first := m.v.size()
+	for y in [y1, y0]:
+		for i in seg + 1:
+			var a := lerpf(asin(from / r), PI * 0.5, float(i) / seg)
+			m.vert(Vector3(sin(a) * r, y, cos(a) * r), Vector3(sin(a), 0, cos(a)), Vector2((a + PI) * r, -y))
+	m.grid(first, 2, seg + 1)
+
+
 func _teeth(m: HdMesh, r: float, y: float, count: int, wide: float, high: float, deep: float) -> void:
 	var keep := m.xf
 	m.tint = Color(_c("fort_light"), 0.0)
@@ -660,6 +671,17 @@ func _teeth(m: HdMesh, r: float, y: float, count: int, wide: float, high: float,
 		m.xf = keep * Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * r, y, cos(a) * r))
 		m.add_round_box(Vector3(wide, high, deep), 0.5, 2)
 	m.xf = keep
+
+
+## The wall right of the door once more, for a place farther to the front: who has gone through the door is behind it.
+func _fort_front() -> ArrayMesh:
+	var m := HdMesh.new()
+	m.xf = Transform3D(Basis.from_scale(Vector3(1, 1, 0.45)), Vector3.ZERO)
+	_wall_part(m, 44.0, 0, 47, "fort", true, 3.2)
+	_wall_part(m, 45.5, 0, 9, "fort", true, 3.2)
+	_wall_part(m, 48.0, 46, 57, "fort_light", true, 3.2)
+	_wall_part(m, 45.4, 42.5, 46, "fort_dark", false, 3.2)
+	return m.build(null, look.material("fort"))
 
 
 ## The fort at the end of a level, 96 x 96. The door is left of the middle, like in the original.

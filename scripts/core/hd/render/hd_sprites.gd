@@ -37,7 +37,7 @@ func receive(l: Dictionary) -> void:
 	for i in key.size():
 		var o := i * Col.SIZE
 		if s[o + Col.PIXELS] >= 0:
-			_take_picture(key[i], s[o + Col.W], s[o + Col.H], s[o + Col.PIXELS], l.w_sprite_pixels, s[o + Col.KIND])
+			_take_picture(key[i], s[o + Col.W], s[o + Col.H], s[o + Col.PIXELS], l.w_sprite_pixels)
 
 
 func update(feed: HdFeed) -> void:
@@ -78,7 +78,7 @@ func update(feed: HdFeed) -> void:
 		if not feed.has_level_lists:   # positions on the screen: put them into the level
 			now += feed.camera
 			last += feed.last_camera
-		var z := FRONT - float(i) * LAYER + (14.0 if s[o + Col.KIND] == POINTS else 0.0)
+		var z := FRONT - float(i) * LAYER + (14.0 if s[o + Col.KIND] == POINTS or _said.has(key[i]) else 0.0)
 		_places.append(Vector3(now.x, -now.y, z))
 		_places.append(Vector3(last.x, -last.y, z))
 		_owners.append(s[o + Col.OBJECT])
@@ -178,13 +178,12 @@ static func _alike(dots: Array) -> String:
 	return out
 
 
-func _take_picture(key: int, w: int, h: int, at: int, all: PackedByteArray, kind := 0) -> void:
+func _take_picture(key: int, w: int, h: int, at: int, all: PackedByteArray) -> void:
 	var image := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, all.slice(at, at + w * h * 4))
-	if kind == POINTS:
-		var number := _number_on(image)
-		if number != "":
-			var used_part := Rect2(image.get_used_rect())
-			_said[key] = [number, Vector3(used_part.get_center().x - w * 0.5, h * 0.5 - used_part.get_center().y, 0.0)]
+	var number := _number_on(image)               # the pole of the goal shows some, too
+	if number != "":
+		var used_part := Rect2(image.get_used_rect())
+		_said[key] = [number, Vector3(used_part.get_center().x - w * 0.5, h * 0.5 - used_part.get_center().y, 0.0)]
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
 	m.set_shader_parameter("picture", ImageTexture.create_from_image(image))

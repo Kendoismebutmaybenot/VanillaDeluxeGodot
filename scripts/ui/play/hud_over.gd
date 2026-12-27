@@ -13,6 +13,7 @@ const LEAST := 2.0
 
 ## Like hd_sprite.gdshader: the outline of a small picture is a clean curve at any size, its colours stay as they are.
 const SMOOTH := "shader_type canvas_item;
+uniform float fade = 0.0;
 void fragment() {
 	ivec2 size = textureSize(TEXTURE, 0);
 	vec2 at = UV * vec2(size) - 0.5;
@@ -29,12 +30,17 @@ void fragment() {
 	}
 	float a = cover / all, edge = max(fwidth(a), 0.002);
 	COLOR = vec4(have > 0.0001 ? sum / have : vec3(0.0), clamp((a - 0.5) / edge + 0.5, 0.0, 1.0) * (have > 0.0001 ? deep / have : 0.0)) * vec4(1.0, 1.0, 1.0, COLOR.a);
+	// Words come and go at the edges of the DS screen. In a wide window these are in the middle of the picture: there they fade
+	if (fade > 0.0 && size.x == 384) COLOR.a *= smoothstep(0.0, fade, UV.x * 384.0 - 64.0) * smoothstep(0.0, fade, 320.0 - UV.x * 384.0);
 }"
 
 var on := false                # a 3D style draws the level now
 var lower := 0.0               # what the DS has at the upper edge stands so many dots lower: there the HUD of the Wii U style has its score
 var _pictures := {}            # key -> Image
 var _sig := 0
+var _cut := false              # words stand half out of the DS screen
+var _still := 0                # so many steps nothing has moved
+const GONE := 6                # then words that are on their way out are gone: the game leaves the last letters at the edge until the level closes
 var _flat: ImageTexture        # all that is not turned or enlarged, as one picture: no seams between its parts
 var _turned := []              # [texture, Transform2D, alpha]
 var _canvas: Image
@@ -87,8 +93,15 @@ func take(lists: Dictionary) -> void:
 	if mine.is_empty():
 		clear()
 		return
-	if sig == _sig: return
+	if sig == _sig:
+		_still += 1
+		if _cut and _still == GONE:
+			_flat = null
+			queue_redraw()
+		return
 	_sig = sig
+	_still = 0
+	_cut = false
 	queue_redraw()
 	_turned.clear()
 	mine.reverse()                             # the first of the DS's list lies on top
@@ -118,6 +131,7 @@ func take(lists: Dictionary) -> void:
 			if flags & HdSprites.Flag.HFLIP: image.flip_x()
 			if flags & HdSprites.Flag.VFLIP: image.flip_y()
 		_canvas.blend_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(at.round()) + AT)
+		_cut = _cut or at.x < 0.0
 		flat = true
 	if not flat: _flat = null
 	elif _flat == null: _flat = ImageTexture.create_from_image(_canvas)
@@ -131,6 +145,7 @@ func dot() -> float: return maxf(minf(size.y / 192.0, size.x / 256.0), 0.1)
 func _draw() -> void:
 	var k := dot()
 	var corner := Vector2(size.x / 2.0 - 128.0 * k, 0.0)
+	(material as ShaderMaterial).set_shader_parameter("fade", 20.0 if corner.x > 8.0 * k else 0.0)
 	if _flat: draw_texture_rect(_flat, Rect2(corner - Vector2(AT) * k, Vector2(ROOM) * k), false)
 	for q: Array in _turned:
 		var t: Transform2D = q[1]

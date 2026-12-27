@@ -155,6 +155,7 @@ func _build_things(cells: Dictionary) -> void:
 			for x in rows[y].size(): _built[origin + Vector2i(x, y)] = node
 
 
+const FORT_FRONT := 27.0          # Mario runs into the fort: so far before it is its right half once more
 func _thing(thing: Dictionary, at: Vector3, seed: int) -> Node3D:
 	var node: Node3D
 	if thing.has("balls"):
@@ -166,6 +167,10 @@ func _thing(thing: Dictionary, at: Vector3, seed: int) -> Node3D:
 		node = _one(thing.shape)
 		node.scale = Vector3.ONE * float(thing.get("size", 1.0))
 		if thing.has("look"): node.material_override = look.material(thing.look)
+		if thing.shape == "fort":
+			var front := _one("fort_front")
+			front.position.z = FORT_FRONT
+			node.add_child(front)
 	node.position = at
 	return node
 

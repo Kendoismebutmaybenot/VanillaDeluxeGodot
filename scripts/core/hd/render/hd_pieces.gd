@@ -9,7 +9,7 @@ enum Kind { SOLID, CUTOUT, SOFT, SHADOW_MASK, SHADOW_DRAW }
 const TILE := 16.0
 const PARTICLES := 3            # class of the effects: smoke, fire, sparks. They cover each other in the order of the list, like on the DS
 const FOG := 32                 # flag of a piece in the colour of the list d3_fog
-const FORWARD := {0xd5: 16.0, 3: 4.0}   # class -> how far to the front. The turning gates in pipes lie on the wall of bricks, not in it. Smoke is not cut off by the ground
+const FORWARD := {0xd5: 16.0, 3: 4.0, 0xec: -40.0}   # class -> how far to the front. The turning gates in pipes lie on the wall of bricks, not in it. Smoke is not cut off by the ground. The flag of the fort comes up behind it
 
 var hidden_objects := {}        # object id -> true: another module draws this object
 var hide_blocks := false        # the scenery draws ? blocks, bricks and coins itself
@@ -169,8 +169,8 @@ func _is_block(feed: HdFeed, b: PackedInt32Array, f: PackedFloat32Array, i: int)
 	var o := i * HdFeed.Batch.SIZE
 	if b[o + HdFeed.Batch.OBJECT_KIND] != LEVEL_MAP or b[o + HdFeed.Batch.MODEL] >= 0 or b[o + HdFeed.Batch.FLAGS] & 1 == 0:
 		return false
-	var left := f[i * 8 + 1] + feed.camera.x
-	var top := f[i * 8 + 2] + feed.camera.y
+	var left := f[i * 8 + 1] * feed.zoom + feed.camera.x        # the boxes are places on the screen
+	var top := f[i * 8 + 2] * feed.zoom + feed.camera.y
 	return absf(left - roundf(left / TILE) * TILE) < 1.05 and absf(top - roundf(top / TILE) * TILE) < 1.05   # drawn at whole pixels, the camera stands between them
 
 
