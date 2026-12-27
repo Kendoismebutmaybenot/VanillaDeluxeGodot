@@ -177,6 +177,10 @@ func _what(s: PackedInt32Array, o: int, q: Dictionary, w: Array, extra: int, fee
 		if was == "" and w[4].b < w[4].r * 1.5 and (w[4].r < w[4].g * 1.25 or w[4].g < w[4].b * 1.1):   # bricks are brown or blue on the DS, this is a piece of something else, in its own colour
 			return ["piece #" + (w[4] as Color).to_html(false), Vector3.ONE, 10.0, 0.001 - TAU * w[1] / 32.0]
 		return ["tile piece_" + (was if was != "" else "brick") + str(absi(id) % 3), Vector3.ONE, 10.0, 0.001 - TAU * w[1] / 32.0]
+	if name == "splinter":                                  # of a pipe that Mega Mario has knocked away, in the colour of the pipes there
+		if world == null: return []
+		var red: bool = w[4].r > w[4].g * 1.3
+		return ["splinter_%s%d" % ["red" if red else "yellow" if w[4].r > w[4].g * 0.8 else "", w[1]], Vector3.ONE, 12.0]
 	if name == "fireball":
 		var hot := "blue" if w[4].b > w[4].r else "red"
 		return ["fire " + hot, Vector3.ONE * (box.size.x + box.size.y) * 0.25]
@@ -670,6 +674,16 @@ func _acorn(m: HdMesh, _how: String) -> void:
 	m.xf.origin = Vector3(0, 6.6, 0)
 	m.add_lathe(PackedVector2Array([Vector2(0, 1.4), Vector2(1.9, 1.4), Vector2(1.7, 0.8), Vector2(1.0, 0), Vector2(1.2, -0.8)]), 16)
 	_eyes(m, 1.8, -3.4, 5.1, 1.5)
+
+
+func _splinter(m: HdMesh, how: String) -> void:
+	const SHAPES := [[-6, 4, -6, 1.5, -4.5, -1, -1, -3.8, 1, -5, 3, -5, 6, -3.5, 6, -2, 3, 1, 1, 2, -3.5, 3.2], [2.5, 8, 0, 5, -2, 2.2, -4, -0.5, -4, -3, -3, -7, -1.5, -7, 0.5, -4.5, 2.5, -2.5, 4, 0, 4, 4]]
+	var tone := how.left(-1)
+	var c: Color = world.look.colour("colours.pipe" + ("" if tone == "" else "_" + tone), Color("#2fc02c")) if world else Color("#2fc02c")
+	var line := PackedVector2Array(); var flat: Array = SHAPES[int(how.right(1))]
+	for i in range(0, flat.size(), 2): line.append(Vector2(flat[i], flat[i + 1]))
+	m.tint = c.darkened(0.45); m.xf.origin = Vector3(0.5, -0.6, -0.9); m.add_plate(line, 1.6, 0.4)      # its inner side
+	m.tint = c; m.xf.origin = Vector3(-0.2, 0.2, 0.6); m.add_plate(line, 1.8, 0.8, 3)
 
 
 func _star(m: HdMesh, _how: String) -> void:

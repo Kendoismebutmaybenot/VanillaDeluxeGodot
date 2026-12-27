@@ -232,30 +232,35 @@ func _build_pipes(cells: Dictionary) -> void:
 
 # cell: upper left tile of the pipe. mouth_a: thick end at the start, mouth_b: at the end. torn: the same two ends are broken off.
 func _pipe(cell: Vector2i, along: Vector2i, count: int, mouth_a: bool, mouth_b: bool, tone := "", torn := [false, false]) -> Node3D:
+	var node := pipe_of(count * CELL, [0 if mouth_a else 2 if torn[0] else 1, 0 if mouth_b else 2 if torn[1] else 1], tone)
+	var middle := 8.0 if tone == "small" else 16.0
+	node.transform = Transform3D(Basis() if along == Vector2i.DOWN else Basis(Vector3.BACK, PI / 2), Vector3(cell.x * CELL, -cell.y * CELL, 0) + (Vector3(middle, 0, 0) if along == Vector2i.DOWN else Vector3(0, -middle, 0))) * node.transform
+	add_child(node)
+	return node
+
+
+## A pipe from its upper end at y = 0 down to -length. ends: how the upper and the lower one look, 0 mouth, 1 cut straight, 2 torn.
+func pipe_of(length: float, ends: Array, tone := "") -> Node3D:
+	const PARTS := ["pipe_mouth", "", "pipe_torn"]
+	const HIGH := [HdShapes.PIPE_MOUTH, 0.0, HdShapes.PIPE_TORN]
 	var small := tone == "small"  # one tile wide
 	if small: tone = ""
 	var end := "" if tone == "" else "@" + tone
 	var node := Node3D.new()
-	var length := count * CELL
-	if along == Vector2i.DOWN: node.position = Vector3(cell.x * CELL + 16, -cell.y * CELL, 0)
-	else: node.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(cell.x * CELL, -cell.y * CELL - 16, 0))
 	var from := 0.0
 	var to := length
-	if mouth_a or torn[0]:
-		node.add_child(_one(("pipe_mouth" if mouth_a else "pipe_torn") + end))
-		from = HdShapes.PIPE_MOUTH if mouth_a else HdShapes.PIPE_TORN
-	if mouth_b or torn[1]:
-		var m := _one(("pipe_mouth" if mouth_b else "pipe_torn") + end)
+	if ends[0] != 1:
+		node.add_child(_one(PARTS[ends[0]] + end))
+		from = HIGH[ends[0]]
+	if ends[1] != 1:
+		var m := _one(PARTS[ends[1]] + end)
 		m.transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(0, -length, 0))
 		node.add_child(m)
-		to -= HdShapes.PIPE_MOUTH if mouth_b else HdShapes.PIPE_TORN
+		to -= HIGH[ends[1]]
 	if to > from:
 		var body := _one("pipe_body" + end)
 		body.scale = Vector3(1, to - from, 1)
 		body.position = Vector3(0, -from, 0)
 		node.add_child(body)
-	if small:
-		node.scale = Vector3(0.5, 1, 0.5)
-		node.position += Vector3(-8, 0, 0) if along == Vector2i.DOWN else Vector3(0, 8, 0)
-	add_child(node)
+	if small: node.scale = Vector3(0.5, 1, 0.5)
 	return node
