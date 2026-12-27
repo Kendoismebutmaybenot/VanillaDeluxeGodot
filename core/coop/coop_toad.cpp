@@ -20,7 +20,7 @@ namespace {
 #include "toad_shape.inl"
 
 enum { NOTHING, BODY, HEAD, HEAD_DONE };
-enum { OUTFIT_USUAL, OUTFIT_FIRE, FIXED = 8, IN_OUTFIT = 18, ALL = FIXED + 5 * IN_OUTFIT, HEAD_SCALE = 4 };  // the heads in toad_shape.inl are four times as small
+enum { OUTFIT_USUAL, OUTFIT_FIRE, FIXED = 8, IN_OUTFIT = 5, ALL = FIXED + 5 * IN_OUTFIT, HEAD_SCALE = 4 };  // the heads in toad_shape.inl are four times as small
 const s32 kSize[2] = {0x99a, 0xb16};  // 0.6 and 0.693
 
 struct { s32 part, small, who, outfit, unscale; } sNow;
@@ -47,7 +47,8 @@ void send(const u32 *p, u32 count, bool on_bones) {
         colour = c;
         op1(0x40, 2);
         for (u32 i = 0; i < corners; i++, p += 3) {
-            if (on_bones && p[1] >> 16 != bone) op1(0x14, bone = p[1] >> 16);  // every bone keeps its matrix under its own number
+            if (on_bones && (p[1] >> 16 & 31) != bone) op1(0x14, bone = p[1] >> 16 & 31);  // every bone keeps its matrix under its own number
+            op1(0x22, p[1] >> 24);     // his shadow, in the place of a picture's: hd_piece.gdshaderinc reads it
             op1(0x21, p[2]);
             const u32 place[2] = {p[0], p[1] & 0xffff};
             op(0x23, place, 2);

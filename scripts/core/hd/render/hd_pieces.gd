@@ -20,6 +20,7 @@ var pieces := 0                 # drawn now, for tests
 
 var _format: int
 var _pictures := {}             # texture key -> ImageTexture
+var _plain := {}                   # keys of pictures in one colour
 var _materials := {}
 
 
@@ -184,6 +185,13 @@ func _is_block(feed: HdFeed, b: PackedInt32Array, f: PackedFloat32Array, i: int)
 	return absf(left - roundf(left / TILE) * TILE) < 1.05 and absf(top - roundf(top / TILE) * TILE) < 1.05   # drawn at whole pixels, the camera stands between them
 
 
+static func _one_colour(d: PackedByteArray, at: int) -> bool:
+	var first := d.decode_u32(at)
+	for i in range(1, 64):
+		if d.decode_u32(at + i * 4) != first: return false
+	return true
+
+
 ## What the game mixes over things that were hit. a = how much of it, 0 on the world map, where fog is distance.
 static func fog_of(l: Dictionary) -> Color:
 	var f: PackedFloat32Array = l.get("d3_fog", PackedFloat32Array())
@@ -200,6 +208,7 @@ func _take_pictures(l: Dictionary) -> void:
 		var w := info[i * 5]
 		var h := info[i * 5 + 1]
 		var image := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, l.d3_pixels.slice(at, at + w * h * 4))
+		if w == 8 and h == 8 and _one_colour(l.d3_pixels, at): _plain[l.d3_tex[i * 3]] = true
 		image.generate_mipmaps()
 		_pictures[l.d3_tex[i * 3]] = ImageTexture.create_from_image(image)
 
@@ -212,7 +221,11 @@ func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderM
 	var wrap_t := b[o + HdFeed.Batch.WRAP_T]
 	var lit := b[o + HdFeed.Batch.LIT]
 	var flash := fog_of(l) if b[o + HdFeed.Batch.FLAGS] & FOG else Color(0, 0, 0, 0)
-	var name := [key, kind, wrap_s, wrap_t, lit, flash, turn]
+	# A Toad of ours is made of plain colours (pictures of 8 x 8 dots, all the same) and his corners have their shadow in place of a place in it
+	var figure := b[o + HdFeed.Batch.MODEL]
+	var paint: PackedInt32Array = l.get("d3_model", PackedInt32Array())
+	var soft := figure >= 0 and figure * 12 + 11 < paint.size() and paint[figure * 12 + 11] > 0 and t >= 0 and _plain.has(key)
+	var name := [key, kind, wrap_s, wrap_t, lit, flash, turn, soft]
 	if _materials.has(name):
 		return _materials[name]
 	var m := ShaderMaterial.new()
@@ -221,6 +234,7 @@ func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderM
 	m.set_shader_parameter("picture", _pictures.get(key))
 	m.set_shader_parameter("wrap", Vector4(wrap_s, wrap_t, 1.0 if _pictures.has(key) else 0.0, 0.0))
 	m.set_shader_parameter("lit", float(lit))
+	m.set_shader_parameter("soft", float(soft))
 	m.set_shader_parameter("flash", Vector4(flash.r, flash.g, flash.b, flash.a))
 	if key == 0 or _pictures.has(key):      # else its picture may still come
 		_materials[name] = m
