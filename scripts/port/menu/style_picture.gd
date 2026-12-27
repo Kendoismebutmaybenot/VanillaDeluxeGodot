@@ -2,7 +2,8 @@ class_name StylePicture
 extends Node
 ## Real pictures of the styles for the menus: the beginning of World 1-1 as each style shows it, and the eight worlds of the Wii U
 ## style. Nothing is painted for this and nothing is shipped: the DS picture is put together from the player's ROM, the other two are
-## taken once from the scenery itself, small and off the screen, and kept in user://pictures.
+## taken once from the scenery itself, small and off the screen, and kept in user://pictures. The one of Deluxe is all our own, so it
+## comes with the program, and only Mario is put into it.
 ##
 ##   StylePicture.level(node, UiStyles.WIIU, true)     a texture, null until it is there. true: Mario stands in it
 ##   StylePicture.world(node, 3)                       World 4 behind a level of the Wii U game
@@ -10,7 +11,8 @@ extends Node
 ## One picture after the other, never while a game runs.
 
 const FOLDER := "user://pictures"
-const NAME := "v3"                          # new when the pictures would look different
+const DELUXE_VIEW := "res://scripts/port/menu/deluxe_view.webp"      # our own scenery, taken once as below: making it the first time held the menu up for seconds
+const NAME := "v4"                          # new when the pictures would look different
 const SIZE := Vector2i(1024, 576)
 const DOTS := Vector2i(342, 192)            # of the DS picture
 const AREA := "A01_1"
@@ -139,17 +141,27 @@ func _process(_delta: float) -> void:
 		_stand()
 		return
 	if _port:
+		if _wants_mario and _got and not _stand_in(): return
 		_count += 1
 		if _light: _light.show_finish(true)
 		if _world and _camera: _world.look_at_view(_camera.position, 1.0)
 		if _wants_mario and not _add_figure(): _count = mini(_count, 5)
-		if _count >= (3 if _key.begins_with("ds") else SETTLE): _take()
+		if _count >= (3 if _got else SETTLE): _take()
 
 
 func _begin() -> bool:
 	if _key.begins_with("ds"):
 		RomStore.level_table("unt", 0)
 		_job = UiWork.add(func() -> void: _got = _ds_level())
+		return true
+	if _key.begins_with("deluxe") and ResourceLoader.exists(DELUXE_VIEW):
+		_got = (load(DELUXE_VIEW) as Texture2D).get_image()
+		if _got.is_compressed(): _got.decompress()
+		_got.clear_mipmaps()
+		_got.convert(Image.FORMAT_RGBA8)
+		_wants_mario = _key.ends_with("_m") and _can_draw()
+		if _wants_mario: _figure_place(FINE)
+		else: _end(_got)
 		return true
 	if not _can_draw(): return false
 	if _key.begins_with("wiiu_w"): return _distance(_key.trim_prefix("wiiu_w").to_int())
@@ -189,9 +201,13 @@ func _take() -> void:
 		_end(null)
 		return
 	img.convert(Image.FORMAT_RGBA8)
-	if _key.begins_with("ds"):
+	if _got:
 		var k := _got.get_height() / DOTS.y
-		img.resize(img.get_width() * k, img.get_height() * k, Image.INTERPOLATE_NEAREST)
+		var fine := not _key.begins_with("ds")
+		if fine:                          # the edges are mixed with nothing: without this they would get dark
+			img.premultiply_alpha()
+		img.resize(34 * k, 34 * k, Image.INTERPOLATE_LANCZOS if fine else Image.INTERPOLATE_NEAREST)
+		if fine: _unmix(img)
 		_got.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(roundi((MARIO - 17.0) * k), roundi((GROUND - 31.0) * k)))
 		img = _got
 	else: img.convert(Image.FORMAT_RGB8)
@@ -239,8 +255,16 @@ func _ds_figure() -> void:
 	if skel == null:
 		_end(_got)
 		return
-	_open(Vector2i(34, 34), true)
-	_port.msaa_3d = Viewport.MSAA_DISABLED
+	_figure_place(1)
+	skel.rotation_degrees.y = TURN
+	_port.add_child(skel)
+
+
+## An empty room of 34 x 34 dots for one figure, in which the ground is 31 dots below the upper edge.
+const FINE := 9
+func _figure_place(finer: int) -> void:
+	_open(Vector2i(34, 34) * finer, true)
+	_port.msaa_3d = Viewport.MSAA_DISABLED if finer == 1 else Viewport.MSAA_4X
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 34.0
@@ -257,8 +281,27 @@ func _ds_figure() -> void:
 	sun.rotation_degrees = Vector3(-35, 25, 0)
 	sun.light_energy = 0.9
 	_port.add_child(sun)
-	skel.rotation_degrees.y = TURN
-	_port.add_child(skel)
+
+
+## Mario for the finished picture of Deluxe: the Wii U one of the player's files, else that of the DS. false: still being read.
+func _stand_in() -> bool:
+	var who: Node3D = MenuFigure.make(0)
+	if who == null and not MenuFigure.failed(0): return false
+	_wants_mario = false
+	if who == null: who = _ds_mario()
+	if who == null:
+		_end(_got)
+		return false
+	who.rotation_degrees.y = TURN
+	_port.add_child(who)
+	return true
+
+
+static func _unmix(img: Image) -> void:
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0: img.set_pixel(x, y, Color(c.r / c.a, c.g / c.a, c.b / c.a, c.a))
 
 
 ## Standing as he waits in the game. null: the ROM does not have him.
