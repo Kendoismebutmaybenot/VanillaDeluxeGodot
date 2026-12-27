@@ -2796,6 +2796,15 @@ func _pads() -> void:
 	await frames(2)
 	ok(app.top() is PauseScreen, "Select opens the menu while Menu has no button")
 	fake.down.clear()
+	# A report of 27 Dec: after the menu no button worked for the rest of the session. The release of a button can get lost
+	app.nav._held["b7.0"] = &"accept"
+	app.resume()
+	var began := Time.get_ticks_msec()
+	while game.paused and Time.get_ticks_msec() - began < 3000: await frames(1)
+	ok(not game.paused, "a button whose release never came does not stop the game for good")
+	ok(app.nav._held.is_empty(), "and it is forgotten")
+	app.open_menu()
+	await frames(2)
 	key(KEY_ESCAPE)
 	await frames(3)
 	ok(app.stack.is_empty(), "closed again")

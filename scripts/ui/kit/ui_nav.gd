@@ -153,6 +153,19 @@ func anything_held() -> bool:
 	return not _held.is_empty()
 
 
+## What the engine says is not down any more. A release can get lost: another window came to the front, or the controller was gone for a moment.
+func forget_lost() -> void:
+	for src: String in _held.keys():
+		var n := src.substr(1).split(".")
+		var down := true
+		match src[0]:
+			"k": down = Input.is_physical_key_pressed(n[0].to_int() as Key) or Input.is_key_pressed(n[0].to_int() as Key)
+			"b": down = Input.is_joy_button_pressed(n[0].to_int(), n[1].to_int() as JoyButton)
+			"s": down = Input.get_joy_axis(n[0].to_int(), n[1].to_int() as JoyAxis) * (1.0 if n[2] == "1" else -1.0) >= STICK_ON
+			"t": down = Input.get_joy_axis(n[0].to_int(), n[1].to_int() as JoyAxis) > STICK_ON
+		if not down: _change(src, _held[src], false, [] as Array[StringName])
+
+
 func clear() -> void:
 	_held.clear()
 	_timer.clear()

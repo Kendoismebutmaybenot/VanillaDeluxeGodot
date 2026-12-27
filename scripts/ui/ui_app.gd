@@ -28,6 +28,8 @@ var _toast_for := TOAST
 var _toast_view := Control.new()
 var egg := UiEgg.new()              # a secret of the main menu
 var _wait_release := false          # buttons that closed a menu must be let go before the game sees any
+const RELEASE_AT_MOST := 0.5        # seconds
+var _waited := 0.0
 var _dialog: FileDialog
 var _extra := 0                     # extra buttons held in the last frame
 var _prompt_kind := ""
@@ -464,6 +466,7 @@ func resume() -> void:
 func _back_to_game() -> void:
 	# The game goes on when the button that closed the menu is let go, so that button does nothing in it.
 	_wait_release = nav.anything_held()
+	_waited = 0.0
 	_before_menu = null
 	if view.game and not _wait_release:
 		view.game.set_paused(false)
@@ -531,7 +534,10 @@ func _process(delta: float) -> void:
 	_steps(nav.tick(delta), true)
 	_look_for_friends(delta)
 	if view.game:
-		if _wait_release and not nav.anything_held():
+		if _wait_release:      # never for long: a lost release or a stick that does not rest in the middle would stop the game for good
+			_waited += delta
+			if _waited > RELEASE_AT_MOST: nav.forget_lost()
+		if _wait_release and (not nav.anything_held() or _waited > RELEASE_AT_MOST * 2.0):
 			_wait_release = false
 			if stack.is_empty():
 				view.game.set_paused(false)
