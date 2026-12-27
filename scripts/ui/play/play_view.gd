@@ -494,7 +494,8 @@ func refresh() -> void:
 	fixed.lower = 20.0 if HudWiiu.usable() else 0.0      # its score stands up there
 	if not fixed.on: fixed.clear()
 	hud.menu_here = st.paused and (fixed.on or hud.menu_here and st.page[0] > 3)
-	game.show_over(fixed, hud.menu_here and st.page[0] > 3)       # messages in the words of the game
+	# Messages in the words of the game. And beside the lower screen of the DS its upper one: the scene in 3D fills the window, it was black there
+	game.show_over(fixed, hud.menu_here and st.page[0] > 3 or st.scene in ["level", "map"] and (peek or UiSettings.num("layout") != 0))
 	if ev.has("scene"):
 		peek = false
 		hud.picking = -1
