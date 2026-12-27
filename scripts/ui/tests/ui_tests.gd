@@ -1066,7 +1066,7 @@ func _check_boxes(h: HudView, n: int, all: Rect2, what: String) -> void:
 
 # --- Flows --------------------------------------------------------------------------------------
 
-## The five styles: what each one starts with, what is kept, and where the game begins.
+## The six styles: what each one starts with, what is kept, and where the game begins.
 func _styles_flow() -> void:
 	await _make(Vector2i(1280, 720))
 	var runs := [0]
@@ -1076,8 +1076,8 @@ func _styles_flow() -> void:
 	CoreOptions.set_graphics(CoreOptions.Graphics.CLASSIC)
 	app.first_screen()
 	ok(app.top() is StyleScreen and (app.top() as StyleScreen).first, "the first time the player chooses a style")
-	eq([app.top().focus, app.top().items.size()], [0, 5], "five are offered, Original first")
-	for i in 5: eq(app.top().items[i].id, UiStyles.IDS[UiStyles.ORDER[i]], "in their order")
+	eq([app.top().focus, app.top().items.size()], [0, 6], "six are offered, Original first")
+	for i in UiStyles.ORDER.size(): eq(app.top().items[i].id, UiStyles.IDS[UiStyles.ORDER[i]], "in their order")
 	eq(MenuDraw.skin, "ds", "in the look of the DS game")
 	pad(JOY_BUTTON_B)
 	ok(app.top() is StyleScreen, "there is nothing to go back to")
@@ -1161,7 +1161,7 @@ func _styles_flow() -> void:
 	game.show_scene("level")
 	await frames(2)
 	var now := game
-	for n in 5: key(KEY_F8)
+	for n in UiStyles.ORDER.size(): key(KEY_F8)
 	ok(app.game_running() and game == now and app.stack.is_empty(), "F8 goes through the styles without stopping a level")
 	if UiStyles.why_not(UiStyles.WIIU) != "":
 		var was := UiStyles.now()
@@ -1171,6 +1171,30 @@ func _styles_flow() -> void:
 		pad(JOY_BUTTON_A)
 		ok(app.top() is AskScreen and UiStyles.now() == was, "the Wii U style asks for the player's files first")
 		app.resume()
+	# Hybrid appends its ID; the old saved integers, the default DS picture and menus are unchanged.
+	eq(UiStyles.IDS, ["original", "new", "wiiu", "deluxe", "wide", "hybrid"], "saved style IDs stay stable")
+	eq(UiStyles.FIRST[UiStyles.HYBRID], UiStyles.FIRST[UiStyles.NEW_UI], "Hybrid has the New UI defaults")
+	eq(UiStyles.SKINS[UiStyles.HYBRID], UiStyles.SKINS[UiStyles.NEW_UI], "Hybrid has the New UI menus")
+	eq([HybridView.block_face(24), HybridView.block_face(48), HybridView.block_face(79), HybridView.block_face(80), HybridView.block_face(95), HybridView.block_face(96), HybridView.block_face(1)], ["used", "hatena_anime", "hatena_anime", "block_anime", "block_anime", "", ""], "only matching interactive blocks get replacement faces")
+	var previous := WiiUFiles.root()
+	# A missing import must not force Hybrid into the game, and its selection asks for the files.
+	WiiUFiles.use(UiSettings.path.get_base_dir().path_join("absent_hybrid_files"))
+	ok(UiStyles.why_not(UiStyles.HYBRID) != "", "Hybrid asks for the player's assets")
+	eq(UiStyles.next(UiStyles.NEW_UI), UiStyles.DELUXE, "F8 skips missing Wii U and Hybrid files")
+	# A model-only import is enough for Hybrid; the Wii U scenery style stays unavailable.
+	var model_only := UiSettings.path.get_base_dir().path_join("hybrid_models")
+	DirAccess.make_dir_recursive_absolute(model_only.path_join(WiiUFiles.ACTORS))
+	WiiUFiles.use(model_only)
+	eq(UiStyles.why_not(UiStyles.HYBRID), "", "Hybrid accepts an import containing just the actor folder")
+	ok(UiStyles.why_not(UiStyles.WIIU) != "", "Wii U scenery still needs the rest of the import")
+	eq(UiStyles.next(UiStyles.NEW_UI), UiStyles.HYBRID, "F8 finds Hybrid when its assets exist")
+	app.choose_style(UiStyles.HYBRID)
+	UiSettings.load_file()
+	eq([UiStyles.chosen(), MenuDraw.skin], [UiStyles.HYBRID, ""], "Hybrid setting survives reload")
+	app.choose_style(UiStyles.NEW_UI)
+	ok(game == now and app.game_running(), "moving to or from Hybrid does not restart the game")
+	if previous != "": WiiUFiles.use(previous)
+	else: DirAccess.remove_absolute(WiiUFiles.NOTE)
 	# Before 1.0.4 there was no such setting: nothing of it breaks, and the player is asked once
 	var f := FileAccess.open(UiSettings.path, FileAccess.WRITE)
 	f.store_string('{"mode": "vanilla", "music": 4, "kept": 7, "look": "x"}')

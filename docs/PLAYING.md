@@ -13,7 +13,7 @@ Windows may say "Windows protected your PC", because this program is not signed.
 
 Keep `nsmb_core.exe` and `nsmb_core.windows.x86_64.dll` in the same folder. The game does not start without them.
 
-## Five styles
+## Six styles
 The game asks once how it should look. **F8** goes to the next style at any time, and Options, Video, **Style** shows them all.
 
 | Style | What it is |
@@ -21,8 +21,11 @@ The game asks once how it should look. **F8** goes to the next style at any time
 | Original | The DS game: its own menus, both screens, the exact pixels. The level is wide and the lower screen lies under it. The first choice |
 | Original Widescreen | The same game on one wide screen, with its own menus, coins, time and items. On the map, the Touch button opens the list of the worlds |
 | Original + New UI | The DS picture, wide and on one screen, redrawn in high resolution (Options, Video, Classic Look), with the menus of the PC version |
+| Hybrid | Original + New UI with Wii U player, enemy and power-up models and interactive block faces in courses, when imported and available |
 | Wii U | Scenery, characters, world maps, display and menus out of your own New Super Mario Bros. U |
 | Deluxe | The game in 3D, with 13 looks to choose from and to mix, and the menus of the PC version |
+
+Hybrid needs your own imported Wii U actor files. It changes the course picture only, not the game rules or saves; maps and menus retain the Original + New UI presentation. If a model is unavailable or the classic renderer cannot be used (including independent two-console pictures), the DS visuals remain.
 
 In Original and Original Widescreen, Esc (or Select on a controller) opens the menu of the PC version. Each style remembers what you change in it.
 
@@ -108,7 +111,7 @@ Options, **Save Data**, **Import**, or drop the file on the window. It reads `.s
 | Esc | Menu over the game: options, back to the title, quit |
 | Q | Use the stored item |
 | Tab | Show the other DS screen |
-| F8 | The next style: Original, Original Widescreen, Original + New UI, Wii U, Deluxe |
+| F8 | The next style: Original, Original Widescreen, Original + New UI, Hybrid, Wii U, Deluxe |
 | F1 | Report a bug: type what happened, press Enter |
 | F11 or Alt + Enter | Full screen and back |
 | Mouse | The stylus |

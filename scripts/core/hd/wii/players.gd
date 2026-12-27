@@ -29,6 +29,7 @@ var library: Library
 var carry := CarryPose.new()
 var face_keys := Callable()       # (file, number) -> [[frame, face number], ...]
 var clip_id := Callable()         # (file, number) -> [path, clip name], empty = unknown
+var imported_only := false
 var from_ds := OS.get_environment("HD_SWAP_TEST") != ""
 var flat := true                  # a level: depth is pressed together. The world map is a real place
 var map_power := 0                # on the world map the state list says nothing about the power, see wiiu_map.gd
@@ -102,6 +103,7 @@ func step(feed) -> void:
 	var hide := {}; var used := {}
 	var rows := HdRow.of(feed) if flat else {}
 	for b in bodies:
+		if imported_only and feed.inside.has(m[b.row * MODEL + 2]): continue
 		var ok := true
 		for r in b.group:
 			r.suit = suits.get(m[b.row * MODEL + 2], 0) if b.power == FIRE else 0
@@ -153,6 +155,10 @@ func step(feed) -> void:
 		for o in bodies:
 			if o.name == whole and hide.has(o.row) and o.now.origin.distance_to(b.now.origin) < 12.0:
 				if b.has("id"): _parts[b.id].character.visible = false
+	# Body dictionaries group themselves with their heads. In the Hybrid renderer the groups
+	# are frame-local, so break the reference cycle even on a frame with no replacement.
+	if imported_only:
+		for body: Dictionary in bodies: body.erase("group")
 	swapped = hide.size()
 	if hide.is_empty(): return
 	var q: PackedInt32Array = l.d3_batch
@@ -254,6 +260,7 @@ func _cover(r: Dictionary, power: int) -> String:
 		library.prepare(r.key)
 		return "still reading"
 	if library._models.get(r.key) == null: return "cannot read " + r.name
+	if imported_only and library.source_of(r.key) != "wiiu": return "no imported Wii U model"
 	r.live = false; r.enemy = false; r.by_clips = false
 	var ds = library._ds_model(r.name)
 	if better and Library.Table.BY_CLIPS.has(r.name): r.by_clips = true

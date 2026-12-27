@@ -34,6 +34,7 @@ const KOOPA := {"ds": [0.5, 5.0], "wiiu": [0.58, 4.0], "wii": [0.58, 4.0]}
 const GET_UP := {24: [0.5, 1.0], 25: [0.58, 0.75], 26: [0.7, 0.5], 27: [0.77, 0.35], 28: [0.9, 0.1]}
 const TURN_STEPS := 7.0          # a figure turns around in this many steps, the DS picture in one
 
+var imported_only := false
 var library := Library.new()
 var players := Players.new()
 var frozen := Frozen.new()
@@ -91,7 +92,7 @@ func step(feed) -> Dictionary:
 	_step = turn
 	var done := {}
 	_extras = Frozen.rows(feed.lists, Frozen.ITEM)
-	frozen.step(feed)
+	if not imported_only: frozen.step(feed)
 	if _rom and feed.lists.get("deluxe", PackedInt32Array()).size():
 		for e in EXTRAS.values(): library.prepare(e[0])          # before the first one comes out of a block
 	if _rom: players.step(feed)
@@ -175,6 +176,7 @@ func _pictures(feed, done: Dictionary) -> void:
 	for i in keys.size():
 		var k := i * 24
 		var flags := s[k + 4]
+		if imported_only and (s[k + 1] == 0 or s[k + 13] >= 2 or feed.inside.has(s[k + 1])): continue
 		if flags & 1 or flags & 128: continue            # counters, masks
 		var w := small.boo(keys[i]) if s[k + 2] == 0x29 and _has_boo() else _reader.what(keys[i])
 		if w.is_empty(): continue
@@ -197,6 +199,7 @@ func _pictures(feed, done: Dictionary) -> void:
 		var middle := Vector2(last.x, -last.y)
 		now = Vector2(now.x, -now.y) + foot.rotated(roll); last = middle + foot.rotated(roll)
 		var r := _row(s[k + 1], w[0], now, last)
+		if imported_only: r.owner = s[k + 1]
 		r.seen = true
 		r.extra = _extras.get(s[k + 1], 0)
 		r.name = w[0]; r.number = w[1]; r.color = w[4]; r.shade = w[7]
@@ -224,7 +227,7 @@ func _pictures(feed, done: Dictionary) -> void:
 				hidden_sprites[e[0]] = true
 				if r.wings and r.name == "koopa": r.flap = clampf((-30 - _reader.what(keys[e[0]])[1]) / 8.0, 0.0, 0.875)      # wings up or down, for the next step
 	for i in hidden_sprites: s[i * 24 + 4] |= 128            # HdSprites leaves masks out
-	small.step(feed, s, keys, _reader, _extras)
+	if not imported_only: small.step(feed, s, keys, _reader, _extras)
 	if not keys.is_empty(): feed.lists.w_sprite = s
 	for id in _flat.keys():
 		if not _flat[id].seen:
@@ -340,6 +343,7 @@ func _pose(r: Dictionary) -> bool:
 	if not library.is_ready(figure):
 		library.prepare(figure)
 		return false
+	if imported_only and library.source_of(figure) != "wiiu": return false
 	if library._models[figure] == null: return false      # nobody has it in 3D: the DS picture stays
 	if r.figure != figure:
 		_drop(r)

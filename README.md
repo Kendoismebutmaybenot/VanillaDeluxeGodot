@@ -86,7 +86,7 @@ How it works, with all numbers: [docs/ONLINE.md](docs/ONLINE.md).
 ### Controllers
 Xbox, PlayStation, Switch Pro and GameCube adapters. Every button can be changed, for every player.
 
-## Five styles
+## Six styles
 The game asks once how it should look. F8 changes it at any time.
 
 | | |
@@ -97,6 +97,8 @@ The game asks once how it should look. F8 changes it at any time.
 | A level in Original Widescreen. Everything on it is drawn with the pictures of the DS game | **Original + New UI:** the DS picture, wide and on one screen, redrawn in high resolution, with new menus |
 
 **Like on a real DS, 4:3 and without the wide view?** In Options, Video, set **Screens** to *Large and Small* and **Classic Picture** to *DS (4:3)*.
+
+**Hybrid** keeps the DS scenery and Original + New UI presentation, while using available character, enemy and power-up models and interactive block faces from your imported Wii U files in courses. Any missing replacement stays in the DS look.
 
 **Deluxe** draws the same game in 3D. **Wii U** takes scenery, characters and menus out of your own files of New Super Mario Bros. U.
 

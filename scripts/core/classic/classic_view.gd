@@ -18,8 +18,29 @@ var _draw: ClassicDraw
 var _look := -1
 var _fit := ClassicFit.new()
 var too_slow := false          # the Redrawn look is more than this card can do
+var hybrid: HybridView
+var _hybrid_this := false
 var _blocks := 0               # since it was switched on
 
+
+func enable_hybrid(rom: PackedByteArray) -> void:
+	_hybrid_this = false
+	if rom.is_empty():
+		if hybrid:
+			hybrid.stop()
+			hybrid.queue_free()
+			hybrid = null
+			if _draw: texture = _draw.texture
+	elif hybrid == null:
+		hybrid = HybridView.new()
+		add_child(hybrid)
+		hybrid.open(rom)
+
+func hybrid_step(core: RefCounted, lists: Dictionary, block: PackedByteArray, target: Vector2i) -> PackedByteArray:
+	if not hybrid: return block
+	var next := hybrid.apply(core,lists,block,target)
+	_hybrid_this = hybrid.render_target_update_mode != SubViewport.UPDATE_DISABLED
+	return next
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,6 +91,7 @@ func show_parts(core: Object, block: PackedByteArray, look: int, to: Vector2i, d
 	if look != _look:
 		_look = look
 		_draw.look = look as ClassicDraw.Look
+	_draw.hybrid = _hybrid_this
 	_draw.hide_counters = hide
 	_draw.glides = not whole_dots
 	if look == ClassicDraw.Look.PIXELS:
@@ -77,7 +99,7 @@ func show_parts(core: Object, block: PackedByteArray, look: int, to: Vector2i, d
 			var image := Image.create_from_data(DS.x, DS.y, false, Image.FORMAT_RGBA8, ds_picture)
 			for r: Rect2i in COUNTERS: image.fill_rect(r, Color(0, 0, 0, 0))
 			ds_picture = image.get_data()
-		_draw.use_exact(ds_picture)
+		_draw.use_exact(PackedByteArray() if _hybrid_this else ds_picture)
 	var watched := look == ClassicDraw.Look.REDRAWN and CoreOptions.classic_fits()
 	if watched:
 		_draw.net_blocks = _fit.blocks
@@ -86,8 +108,12 @@ func show_parts(core: Object, block: PackedByteArray, look: int, to: Vector2i, d
 	var took := _draw.take(block, core)
 	if watched: _draw.rd.capture_timestamp("vd_net_end")
 	if not took: return false
-	_draw.fine = fine
+	_draw.fine = 1 if _hybrid_this else fine
 	_draw.draw(1.0, to)
+	if _hybrid_this:
+		hybrid.attach_base(_draw.texture,_draw.under)
+		texture = hybrid.get_texture()
+	else: texture = _draw.texture
 	draws += 1
 	return true
 

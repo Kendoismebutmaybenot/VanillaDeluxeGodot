@@ -18,6 +18,7 @@ var sharp := true
 var other_screen := false       # one-screen layout: show the screen without the action
 var top_is_main := true
 var _textures: Array[ImageTexture] = [null, null]
+var hybrid_rom := PackedByteArray()
 var _clean: ClassicView         # made when first needed
 var hosted := false             # the UI shows the pictures, this control stays hidden
 var window := Vector2.ZERO
@@ -67,15 +68,17 @@ func _show_clean(core: RefCounted, lists: Dictionary) -> void:
 	var had := counters_gone
 	counters_gone = false
 	var shown := false
-	if (look > 0 or wide) and ClassicDraw.available():
+	var hybrid := not hybrid_rom.is_empty()
+	if (look > 0 or wide or hybrid) and ClassicDraw.available():
 		if _clean == null:
 			_clean = ClassicView.new()
 			add_child(_clean)
 		if lists.is_empty(): lists = core.get_lists()
+		_clean.enable_hybrid(hybrid_rom)
 		var block := _clean.parts(lists)
 		wide = wide and ClassicView.is_wide(block)
 		if wide: logical_size = Vector2(width_for(_place()), DS.y)
-		if not block.is_empty() and (wide or look > 0):
+		if not block.is_empty() and (wide or look > 0 or hybrid):
 			var to := logical_size
 			var main := 0 if top_is_main else 1
 			var rect := Rect2()
@@ -86,13 +89,15 @@ func _show_clean(core: RefCounted, lists: Dictionary) -> void:
 				rect = rects_for(size, layout, screens_shown(), sharp and not wide, logical_size).get(main, Rect2())
 				_clean.position = rect.position
 				_clean.size = rect.size
-			if look > 0: to = rect.size if hosted else (rect.size * get_viewport().get_final_transform().get_scale()).round()
+			if look > 0 or hybrid: to = rect.size if hosted else (rect.size * get_viewport().get_final_transform().get_scale()).round()
 			_clean.whole_dots = whole_dots
 			_clean.fine = 1 if whole_dots else ceili(rect.size.y / DS.y - 0.01)
 			if to.x >= 1.0 and to.y >= 1.0:
+				if hybrid: block = _clean.hybrid_step(core, lists, block, Vector2i(to))
 				shown = _clean.show_parts(core, block, look, Vector2i(to), core.get_screen(main) if look == 0 else PackedByteArray(), hosted and wide and ClassicView.has_counters(block))
 				counters_gone = shown and hosted and wide and ClassicView.has_counters(block)
 	elif _clean:
+		_clean.enable_hybrid(PackedByteArray())
 		_clean.rest()
 	# Inside a level the picture never jumps to the small one because of a few steps without parts
 	if not shown and wants_wide() and before.x > DS.x and _clean and _clean.visible and _held < HOLD and ClassicView.only_missing(lists):

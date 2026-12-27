@@ -118,6 +118,7 @@ const TABLE := {
 	# Options
 	"opt.video": "画面", "opt.audio": "声音", "opt.controls": "操作", "opt.game": "游戏", "opt.save": "存档", "opt.cheats": "金手指",
 	"style": "风格", "style.title": "选择风格", "style.hint": "随时可以更改：选项、风格，或按 F8 键。",
+	"style.hybrid": "混合", "style.hybrid.info": "保留 DS 原版场景和新菜单，并使用你的 Wii U 文件显示角色、道具和方块。",
 	"style.original": "原版", "style.wide": "原版宽屏", "style.new": "原版 + 新界面", "style.wiiu": "Wii U", "style.deluxe": "Deluxe",
 	"style.original.info": "DS 原版游戏：原来的菜单和两个屏幕，现在是宽屏，每个像素都在原来的位置。",
 	"style.wide.info": "DS 游戏显示在一个宽屏里，保留原来的菜单、金币、时间和道具。",

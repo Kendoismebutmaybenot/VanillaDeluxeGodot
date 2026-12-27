@@ -37,6 +37,7 @@ var _count := 0
 var _got: Image
 var _world: HdWorld
 var _course: HdCourse
+var _hybrid_wait := false
 var _wants_mario := false
 var _light: HdLight
 var _camera: HdCamera
@@ -44,7 +45,9 @@ var _far: Node3D
 
 
 static func level(from: CanvasItem, style: int, mario := false) -> Texture2D:
-	if style in [UiStyles.ORIGINAL, UiStyles.WIDE, UiStyles.NEW_UI]: return _ask(from, "ds" + ("_m" if mario else ""))
+	if style == UiStyles.HYBRID and mario:
+		return _ask(from, "ds_hybrid_m") if UiStyles.why_not(style) == "" else null
+	if style in [UiStyles.ORIGINAL, UiStyles.WIDE, UiStyles.NEW_UI, UiStyles.HYBRID]: return _ask(from, "ds" + ("_m" if mario else ""))
 	if style == UiStyles.WIIU and UiStyles.why_not(style) != "": return null
 	return _ask(from, ("wiiu" if style == UiStyles.WIIU else "deluxe") + ("_m" if mario else ""))
 
@@ -55,6 +58,7 @@ static func world(from: CanvasItem, n: int) -> Texture2D:
 
 ## No picture will come: the files are missing, or this PC cannot draw it.
 static func gave_up(style: int) -> bool:
+	if style == UiStyles.HYBRID: return UiStyles.why_not(style) != "" or _failed.has("ds_hybrid_m")
 	if style == UiStyles.WIIU and UiStyles.why_not(style) != "": return true
 	return _failed.has(("wiiu" if style == UiStyles.WIIU else "deluxe" if style == UiStyles.DELUXE else "ds") + "_m")
 
@@ -129,6 +133,9 @@ func _process(_delta: float) -> void:
 			return
 		_key = _wanted[0]
 		if not _begin(): _end(null)
+		return
+	if _hybrid_wait:
+		_ds_figure()
 		return
 	if _job >= 0:
 		if not UiWork.done(_job): return
@@ -251,7 +258,14 @@ func _ds_level() -> Image:
 
 ## Mario out of his DS model, in the dots of the DS.
 func _ds_figure() -> void:
-	var skel := _ds_mario()
+	var skel: Node3D
+	if _key == "ds_hybrid_m":
+		skel = MenuFigure.make(0)
+		if skel == null and not MenuFigure.failed(0):
+			_hybrid_wait = true
+			return
+		_hybrid_wait = false
+	if skel == null: skel = _ds_mario()
 	if skel == null:
 		_end(_got)
 		return

@@ -119,6 +119,7 @@ const TABLES := {"en": {
 	# Options
 	"opt.video": "Video", "opt.audio": "Audio", "opt.controls": "Controls", "opt.game": "Game", "opt.save": "Save Data", "opt.cheats": "Cheats",
 	"style": "Style", "style.title": "Choose a Style", "style.hint": "You can change it at any time: Options, Style, or the F8 key.",
+	"style.hybrid": "Hybrid", "style.hybrid.info": "Original DS scenery and new menus, with characters, items and blocks from your Wii U files.",
 	"style.original": "Original", "style.wide": "Original Widescreen", "style.new": "Original + New UI", "style.wiiu": "Wii U", "style.deluxe": "Deluxe",
 	"style.original.info": "The DS game as it is: its own menus and both screens, now in widescreen, every dot in its place.",
 	"style.wide.info": "The DS game on one wide screen, with its own menus, coins, time and items.",

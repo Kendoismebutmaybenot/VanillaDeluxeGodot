@@ -36,7 +36,7 @@ func opened() -> void:
 
 func take(i: int) -> void:
 	if UiStyles.why_not(i) != "":
-		ask_files(app, "style.wiiu.ask", "back", func() -> void: take(UiStyles.WIIU))
+		ask_files(app, "style.wiiu.ask", "back", func() -> void: take(i), i)
 		return
 	if not first: app.pop()
 	app.choose_style(i)
@@ -45,16 +45,16 @@ func take(i: int) -> void:
 
 
 ## Asks for the files of the Wii U style. done is called when they could be read.
-static func ask_files(app: UiApp, words: String, no: String, done: Callable) -> void:
+static func ask_files(app: UiApp, words: String, no: String, done: Callable, style := UiStyles.WIIU) -> void:
 	var read := func(path: String) -> void:
 		WiiUFiles.start(path)
 		app.push(WiiUImport.new(func(r: Dictionary) -> void:
-			if UiStyles.why_not(UiStyles.WIIU) == "": done.call()
+			if UiStyles.why_not(style) == "": done.call()
 			else: app.push(AskScreen.tell(r.get("text", "")))))
 	app.push(AskScreen.choose(UiText.t(words), [
 		[UiText.t("start.folder"), Color8(70, 180, 40), func(): app.pick_file("wii", read)],
 		[UiText.t("start.zip"), Color8(40, 120, 220), func(): app.pick_file("zip", read)],
-		[UiText.t(no), Color8(90, 90, 100), Callable()]], 2, UiStyles.title(UiStyles.WIIU)))
+		[UiText.t(no), Color8(90, 90, 100), Callable()]], 2, UiStyles.title(style)))
 
 
 ## The files were chosen in an older version: what is new in the style needs them once more. Asked once, not in a game.

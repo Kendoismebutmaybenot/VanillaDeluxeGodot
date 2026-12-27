@@ -417,9 +417,11 @@ func _choose_picture() -> void:
 		_choose_rays(ready)
 		_choose_upscale(ready)
 	if core:
+		var hybrid := UiStyles.chosen() == UiStyles.HYBRID and consoles < 2 and not only_ds and not wanted and ClassicDraw.available()
+		view.hybrid_rom = _rom if hybrid else PackedByteArray()
 		var wide := not ready and view.wants_wide()
-		var parts := wide or not ready and CoreOptions.classic_look() > 0 and ClassicDraw.available()
-		core.set_output((LISTS if wanted and deluxe else 0) | (0 if ready else PICTURES) | (CLASSIC if parts else 0), WIDE if wanted else CoreView.WIDEST if wide else 256 if parts else 0)
+		var parts := hybrid or wide or not ready and CoreOptions.classic_look() > 0 and ClassicDraw.available()
+		core.set_output((LISTS if (wanted and deluxe) or hybrid else 0) | (0 if ready else PICTURES) | (CLASSIC if parts else 0), WIDE if wanted else CoreView.WIDEST if wide else 256 if parts else 0)
 
 
 func _wait_at_card(here: bool) -> void:
