@@ -438,6 +438,7 @@ static inline BOOL IsWirelessStageOrStatusBitOrValue(u32 fallbackValue) {
     return fallbackValue;
 }
 
+extern "C" BOOL rom_has_extras(void);  // PORT: core/platform/sys_romdata.cpp
 BOOL TryLoadOverlayAndCountReference(u32 overlayId) {
     LoadedOverlay *freeEntry;
     u32 i;
@@ -449,6 +450,7 @@ BOOL TryLoadOverlayAndCountReference(u32 overlayId) {
     u32 endAddress;
     LoadedOverlay *entry;
     FSOverlayInfo info;
+    FSOverlayInfo next;  // PORT
     FSFileID id;
 
     entry = gLoadedOverlays;
@@ -469,6 +471,12 @@ BOOL TryLoadOverlayAndCountReference(u32 overlayId) {
     FS_GetOverlayFileID(&id, &info);
     startAddress = (u32) info.mRamAddress;
     size = info.mRamSize + info.mBssSize;
+    if (overlayId == 0 && rom_has_extras()) {  // PORT: other versions of the game. Their part 0 was made anew with the size of the USA version
+        LoadOverlayInfoWrapper(&next, 0, 1);
+        if ((u32) next.mRamAddress > startAddress && (u32) next.mRamAddress - startAddress < size) {
+            size = (u32) next.mRamAddress - startAddress;
+        }
+    }
     endAddress = startAddress + size;
     otherEntry = gLoadedOverlays;
     for (j = 0; j < 16; otherEntry++, j++) {
