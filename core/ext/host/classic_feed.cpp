@@ -236,6 +236,10 @@ int put_sprites(const WideFrame &f, s32 out) {
             key = mix_key(key, s.flags & (WIDE_SPR_HFLIP | WIDE_SPR_VFLIP));
         }
         const int w = x1 - x0, h = y1 - y0;
+        // "Mario Clear" slides out of the DS screen, and its last letters are left at the edge until the level closes. A wide picture would
+        // show them for all that time.
+        if (wide_wanted > 256 && f.flags & WIDE_LEVEL && a.flags & WIDE_SPR_SCREEN && a.x == a.prev_x && a.y == a.prev_y &&
+            ((a.x >> 12) + x0 < 0 || (a.x >> 12) + x1 > 256)) continue;
         bool fresh;
         const Cell *c = atlas_place(key, w, h, &fresh);
         if (!c) continue;
