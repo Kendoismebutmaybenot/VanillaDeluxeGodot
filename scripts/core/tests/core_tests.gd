@@ -61,6 +61,7 @@ func _ready() -> void:
 	CoreProfile.folder = folder + "/controls"
 	CorePlayer.save_file = folder + "/save.bin"
 	test_clock()
+	test_sprites_when_the_camera_steps_back()
 	test_blocks_under_run_ahead()
 	test_corrections()
 	test_view()
@@ -119,6 +120,28 @@ class TileWorld extends HdWorld:
 			else:
 				course.cells.erase(c)
 	func look_at_view(_camera: Vector3, _time: float) -> void: pass
+
+
+## The camera steps back while Mario flies up from a whirling platform. The game makes its sprites smaller for that, and so does our camera:
+## both together were too much, and a Koopa stood above the ground.
+func test_sprites_when_the_camera_steps_back() -> void:
+	const C := HdSprites.Col
+	var made := []
+	for zoom: float in [1.0, 1.25]:
+		var feed := HdFeed.new(); feed.zoom = zoom; feed.last_zoom = zoom; feed.has_level_lists = true
+		var s := PackedInt32Array(); s.resize(C.SIZE)
+		for pair in [[C.W, 32], [C.H, 32], [C.BOX_W, 32], [C.BOX_H, 32], [C.FLAGS, HdSprites.Flag.AFFINE], [C.PA, int(256 * zoom)], [C.PD, int(256 * zoom)]]: s[pair[0]] = pair[1]
+		# What the game does: its middle is at (200, -100) in the level, the box begins 16 dots of the screen left of it and above it
+		for pair in [[C.X, 200.0], [C.LAST_X, 200.0], [C.Y, 100.0], [C.LAST_Y, 100.0]]: s[pair[0]] = int((pair[1] - 16.0 * zoom) * 4096.0)
+		var dots := PackedByteArray(); dots.resize(32 * 32 * 4); dots.fill(255)
+		var l := {"w_sprite": s, "w_sprite_key": PackedInt64Array([1]), "w_sprite_pixels": dots}
+		feed.lists = l
+		var sprites := HdSprites.new(); add_child(sprites)
+		sprites.receive(l); sprites.update(feed)
+		made.append(sprites.boxes(false)); made.append(sprites.boxes(true))
+		sprites.queue_free()
+	for r in made:
+		check(r.size() == 1 and (r[0] as Rect2).is_equal_approx(Rect2(184, -116, 32, 32)), "a flat sprite keeps its size and place in the level when the camera steps back: %s" % [r])
 
 
 ## Run-ahead shows a step again with other content, or leaves steps out. The scenery must always end up with the blocks the

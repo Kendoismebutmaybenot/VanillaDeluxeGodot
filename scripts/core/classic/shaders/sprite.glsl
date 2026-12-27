@@ -17,10 +17,9 @@ void main() {
 	bool screen = (flags & 1u) != 0u;
 	// Coins and time of the game, when the player's own counters stand at the borders of the wide picture
 	if (p.no_counters > 0. && screen && now.y + float(I(9)) <= 24. && abs(now.x + float(I(8)) * .5 - 128.) > 32.) { gl_Position = vec4(2, 2, 0, 1); return; }
-	float zoom = screen ? 1. : p.zoom;
 	at = screen ? at : (at - p.cam) / p.zoom;
 	at.x += p.origin;
-	vec2 box = vec2(I(8), I(9)), size = vec2(I(2), I(3));
+	vec2 box = vec2(I(8), I(9)), size = vec2(I(2), I(3));  // the box is on the screen: when the camera zooms, the DS has already made the sprite smaller
 	vec2 o = at * p.k + (screen ? vec2(0) : p.snap);
 	bool affine = (flags & 2u) != 0u;
 	if (!affine) o = floor(o + .5);  // whole output pixels: always equally sharp
@@ -36,7 +35,7 @@ void main() {
 	uv += vec2(I(0), I(1));
 	rect = vec4(vec2(I(0), I(1)) - .5, vec2(I(0), I(1)) + size + .5);
 	alpha = F(20);
-	gl_Position = vec4((o + e * p.k / zoom) * p.to_clip - 1., 0, 1);
+	gl_Position = vec4((o + e * p.k) * p.to_clip - 1., 0, 1);
 }
 #[fragment]
 #version 450

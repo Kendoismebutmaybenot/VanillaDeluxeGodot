@@ -1,6 +1,8 @@
 #include "deluxe.h"
 #include "coop.h"
 #include "ov010/slot_player.h"
+#include "ov010/slot_zoom.h"
+#include "ov000/tile_map_view_ov000.h"
 #include "ov010/content_object.h"
 #include "ov000/reactive_object.h"
 #include "ov011/slot_player_state.h"
@@ -137,7 +139,11 @@ static int spin(SlotPlayer *p) {
         record.mSpinAnglePerCall = 0x1200;
         record.mWithSound = 1;
         e.rest = SPIN_PAUSE;
-        return TryEnterSpinJumpWithParams(p, &record);
+        TryEnterSpinJumpWithParams(p, &record);
+        // From a platform he flies so high that the camera steps back and follows him. This one is a jump like any other
+        if (gZoomFactorCounts[p->mOwnerSlot][2] != 0) gZoomFactorCounts[p->mOwnerSlot][2]--;
+        gIsAlternateFollowActive[p->mOwnerSlot] = 0;
+        return 1;
     }
     if (p->mCurrentFunc != &SlotPlayer::AdvanceFall) return 0;
     e.spin = SPIN_STEPS;

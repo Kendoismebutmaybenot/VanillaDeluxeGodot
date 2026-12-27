@@ -71,10 +71,11 @@ func update(feed: HdFeed) -> void:
 			if absf(m2.determinant()) > 0.0001:
 				m2 = m2.affine_inverse()
 				basis = Basis(Vector3(m2.x.x, -m2.x.y, 0.0) * w, Vector3(-m2.y.x, m2.y.y, 0.0) * h, Vector3.BACK)
-		node.basis = basis
+		# Sizes are those on the DS screen. When the camera steps back the game has made the picture smaller, and our camera does it again
+		node.basis = basis.scaled(Vector3(feed.zoom, feed.zoom, 1.0))
 		var middle := Vector2(s[o + Col.BOX_W], s[o + Col.BOX_H]) * 0.5
-		var now := Vector2(s[o + Col.X], s[o + Col.Y]) / 4096.0 + middle
-		var last := Vector2(s[o + Col.LAST_X], s[o + Col.LAST_Y]) / 4096.0 + middle
+		var now := Vector2(s[o + Col.X], s[o + Col.Y]) / 4096.0 + middle * feed.zoom
+		var last := Vector2(s[o + Col.LAST_X], s[o + Col.LAST_Y]) / 4096.0 + middle * feed.last_zoom
 		if not feed.has_level_lists:   # positions on the screen: put them into the level
 			now += feed.camera
 			last += feed.last_camera
