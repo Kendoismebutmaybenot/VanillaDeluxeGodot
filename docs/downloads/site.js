@@ -34,9 +34,9 @@ document.querySelector('figure').onkeydown = e => {
 
 const platforms = {
   windows: ['Windows', 'Windows 10 and 11', 'x86-64 · Crossplay preview', 'For rooms with Mac, Android, Linux and iOS, use the matching Windows Crossplay ZIP. Keep vd.dll beside VanillaDeluxe.exe. The stable release uses separate online rooms.', 'Get Crossplay ZIP', 'Windows.zip'],
-  android: ['Android', 'Android preview', 'ARM64 and x86-64 · Release signed', 'Install the APK and select your own game file. Coming from a debug build? Back up saves first. Android requires a fresh install when the signing key changes.', 'Download APK', 'Android.apk'],
+  android: ['Android', 'Android preview', 'ARM64 and x86-64 · Signed APK', 'Install the APK and select your own game file. Coming from a debug build? Back up saves first. Android requires a fresh install when the signing key changes.', 'Download APK', 'Android.apk'],
   mac: ['Mac', 'macOS 11 or later', 'Apple silicon and Intel · Notarized', 'Extract the ZIP and open Vanilla Deluxe. The launcher was verified on Apple silicon and under Rosetta 2. Apple notarized this build, and it passed the Gatekeeper check.', 'Download ZIP', 'Mac.zip'],
-  ios: ['iOS', 'iPhone and iPad', 'iOS 15 or later · Xcode project', 'This is a developer project for a Mac with Xcode. It requires signing before installation. Build 10 was submitted for TestFlight review. There is no public invite yet.', 'Get Xcode project', 'iOS-Xcode.zip'],
+  ios: ['iOS', 'iPhone and iPad', 'iOS 15 or later · Xcode project', 'This is a developer project for a Mac with Xcode. It requires signing before installation. TestFlight access is by invitation. No public link is available yet.', 'Get Xcode project', 'iOS-Xcode.zip'],
   linux: ['Linux', 'Linux preview', 'x86-64 · ZIP archive', 'Extract the ZIP. Keep libvd.so beside the executable, give the executable permission to run and open it to choose your game file.', 'Download ZIP', 'Linux.zip']
 };
 const keys = Object.keys(platforms);
