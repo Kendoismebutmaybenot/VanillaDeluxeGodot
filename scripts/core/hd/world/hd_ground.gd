@@ -147,7 +147,7 @@ func _begin() -> void:
 		w._measure_depth(w.solid.keys().filter(func(q): return columns.has(q.x)))
 		w._earth_chunks(numbers)
 		w._grass()
-		_take.call_deferred(w, numbers))
+		_take.call_deferred(w, numbers), true)      # not behind the shaders the engine makes, see HdScene._build
 
 
 func _take(w: HdGround, numbers: Dictionary) -> void:

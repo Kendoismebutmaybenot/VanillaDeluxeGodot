@@ -638,7 +638,7 @@ func _build(area: String, patient := false) -> void:
 		_made[area] = w
 		_made_lock.unlock()
 		if patient: HdMesh.set_patient()
-		_built.call_deferred(area, w, style, asked))
+		_built.call_deferred(area, w, style, asked), true)      # true: before the shaders the engine makes. Its slow queue can be full of them for 15 s, and the picture waits for this.
 
 
 func _built(area: String, w: HdWorld, style: String, asked := -1) -> void:

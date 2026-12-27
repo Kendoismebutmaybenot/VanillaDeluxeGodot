@@ -509,7 +509,7 @@ func _grow_one() -> void:
 	var number := _number
 	_grower = WorkerThreadPool.add_task(func() -> void:
 		var node := _bushes(x[0], x[1], x[2], null)
-		_grown.call_deferred(name, node, number))
+		_grown.call_deferred(name, node, number), true)      # true: before the shaders the engine makes. Its slow queue can be full of them for 15 s, and the picture waits for this.
 
 
 func _grown(name: String, node: Node3D, number: int) -> void:

@@ -84,7 +84,7 @@ func _start() -> void:
 	_task = WorkerThreadPool.add_task(func() -> void:
 		for s: Array in spots:                    # the DS skeletons the figures move with: a tenth of a second each
 			if library and Players.is_player(s[0]): library._ds_model(s[0])
-		_done.call_deferred(build(files, number, spots), number), false, "Wii U world map")
+		_done.call_deferred(build(files, number, spots), number), true, "Wii U world map")      # not behind the shaders, see HdScene._build
 
 
 func _done(made: Dictionary, number: int) -> void:
