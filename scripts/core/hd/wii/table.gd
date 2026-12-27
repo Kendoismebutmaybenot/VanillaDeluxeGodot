@@ -345,10 +345,33 @@ const EXTRA := {
 	"x:acorn": {"what": "Super Acorn", "find": ["I_musasabi"], "seen": 0},
 	"x:star": {"what": "Super Star", "find": ["I_star"], "seen": 1},
 	"x:coin": {"what": "coin", "find": ["obj_coin"], "seen": 1},
+	"x:coin_blue": {"what": "blue coin", "pack": ["obj_coin"], "find": ["obj_coin_blue", "obj_coin_blue_model"], "seen": 1},
+	"x:coin_red": {"what": "red coin", "pack": ["obj_coin"], "find": ["obj_coin_red", "obj_coin_red_model"], "seen": 1},
 	"x:piece": {"what": "piece of a broken brick", "find": ["block_broken"], "tiles": 1, "seen": 1},
 	"x:pipe_mouth": {"what": "upper end of a pipe", "pack": ["obj_dokan"], "find": ["obj_dokan_A"], "seen": 1},
 	"x:pipe_body": {"what": "pipe", "pack": ["obj_dokan"], "find": ["obj_dokan_B"], "seen": 1},
 }
+
+## Additional verified matches for Hybrid only. The prefix h: keeps the
+## existing Deluxe/Wii U lookup table and its animation choices unchanged.
+## A missing file, missing real clip or unmatched DS sprite stays DS.
+const HYBRID_MODELS := {
+	"obj_e3_ring": {"pack": ["red_ring"], "find": ["red_ring"]},
+	"togezo_shell": {"pack": ["togezo"], "find": ["togezo_shell"]},
+	"f_snake": {"pack": ["fire_snake"], "find": ["fire_snake_head"]},
+	"f_body": {"pack": ["fire_snake"], "find": ["fire_snake_body"]},
+	"fire_cannon": {"pack": ["fire_cannon"], "find": ["fire_cannon"]},
+	"W_yougan": {"pack": ["bubble"], "find": ["bubble"]},
+	"hatena_switch": {"pack": ["switch"], "find": ["switch_hatena"], "clips": {"hatena_switch": ["down_switch_hatena"]}},
+}
+const HYBRID_PROPS := {
+	"switch_question": {"pack": ["switch"], "find": ["switch_hatena"]},
+	"switch_p": {"pack": ["switch"], "find": ["switch_P"]},
+	"switch_mark": {"pack": ["switch"], "find": ["switch_bikkuri"]},
+}
+# Optional archives are copied from the player's own Wii U files on import.
+const HYBRID_ARCHIVES := ["red_ring", "fire_snake", "bubble", "switch"]
+
 
 ## Enemies whose Wii U model has the skeleton of the DS model (compared bone by bone): they take their bones from the
 ## running game like the players. "size": model units per DS unit, left out = from the length of the bones. "names": bones that

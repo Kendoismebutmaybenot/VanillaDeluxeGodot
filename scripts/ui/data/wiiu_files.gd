@@ -74,7 +74,7 @@ static func _import(path: String) -> Dictionary:
 	var need := {}                        # archive -> true
 	for a in needs().values():
 		for n: String in a: need[n.to_lower()] = true
-	for n: String in _table().get("NICE", []): need[n.to_lower()] = true
+	for n: String in _table().get("NICE", []) + _table().get("HYBRID_ARCHIVES", []): need[n.to_lower()] = true
 	var jobs := []                        # [name in the source, place below user://wiiu]
 	for f: String in from.files:
 		var n := f.get_file()

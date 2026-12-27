@@ -124,6 +124,15 @@ static func _reader(d: PackedByteArray) -> RefCounted:
 ## Entry of the table for a DS model name or a class number.
 ## "name#fire" is the same model in the fire colours.
 static func entry(key) -> Dictionary:
+	if key is String and key.begins_with("h:"):
+		var name: String = key.substr(2)
+		var added: Dictionary = Table.HYBRID_MODELS.get(name,Table.HYBRID_PROPS.get(name,{}))
+		if added.is_empty(): return {}
+		var e: Dictionary = Table.MODELS.get(name,{}).duplicate()
+		e.merge(added,true)
+		e.ds = name
+		e.hybrid_strict = true
+		return e
 	if key is String and key.contains("@"):
 		var name: String = key.get_slice("@", 0)
 		var suit: Dictionary = entry(name).duplicate()
@@ -414,7 +423,12 @@ func clip_for(key, ds_clip: String) -> String:
 	else:
 		var e := entry(key)
 		if e.get("player", 0) and Table.PLAYER.get(ds_clip, [""])[0] == "@": out = _carry_over(key, m, ds_clip)
-		if out == "": out = Table.match_clip(ds_clip, e, Array(m.clip_names()))
+		if out == "" and e.get("hybrid_strict",false):
+			# Unlike a player animation, an unrelated enemy pose can give a false
+			# collision cue. Use only a known exact clip for these new mappings.
+			for name: String in e.get("clips",{}).get(ds_clip,[ds_clip]):
+				if m.has_clip(name): out = name; break
+		elif out == "": out = Table.match_clip(ds_clip, e, Array(m.clip_names()))
 	_plan[id] = out
 	return out
 

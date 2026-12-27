@@ -61,9 +61,10 @@ func step(feed) -> void:
 	var bodies := []; var parts := []
 	for i in m.size() / MODEL:
 		var n := names[i].get_slice("\t", 0) if i < names.size() else ""
-		if not is_player(n) or only_round and not Library.entry(n).has("rounded"): continue
+		var hybrid_model := imported_only and Library.Table.HYBRID_MODELS.has(n)
+		if not (is_player(n) or hybrid_model) or only_round and not Library.entry(n).has("rounded"): continue
 		var r := {"row": i, "name": n, "now": _place(f, i * 24), "last": _place(f, i * 24 + 12), "anims": _anims(l, m, i)}
-		if Library.Table.SAME_BONES.has(n) or Library.Table.BY_CLIPS.has(n) or Library.entry(n).get("player", 0) or Library.entry(n).get("solo", 0): r.group = [r]; bodies.append(r)
+		if hybrid_model or Library.Table.SAME_BONES.has(n) or Library.Table.BY_CLIPS.has(n) or Library.entry(n).get("player", 0) or Library.entry(n).get("solo", 0): r.group = [r]; bodies.append(r)
 		else: parts.append(r)
 	for r in parts:                   # heads and caps belong to the nearest body, of several players to one of the same object and colours
 		var best = null
@@ -235,7 +236,8 @@ func _cover(r: Dictionary, power: int) -> String:
 	# shell form: the body is the usual one, its blue shell is a model only the DS has and stays with hd_pieces.gd
 	r.toad = r.paint > 0
 	r.suited = false
-	var base: String = r.name
+	var hybrid_model := imported_only and Library.Table.HYBRID_MODELS.has(r.name)
+	var base: String = "h:" + r.name if hybrid_model else r.name
 	if r.toad:
 		if Library.Table.toad_part(r.name) < 0: return "no Toad for " + r.name
 		base = r.name + "%0"
@@ -263,7 +265,7 @@ func _cover(r: Dictionary, power: int) -> String:
 	if imported_only and library.source_of(r.key) != "wiiu": return "no imported Wii U model"
 	r.live = false; r.enemy = false; r.by_clips = false
 	var ds = library._ds_model(r.name)
-	if better and Library.Table.BY_CLIPS.has(r.name): r.by_clips = true
+	if better and (hybrid_model or Library.Table.BY_CLIPS.has(r.name)): r.by_clips = true
 	elif better and ds:
 		var d = library._models[r.key].data
 		var body: bool = Library.entry(r.name).get("player", 0) == 1

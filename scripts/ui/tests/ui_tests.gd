@@ -1116,14 +1116,22 @@ func _hybrid_portraits() -> void:
 	h.draw_with(hybrid)
 	eq(h.areas.keys(), areas.keys(), "Hybrid keeps a clickable area for each reserve")
 	var stable := func(t: Dictionary) -> bool: return t.text in ["x05", "287", "00000000"]
-	eq(hybrid.texts.filter(stable), normal.texts.filter(stable), "lives, timer and score are unchanged")
+	var original_text := normal.texts.filter(stable)
+	var new_text := hybrid.texts.filter(stable)
+	eq(new_text.map(func(t): return t.text), original_text.map(func(t): return t.text), "lives, timer and score values are unchanged")
+	for i in mini(new_text.size(), original_text.size()):
+		var prev: Rect2 = original_text[i].px
+		var next: Rect2 = new_text[i].px
+		ok(absf(next.position.y - prev.position.y + (16.0-HudView.HYBRID_TOP)*hybrid.k)<0.01, "Hybrid top-aligned text moves up only")
+		eq(next.position.x,prev.position.x,"counter horizontal placement unchanged")
+		eq(next.size,prev.size,"counter text size unchanged")
 	eq(hybrid.imported.size(), old_faces.size(), "every player portrait is replaced")
 	# Life portraits retain exactly their old position, size and dimming. The four reserve
 	# portraits are compact badges, and the progress marker stays in its own place.
 	for i in mini(4, hybrid.imported.size()):
 		var pic: Dictionary = hybrid.imported[i]
 		var old: Dictionary = old_faces[i]
-		eq(pic.rect.get_center(), old.at, "life portrait centre unchanged")
+		eq(pic.rect.get_center(), old.at - Vector2(0,16.0-HudView.HYBRID_TOP), "life portrait stays aligned with the raised timer")
 		eq(pic.rect.size.y, old.height, "life portrait height unchanged")
 		eq(pic.mod, old.mod, "portrait tint and dimming unchanged")
 		eq(pic.texture, MenuSkinWiiu.pic(names[i]), "portrait remains attached to the right player")
@@ -1155,10 +1163,28 @@ func _hybrid_portraits() -> void:
 func _hybrid_objects() -> void:
 	for id in [34,35,41,45,104,105,106]:
 		ok(HybridView.is_coin_tile(id),"normal collectible tile is a coin")
-	for id in [0,1,24,48,64,80,2002]:
+	for id in [0,1,24,48,64,80]:
 		ok(not HybridView.is_coin_tile(id),"unrelated or unsupported tile stays DS")
 	eq(HybridView.is_coin_tile(HdFeed._switched(80,1)),true,"P-switch brick becomes a coin")
 	eq(HybridView.is_coin_tile(HdFeed._switched(34,1)),false,"P-switch coin becomes a brick")
+	eq(HybridView.coin_tile(HdFeed._switched(36,1)),"x:coin_blue","blue switch coin uses its real model")
+	eq(HybridView.coin_tile(HdFeed._switched(36,0)),"","unactivated blue coin stays native")
+	eq(HybridView.coin_tile(1),"","collected/empty tile never leaves a model or mask")
+	eq(HybridView.coin_sprite(["coin",16,0,0,Color(0.79,0.62,0.11),16,16,"green"]),"x:coin","gold OAM coin is not mistaken for green")
+	eq(HybridView.coin_sprite(["coin",16,0,0,Color(0.75,0.15,0.15),16,16,"red"]),"x:coin_red","red coin uses its real model")
+	eq(HybridView.coin_sprite(["coin",16,0,0,Color(0.10,0.40,0.80),16,16,"green"]),"x:coin_blue","blue coin sprite uses its real model")
+	eq(HybridView.coin_sprite(["item",0,0,0,Color.RED,16,16,"red"]),"","red mushroom never matches a coin")
+	var lib := preload("res://scripts/core/hd/wii/library.gd")
+	for key: String in lib.Table.HYBRID_MODELS:
+		var extra: Dictionary = lib.entry("h:"+key)
+		ok(extra.get("hybrid_strict",false) and extra.get("ds","")==key,"exact imported Hybrid model uses original DS geometry")
+		ok(not lib.entry(key).has("hybrid_strict"),"original model table unaffected")
+	eq(HybridView.prop_sprite(0xf2,Rect2i(0,0,16,16),0.9),"h:switch_question","unpressed switch uses its actual model")
+	eq(HybridView.prop_sprite(0xf4,Rect2i(0,0,16,6),1.0),"h:switch_p","pressed switch keeps native height")
+	eq(HybridView.prop_sprite(0xf6,Rect2i(0,0,16,16),0.9),"h:switch_mark","mark switch has its own model")
+	eq(HybridView.prop_sprite(0xf3,Rect2i(0,0,16,16),1.0),"","hidden full brick is not replaced by a switch")
+	eq(HybridView.prop_sprite(0x79,Rect2i(0,0,24,24),0.8),"h:W_yougan","native Lava Bubble uses its exact model")
+	eq(HybridView.prop_sprite(0x79,Rect2i(0,0,8,8),0.8),"","tiny effect never gets a Lava Bubble model")
 	var data := PackedByteArray()
 	data.resize(256+96)
 	data.encode_u32(36,1); data.encode_u32(40,256)
@@ -1230,6 +1256,15 @@ func _hybrid_reserves() -> void:
 				eq(h.areas.size(), n, what + ": exactly one reserve per player")
 				_check_boxes(h, n, Rect2(Vector2.ZERO, v), what)
 				_check_texts(d, h.area, what)
+				var coin_icons := d.normal.filter(func(q): return q.name == "im_coin_01")
+				var clocks := d.normal.filter(func(q): return q.name == "im_timer_00")
+				if not coin_icons.is_empty():
+					var co: Dictionary = coin_icons[0]
+					var icon_rect := d.px(Rect2(co.at-Vector2.ONE*co.height/2.0,Vector2.ONE*co.height))
+					for box: Rect2 in h.areas.values():
+						ok(not box.intersects(icon_rect),what + ": coin row clears the reserves")
+				if not clocks.is_empty() and not d.imported.is_empty():
+					ok(absf(clocks[0].at.y-d.imported[0].rect.get_center().y)<0.01,what+": life and timer share top baseline")
 				var first: Rect2 = h.areas["item"]
 				ok(first.position.y < v.y * 0.5, what + ": below the lives, not in the bottom corner")
 				if h.how == "side":

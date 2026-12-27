@@ -16,6 +16,8 @@ const EDGE := 26.0             # distance to the edges of the window
 const HYBRID_RING := 44.0
 const HYBRID_COLUMN := 64.0
 const HYBRID_ROW := 62.0
+const HYBRID_TOP := 10.0
+const HYBRID_COIN_GAP := 40.0
 const AIR := 14.0              # least distance to a picture beside the HUD
 
 var st: GameState
@@ -179,17 +181,18 @@ func d_unit() -> float:
 
 func _level(d: MenuDraw, v: Vector2) -> void:
 	var top := EDGE + (taken / d.k if not counters and how == "over" else 0.0)
-	var y := top + 16.0
+	var compact := UiStyles.now() == UiStyles.HYBRID
+	var top_row := top + (HYBRID_TOP if compact else 16.0)
+	var y := top_row
 	var small := how == "side" and st.crew.size() > 2          # beside a 4:3 picture the number stands below them
 	var step := 30.0 if small else 36.0
 	for i in maxi(1, st.crew.size()):          # one supply of lives for all
 		_draw_face_of(d, i, Vector2(EDGE + (16 if small else 22) + i * step, y - _pop(life_at) * 7.0), 30 if small else 38, _dim(i))
 	if small: y += 38.0
 	d.text("x%02d" % st.lives, Vector2(EDGE + (2.0 if small else 52.0 + step * maxi(0, st.crew.size() - 1)), y), 0.5, MenuDraw.WHITE2, 0, 1)
-	var compact := UiStyles.now() == UiStyles.HYBRID
 	if compact: y += _compact_reserves(d, y + 24.0)
 	if counters:
-		y += 46.0
+		y += HYBRID_COIN_GAP if compact else 46.0
 		d.icon("im_coin_01", Vector2(EDGE + 22, y - _pop(coin_at) * 7.0), 36)
 		d.text("x%02d" % st.coins, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
 	if not st.battle.is_empty():
@@ -206,7 +209,7 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 		y += 42.0
 		d.text(level_name(), Vector2(EDGE + 2, y), 0.32, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
 	var right := v.x - EDGE
-	y = top + 16.0
+	y = top_row
 	if counters and st.battle.is_empty():
 		var hurry := st.time < 100 and st.scene == "level" and st.knows("time")
 		var tw := d.text("%03d" % st.time, Vector2(right, y), 0.5, [Color8(255, 190, 170), Color8(255, 84, 60)] if hurry and fmod(now, 0.8) < 0.4 else MenuDraw.WHITE2, 2, 1).x
@@ -223,8 +226,9 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 
 
 ## A small reserve ring under the lives, with its actual binding in the lower-right corner.
-## The left-hand counters below it are displaced by the reserved row; the right-hand counters,
-## course progress and every non-Hybrid layout are untouched. Several players have their own
+## The left-hand counters below it are displaced by the reserved row. Life/clock rows
+## share the same top baseline; the compact coin gap preserves clear separation. Course
+## progress and every non-Hybrid layout are untouched. Several players have their own
 ## ring and portrait; a side HUD wraps after two to keep clear of the game picture.
 func _compact_reserves(d: MenuDraw, top: float) -> float:
 	if st.crew.is_empty() and not st.knows("reserve") and st.reserve == 0: return 0.0

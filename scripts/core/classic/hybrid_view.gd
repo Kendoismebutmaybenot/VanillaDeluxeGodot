@@ -32,7 +32,11 @@ var bounce_count := 0
 var coin_count := 0
 var pop_count := 0
 var coin_mask := PackedInt32Array()
-var coins: Array[Character] = []
+var coins := {}  # separate pool per genuine imported model
+var coin_counts := {}
+var prop_count := 0
+var props := {}
+var _prop_counts := {}
 var _active_cells := {}
 var _gone_cells := {}
 var _last_area := ""
@@ -63,7 +67,8 @@ func open(rom: PackedByteArray) -> void:
 	actors.library.round_shapes = false
 	actors.players.imported_only = true
 	actors.open(rom)
-	actors.library.prepare("x:coin")
+	for key in ["x:coin", "x:coin_blue", "x:coin_red"]: actors.library.prepare(key)
+	for key in Library.Table.HYBRID_PROPS: actors.library.prepare("h:"+key)
 	# HdScene normally owns this extra scenery node. Hybrid never draws it, but must still free it.
 	actors.small.scenery.visible = false
 	actors.small.add_child(actors.small.scenery)
@@ -119,8 +124,22 @@ static func block_face(id: int) -> String:
 	return ""
 
 
+static func coin_tile(id: int) -> String:
+	if id == HdFeed.BLUE_COIN: return "x:coin_blue"
+	return "x:coin" if id in COIN_TILES else ""
+
+
 static func is_coin_tile(id: int) -> bool:
-	return id in COIN_TILES
+	return coin_tile(id) != ""
+
+
+static func coin_sprite(known: Array) -> String:
+	if known.size() < 8 or known[0] != "coin": return ""
+	var c: Color = known[4]
+	# The reader's green/red tag is also used for mushrooms. The normal gold
+	# coin is tagged green, so distinguish blue by its actual average colour.
+	if c.b > c.r * 1.16 and c.b > c.g * 1.08: return "x:coin_blue"
+	return "x:coin_red" if known[7] == "red" else "x:coin"
 
 
 func _tile(key: String, place: Vector3, zoom := 1.0) -> void:
@@ -142,21 +161,58 @@ func _tile(key: String, place: Vector3, zoom := 1.0) -> void:
 	stage_count += 1
 
 
-func _coin(place: Vector3, red := false) -> bool:
-	# Use the genuine shared Wii U model, never a DS model with a different name.
-	if coins.size() == coin_count:
-		var c: Character = actors.library.character("x:coin")
+func _coin(place: Vector3, key: String) -> bool:
+	# Use the genuine shared Wii U model, never a DS model or a tinted gold substitute.
+	if key == "": return false
+	var pool: Array = coins.get_or_add(key, [])
+	var count: int = coin_counts.get(key, 0)
+	if pool.size() == count:
+		var c: Character = actors.library.character(key)
 		if c == null: return false
 		if c.model.data.source != "wiiu":
 			c.free(); return false
-		tiles_node.add_child(c); coins.append(c)
-	var c := coins[coin_count]
+		tiles_node.add_child(c); pool.append(c)
+	var c: Character = pool[count]
 	var scale_to := 15.0 / maxf(Library._tall(c.model.data), 1.0)
 	var yaw := fposmod(feed.time * 60.0 * TAU / 64.0, TAU)
 	c.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_to), place + Vector3(0, -7.5, 0))
-	c.tint(Actor.RED_COIN if red else Color.WHITE)
 	c.visible = true
+	coin_counts[key] = count + 1
 	coin_count += 1
+	return true
+
+
+## These visual actor sprites have actual matching Wii U models in the player's
+## files. Do not classify a hidden switch's full brick as the switch itself.
+static func prop_sprite(kind: int, box: Rect2i, full: float) -> String:
+	if kind == 0x79 and box.size.x >= 20 and box.size.y >= 12: return "h:W_yougan"
+	if kind in [0xf3,0xf5,0xf7] and full >= 1.0 and box.size == Vector2i(16,16): return ""
+	if kind not in [0xf2,0xf3,0xf4,0xf5,0xf6,0xf7] or box.size.x < 12 or box.size.x > 24 or box.size.y < 3 or box.size.y > 18: return ""
+	return "h:switch_question" if kind in [0xf2,0xf3] else "h:switch_p" if kind in [0xf4,0xf5] else "h:switch_mark"
+
+
+func _prop(key: String, place: Vector3, extent: Vector2, turn: Basis) -> bool:
+	var pool: Array = props.get_or_add(key,[])
+	var count: int = _prop_counts.get(key,0)
+	if pool.size() == count:
+		var c: Character = actors.library.character(key)
+		if c == null: return false
+		if c.model.data.source != "wiiu": c.free(); return false
+		var lo := Vector3(INF,INF,INF); var hi := -lo
+		for surface in c.model.data.surfaces:
+			for p: Vector3 in surface.pos:
+				lo = lo.min(p); hi = hi.max(p)
+		if hi.x <= lo.x or hi.y <= lo.y:
+			c.free(); return false
+		tiles_node.add_child(c); pool.append([c,lo,hi])
+	var row: Array = pool[count]
+	var c: Character = row[0]
+	var lo: Vector3 = row[1]; var hi: Vector3 = row[2]
+	var scale_to := Vector3(extent.x / (hi.x-lo.x), extent.y / (hi.y-lo.y), extent.x / (hi.x-lo.x))
+	c.transform = Transform3D(turn * Basis.from_scale(scale_to),place - turn*((lo+hi)*scale_to*0.5))
+	c.visible = true
+	_prop_counts[key] = count + 1
+	prop_count += 1
 	return true
 
 
@@ -195,20 +251,50 @@ func _objects(block: PackedByteArray, s: PackedInt32Array, cells: Dictionary) ->
 		var o := i*C.SIZE
 		if s[o+C.FLAGS] & (F.SCREEN | F.WINDOW) or s[o+C.PRIORITY] >= 2: continue
 		var name: Array = actors._reader.what(keys[i])
+		var coin_key := coin_sprite(name)
+		var k := s[o+C.KIND]
+		if coin_key == "" and (k not in [0xf0,0xf1,0xf2,0xf3,0xf4,0xf5,0xf6,0xf7,0x79] or not name.is_empty()): continue
 		var q: Dictionary = actors.small._look.get(keys[i],{})
 		if q.is_empty(): continue
 		var box: Rect2i = q.box
-		var k := s[o+C.KIND]
 		var center := Vector2(s[o+C.X],s[o+C.Y])/4096.0 + Vector2(s[o+C.BOX_W],s[o+C.BOX_H])*0.5
 		var group := sprite_group(block,s,o)
 		if group < 0: continue
-		if not name.is_empty() and name[0] == "coin":
+		if coin_key != "":
 			# Only the coin itself (never a bubble, score number or HUD sprite).
-			if not _coin(Vector3(center.x,-center.y,0.0),name[7] == "red"): continue
+			if not _coin(Vector3(center.x,-center.y,0.0),coin_key): continue
 			block.encode_float(group+80,0.0)
 			pop_count += 1; hidden_sprites += 1
 			continue
-		if k not in [0xf0,0xf1,0xf3,0xf5,0xf7] or not name.is_empty(): continue
+		var key := prop_sprite(k,box,q.full) if name.is_empty() else ""
+		if key != "":
+			# Do not replace a sprite with an unrelated 3D batch if the same actor
+			# already has an imported model, and do not lose native mask ownership.
+			var same_model := false
+			var own := s[o+C.OBJECT]
+			var batches: PackedInt32Array = feed.lists.get("d3_batch",PackedInt32Array())
+			if own != 0:
+				for b in range(0,batches.size(),HdFeed.Batch.SIZE):
+					if batches[b+HdFeed.Batch.OBJECT] == own and batches[b+HdFeed.Batch.KIND] == 4: same_model = true; break
+			if same_model: continue
+			var ext := Vector2(box.size)
+			var shift := Vector2(box.position)+ext*0.5-Vector2(s[o+C.W],s[o+C.H])*0.5
+			var turn := Basis.IDENTITY
+			if s[o+C.FLAGS] & F.AFFINE:
+				# The switch must keep the exact size the DS presents as it is pressed.
+				# Rotation or shear with an unknown pivot retains the actual DS sprite.
+				if s[o+C.PB] != 0 or s[o+C.PC] != 0 or s[o+C.PA] <= 0 or s[o+C.PD] <= 0: continue
+				var grow := Vector2(256.0 / s[o+C.PA],256.0 / s[o+C.PD])
+				ext *= grow; shift *= grow
+			else:
+				if s[o+C.FLAGS] & F.HFLIP: shift.x *= -1; turn = Basis(Vector3.UP,PI)*turn
+				if s[o+C.FLAGS] & F.VFLIP: shift.y *= -1; turn = Basis(Vector3.BACK,PI)*turn
+			var at := center + shift
+			if _prop(key,Vector3(at.x,-at.y,0.0),ext,turn):
+				block.encode_float(group+80,0.0)
+				hidden_sprites += 1
+			continue
+		if k not in [0xf0,0xf1,0xf3,0xf5,0xf7]: continue
 		if box.size.x < 14 or box.size.y < 14 or (k >= 0xf3 and (q.full < 1.0 or box.size != Vector2i(16,16))): continue
 		var chosen := ""
 		var near := 20.0
@@ -238,8 +324,10 @@ func _objects(block: PackedByteArray, s: PackedInt32Array, cells: Dictionary) ->
 # real replacement is already loaded; the Hybrid compositor makes those cells
 # transparent to the lower scenery. No actual native tile or shared texture is edited.
 func _blocks_and_coins(block: PackedByteArray, s: PackedInt32Array) -> void:
-	stage_count = 0; bounce_count = 0; coin_count = 0; pop_count = 0
+	stage_count = 0; bounce_count = 0; coin_count = 0; pop_count = 0; prop_count = 0
+	_prop_counts.clear()
 	coin_mask.clear()
+	coin_counts.clear()
 	var seen: PackedInt32Array = feed.lists.get("level_tiles",PackedInt32Array())
 	var cells := {}
 	var mask_layer := -1
@@ -269,9 +357,10 @@ func _blocks_and_coins(block: PackedByteArray, s: PackedInt32Array) -> void:
 			coin_mask = PackedInt32Array([seen[0],seen[1],seen[2],seen[3],offset.x,offset.y,mask_layer])
 			coin_mask.resize(7+total)
 			for j in total:
-				if not is_coin_tile(HdFeed._switched(seen[4+j],flags)): continue
+				var key := coin_tile(HdFeed._switched(seen[4+j],flags))
+				if key == "": continue
 				var place := Vector3((seen[0]+j%seen[2])*16.0+8,-(seen[1]+j/seen[2])*16.0-8,0)
-				if _coin(place): coin_mask[7+j] = 1
+				if _coin(place,key): coin_mask[7+j] = 1
 	for cell in _gone_cells.keys():
 		if feed.step - _gone_cells[cell][1] > 90: _gone_cells.erase(cell)
 	if coin_count == 0: coin_mask.clear()
@@ -281,7 +370,10 @@ func _blocks_and_coins(block: PackedByteArray, s: PackedInt32Array) -> void:
 		_tile(cells[cell],Vector3(cell.x*16.0+8,-cell.y*16.0-8,0))
 	_active_cells = cells
 	for i in range(stage_count,tiles.size()): tiles[i].visible = false
-	for i in range(coin_count,coins.size()): coins[i].visible = false
+	for key in coins:
+		for i in range(coin_counts.get(key,0),coins[key].size()): coins[key][i].visible = false
+	for key in props:
+		for i in range(_prop_counts.get(key,0),props[key].size()): props[key][i][0].visible = false
 
 
 func apply(core: RefCounted, lists: Dictionary, block: PackedByteArray, target: Vector2i) -> PackedByteArray:
