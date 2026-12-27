@@ -123,6 +123,7 @@ func set_style(value: String) -> void:
 		return
 	style_name = value
 	_warm_ended = false
+	LookGuard.trying(value)
 	if _rom: map.choose_wiiu(value.begins_with(WIIU_STYLE))
 	for area: String in _worlds.keys():
 		if area != _area:
@@ -516,6 +517,7 @@ func show_moment(t: float, window: Vector2) -> void:
 	if _on_map:
 		map.show_moment(feed, t)
 		return
+	if world and not _ready_world and _coming == "": LookGuard.drawn(style_name)
 	camera.follow(feed, t, window)
 	pieces.show_moment(feed, t)
 	sprites.show_moment(feed, t)

@@ -16,11 +16,10 @@ vec2 stone(vec2 p) {
 	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
 		vec2 q = c + vec2(float(x), float(y));
 		vec2 a = rnd2(q + 4.0), b = rnd2(q + 30.0);
-		if (b.x > 0.34) continue;
 		vec2 d = p - (q + 0.25 + 0.5 * a) * vec2(17.0, 13.0);
 		float r = 1.8 + 2.2 * b.y;
 		float l = length(d * vec2(0.75, 1.05)) - r;
-		if (l < best.x) best = vec2(l, a.x);
+		if (b.x <= 0.34 && l < best.x) best = vec2(l, a.x);     // no jump out of the loop: older Intel drivers may not get over it
 	}
 	return best;
 }
@@ -40,7 +39,7 @@ void fragment() {
 	c = mix(c, paper.rgb * mix(vec3(0.86, 0.74, 0.58), vec3(0.72, 0.68, 0.66), s.y), smoothstep(0.3, -0.3, s.x) * 0.85);
 	float border;
 	c = wash(c, UV, 0.0, border);
-	wet = border;
+	BACKLIGHT = vec3(border);
 	float lead = texture(noise, UV / 24.0).b;
 	c = mix(c, pencil.rgb, smoothstep(0.42, 0.10, abs(s.x)) * 0.75 * smoothstep(0.25, 0.5, lead));
 	float hatch = abs(fract((UV.x + UV.y * 0.9 + wob.x * 5.0) / 1.9) - 0.5);

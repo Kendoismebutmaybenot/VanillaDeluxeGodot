@@ -11,7 +11,11 @@ signal note(text: String)               # for the short message over the game
 
 enum Tell { ON = 1, OFF, LOGIN_PASSWORD, LOGIN_TOKEN, LOGOUT, ANSWER, LIST }     # RA_* in core/achievements/achievements.h
 
+enum Site { UNKNOWN, ACCEPTS, REFUSES }
+
 const HOST := "https://retroachievements.org"
+const USA := "46e614880c985b2bd662965cd7464c9e"      # what the site calls the USA version of the game file
+const REFUSED_FROM := 1000000000        # numbers of files the site knows but does not accept
 const LIBRARY := "rcheevos/12.5"        # what rcheevos calls itself, for the sign-in before a game runs. The same is sent all the time
 const WAIT := 30.0                      # seconds for one request
 const AGAIN := 20.0                      # seconds until the next try when the site was not there
@@ -28,6 +32,8 @@ var game := {}                          # what the server said about the game: t
 var trouble := ""                       # why nothing works at the moment, "" = all is well
 var busy := false                       # the player waits for the sign-in
 var library := LIBRARY
+var site := Site.UNKNOWN                # does it accept the game file? Asked when the page is opened, before anybody signs in
+var _asking := false
 var _token := ""
 var _core: RefCounted                   # the game that is connected
 var _open := 0                          # requests that must not get lost: earned achievements on their way
@@ -75,6 +81,21 @@ func signed_in() -> bool:
 
 
 # --- What the player does -----------------------------------------------------------------------
+
+## No name and no password is needed for this question.
+func ask_site() -> void:
+	if site != Site.UNKNOWN or _asking: return
+	_asking = true
+	_send(host() + "/dorequest.php", "r=gameid&m=" + USA, "", func(status: int, body: PackedByteArray) -> void:
+		_asking = false
+		var json := JSON.new()
+		var d: Dictionary = json.data if status == 200 and json.parse(body.get_string_from_utf8()) == OK and json.data is Dictionary else {}
+		if d.get("Success") != true or not d.get("GameID") is float: return      # no answer: the page stays as it is
+		site = Site.ACCEPTS if d.GameID > 0 and d.GameID < REFUSED_FROM else Site.REFUSES
+		if (site == Site.REFUSES) == (trouble == "cheevo.refused"): return       # nothing new to show, and somebody may be typing
+		trouble = "cheevo.refused" if site == Site.REFUSES else ""
+		changed.emit())
+
 
 ## The password goes out once, and the server answers with a token.
 func sign_in(name: String, password: String) -> void:
@@ -216,7 +237,11 @@ func _take(d: Dictionary) -> void:
 			if d.text == "offline":
 				_unreachable()
 				return
-			trouble = "cheevo.version" if d.text == "version" else "cheevo.unknown"
+			trouble = {"version": "cheevo.version", "refused": "cheevo.refused"}.get(d.text, "cheevo.unknown")
+			if d.text == "refused":
+				site = Site.REFUSES
+				game = {}
+				list = []
 			_say(UiText.t(trouble))
 			changed.emit()
 		"unlocked":

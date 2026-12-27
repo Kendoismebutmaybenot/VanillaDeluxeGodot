@@ -198,6 +198,7 @@ const TABLES := {"en": {
 	"cheevo.broken": "This one cannot work in this version of the game.", "cheevo.next": "Achievements count from the next start of the game.",
 	"cheevo.ready": "RetroAchievements, casual mode: %d of %d earned", "cheevo.none": "RetroAchievements: signed in, but this game has no achievements there.",
 	"cheevo.version": "Achievements need the USA version of the game file.", "cheevo.unknown": "RetroAchievements does not know this game file.",
+	"cheevo.refused": "RetroAchievements does not accept the USA version of this game at the moment, so nothing can be earned yet.",
 	"cheevo.got": "Achievement: %s (%d)", "cheevo.all": "You have earned every achievement of this game!",
 	"cheevo.waits": "No connection. Your achievement is sent as soon as there is one. Keep the game open.", "cheevo.sent": "Your achievements have arrived.",
 	"opt.rom": "Game File", "opt.rom.help": "Choose a different copy of the DS game. Your save data stays.",

@@ -39,6 +39,7 @@ func _ready() -> void:
 		for n: Node in [view, bug, cheevos, _toast_view, egg]: n.free()
 		add_child(LaunchSetup.new())
 		return
+	LookGuard.at_start()
 	GfxShaders.lay_out()
 	UiWork.stop = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -72,6 +73,7 @@ func _exit_tree() -> void:
 	if CoreInput.shared().devices_changed.is_connected(_devices_changed):
 		CoreInput.shared().devices_changed.disconnect(_devices_changed)
 	UiWork.finish_all()
+	LookGuard.at_end()
 	UiSettings.listeners.erase(_setting_changed)
 
 
@@ -186,8 +188,16 @@ func show_only(s: UiScreen) -> void:
 	_drop_all()
 	push(s)
 	if s is MainMenu: GfxUpscale.begin_early()
-	if s is MainMenu and view.game == null and not _greet():
+	if s is MainMenu and view.game == null and not _look_went_back() and not _greet():
 		_prepare_deluxe()
+
+
+## A look that closed the program the last time: said once, see LookGuard. True while the message is open.
+func _look_went_back() -> bool:
+	var look := LookGuard.news()
+	if look == "": return false
+	push(AskScreen.tell(tr("The game closed while the look %s was getting ready.") % tr(MenuLook.word(look)) + "\n" + tr("The look is Clean again. A newer driver for your graphics card may help.")))
+	return true
 
 
 func _prepare_deluxe() -> void:

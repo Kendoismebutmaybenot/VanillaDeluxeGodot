@@ -38,6 +38,7 @@ func build() -> void:
 	wall = false
 	cheevos.changed.connect(_renew)
 	cheevos.ask_list()
+	cheevos.ask_site()
 	_fill()
 
 
@@ -56,6 +57,9 @@ func _fill() -> void:
 		add(UiItem.make("out", UiText.t("cheevo.out"), Color8(210, 50, 45), func(): app.push(AskScreen.ask(UiText.t("cheevo.out.sure"), cheevos.sign_out))))
 		add(UiItem.make("back", UiText.t("back"), Color8(50, 50, 55), back))
 		prompts = [["sides", "select"], ["updown", "cheevo.scroll"], ["back", "back"]]
+	elif cheevos.site == Cheevos.Site.REFUSES:      # nobody has to type a password for nothing
+		add(UiItem.make("back", UiText.t("back"), Color8(50, 50, 55), back))
+		prompts = [["back", "back"]]
 	else:
 		for id: String in ["name", "word"]:
 			var f := Field.new()
@@ -92,7 +96,7 @@ func place() -> void:
 			"in": i.rect = Rect2(V.x / 2.0 - 330, b.end.y - 84, 310, 58)
 			"on": i.rect = Rect2(b.position.x + 40, b.end.y - 84, 330, 58)
 			"out": i.rect = Rect2(b.position.x + 400, b.end.y - 84, 270, 58)
-			"back": i.rect = Rect2(b.position.x + 700, b.end.y - 84, 260, 58) if cheevos.signed_in() else Rect2(V.x / 2.0 + 20, b.end.y - 84, 310, 58)
+			"back": i.rect = Rect2(b.position.x + 700, b.end.y - 84, 260, 58) if cheevos.signed_in() else Rect2(V.x / 2.0 + (20 if cheevos.site != Cheevos.Site.REFUSES else -155), b.end.y - 84, 310, 58)
 
 
 func paint(d: MenuDraw) -> void:
@@ -107,7 +111,7 @@ func paint(d: MenuDraw) -> void:
 		return
 	d.text_box(UiText.t("cheevo.about"), Vector2(V.x / 2.0, b.position.y + 82), SC, W - 90.0, 32, MenuDraw.WHITE2, 1)
 	var line := UiText.t("cheevo.busy") if cheevos.busy else UiText.t(cheevos.trouble) if cheevos.trouble != "" else UiText.t("cheevo.safe")
-	d.text_box(line, Vector2(V.x / 2.0, b.position.y + 366), SC, W - 90.0, 32, MenuDraw.GOLD if cheevos.trouble != "" and not cheevos.busy else MenuDraw.WHITE2, 1)
+	d.text_box(line, Vector2(V.x / 2.0, b.position.y + (366 if cheevos.site != Cheevos.Site.REFUSES else 236)), SC, W - 90.0, 32, MenuDraw.GOLD if cheevos.trouble != "" and not cheevos.busy else MenuDraw.WHITE2, 1)
 
 
 func _paint_list(d: MenuDraw, b: Rect2) -> void:

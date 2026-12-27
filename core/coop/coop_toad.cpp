@@ -20,7 +20,7 @@ namespace {
 #include "toad_shape.inl"
 
 enum { NOTHING, BODY, HEAD, HEAD_DONE };
-enum { OUTFIT_USUAL, OUTFIT_FIRE, FIXED = 8, IN_OUTFIT = 5, HEAD_SCALE = 4 };  // the heads in toad_shape.inl are four times as small
+enum { OUTFIT_USUAL, OUTFIT_FIRE, FIXED = 8, IN_OUTFIT = 18, ALL = FIXED + 5 * IN_OUTFIT, HEAD_SCALE = 4 };  // the heads in toad_shape.inl are four times as small
 const s32 kSize[2] = {0x99a, 0xb16};  // 0.6 and 0.693
 
 struct { s32 part, small, who, outfit, unscale; } sNow;
@@ -43,7 +43,7 @@ void send(const u32 *p, u32 count, bool on_bones) {
     while (p < end) {
         const u32 c = *p & 255, corners = *p >> 8;
         p++;
-        if (c != colour) op1(0x2b, sNow.who * 33 + (c < FIXED ? c : c + sNow.outfit * IN_OUTFIT));
+        if (c != colour) op1(0x2b, sNow.who * ALL + (c < FIXED ? c : c + sNow.outfit * IN_OUTFIT));
         colour = c;
         op1(0x40, 2);
         for (u32 i = 0; i < corners; i++, p += 3) {

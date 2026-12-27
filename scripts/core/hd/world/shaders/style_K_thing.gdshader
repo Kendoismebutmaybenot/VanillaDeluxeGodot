@@ -62,7 +62,7 @@ void fragment() {
 	}
 	float border;
 	c = wash(c, p, turned, border);
-	wet = border;
+	BACKLIGHT = vec3(border);
 	if (light_side > 0.0) {
 		float x = dot(NORMAL, (VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz) + border * 0.10;
 		c = mix(c, paper.rgb, light_side * smoothstep(0.10, 0.04, abs(x + 0.55)) * step(a.y, 0.6));

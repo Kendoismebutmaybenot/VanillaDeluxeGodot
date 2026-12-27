@@ -224,6 +224,7 @@ func animate() -> void:
 	if _task < 0 and shown != CoreOptions.deluxe_style() and m.now - _asked_at >= (WAIT if world else 0.0):
 		_make(CoreOptions.deluxe_style())
 	if world:
+		if _task < 0: LookGuard.drawn(shown)
 		var high := 176.0
 		var wide := high * size.x / size.y
 		var zone: Rect2i = _course.views[0]
@@ -240,6 +241,7 @@ func _make(style: String) -> void:
 	RomStore.level_table("unt", 0)      # reads its table now, so the thread only looks things up
 	HdTheme.low_detail = CoreOptions.deluxe_quality() == 0
 	_making = style
+	LookGuard.trying(style)
 	_task = UiWork.add(func() -> void:
 		if _course == null:
 			_course = _piece()

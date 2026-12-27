@@ -4,7 +4,7 @@ uniform float pool = 0.5;        // more paint where the shape turns away
 uniform vec4 shadow_wash : source_color = vec4(0.36, 0.34, 0.60, 1.0);
 uniform float haze = 0.0;
 uniform vec4 paper : source_color = vec4(0.98, 0.95, 0.87, 1.0);
-varying float wet;               // moves the border of the light
+// BACKLIGHT.x moves the border of the light: set in fragment(), read in light()
 
 vec3 wash(vec3 c, vec2 p, float turned, out float border) {
 	float big = texture(noise, p / 330.0).r + (texture(noise, p / 120.0 + 0.3).r - 0.5) * 0.5;
@@ -20,7 +20,7 @@ vec3 wash(vec3 c, vec2 p, float turned, out float border) {
 }
 
 void light() {
-	float lit = dot(NORMAL, LIGHT) * mix(1.0, ATTENUATION, 0.9) + wet * 0.30;
+	float lit = dot(NORMAL, LIGHT) * mix(1.0, ATTENUATION, 0.9) + BACKLIGHT.x * 0.30;
 	float half_ = smoothstep(0.20, 0.30, lit);
 	float full = smoothstep(0.44, 0.60, lit);
 	float tide = half_ * (1.0 - smoothstep(0.30, 0.42, lit));   // paint gathers at the tide of a wash

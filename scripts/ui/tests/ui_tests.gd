@@ -267,9 +267,37 @@ func _settings() -> void:
 		UiSettings.put(row, 10)
 	ok(UiSettings.SPLIT_SOUND, "music and effects can be set")
 	_ds_options()
+	_look_guard()
 	UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
 	UiSettings.values.more = 1              # every row, see _options_few
 	UiSettings.values.look = STYLE
+
+
+## A look that closes the program is taken back at the next start, see LookGuard.
+func _look_guard() -> void:
+	var before := [LookGuard.file, CoreOptions.deluxe_style(), LookGuard._trying, LookGuard._good.duplicate()]
+	LookGuard.file = "user://look_guard_test.txt"; LookGuard._trying = ""; LookGuard._good.clear()
+	CoreOptions.set_deluxe_style("K_storybook")
+	LookGuard.trying("K_storybook")
+	ok(FileAccess.file_exists(LookGuard.file), "a look is written down before its shaders are made")
+	LookGuard.at_start()                              # as if the program had ended here
+	eq([CoreOptions.deluxe_style(), LookGuard.news(), LookGuard.news()], ["clean", "K_storybook", ""], "after a crash the look is Clean, and that is said once")
+	ok(not FileAccess.file_exists(LookGuard.file), "and the start after that is a normal one")
+	CoreOptions.set_deluxe_style("L_wool")
+	LookGuard.trying("L_wool")
+	for i in LookGuard.ENOUGH: LookGuard.drawn("L_wool")
+	ok(not FileAccess.file_exists(LookGuard.file), "a look that was drawn is good")
+	LookGuard.trying("clean"); LookGuard.trying("L_wool")
+	ok(not FileAccess.file_exists(LookGuard.file), "and is not written down again")
+	LookGuard.trying("J_paper")
+	LookGuard.at_end()
+	LookGuard.at_start()
+	eq([CoreOptions.deluxe_style(), LookGuard.news()], ["L_wool", ""], "closing the program while a look gets ready changes nothing")
+	LookGuard.trying("J_paper"); LookGuard._trying = ""; LookGuard.trying("J_paper")
+	LookGuard.at_start()
+	eq([CoreOptions.deluxe_style(), LookGuard.news()], ["L_wool", ""], "a look that is not the chosen one any more is left alone")
+	LookGuard.at_end()
+	LookGuard.file = before[0]; CoreOptions.set_deluxe_style(before[1]); LookGuard._trying = before[2]; LookGuard._good = before[3]
 
 
 ## Sound Mode and Button Layout are kept in the block of the DS save where the game keeps them.

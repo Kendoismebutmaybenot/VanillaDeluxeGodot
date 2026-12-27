@@ -288,6 +288,23 @@ func _run() -> void:
 	ok(await until(func() -> bool: return earned() == [1, 2, 3], 20.0), "Anna is back, and her three come from the server")
 	await leave()
 
+	# The site does not accept the game file, as the real one with the USA version in December 2026
+	await ask("/control?refuse=1")
+	app.start_file("vanilla", 0, 0)
+	ok(await until(func() -> bool: return app.cheevos.trouble == "cheevo.refused", 20.0) and app.cheevos.list.is_empty(), "a file that is not accepted: Anna is told, and there is no made-up achievement in her list")
+	await leave()
+	app.cheevos.sign_out()
+	app.cheevos.site = Cheevos.Site.UNKNOWN
+	app.push(CheevoScreen.make(app.cheevos))
+	ok(await until(func() -> bool: return app.cheevos.trouble == "cheevo.refused", 10.0), "without an account the page says so, too")
+	ok((app.top() as CheevoScreen).items.map(func(i) -> String: return i.id) == ["back"], "and asks for no password")
+	await close_page()
+	await ask("/control?refuse=0")
+	app.cheevos.site = Cheevos.Site.UNKNOWN
+	await sign_in("anna", "first password")
+	ok(app.cheevos.signed_in() and app.cheevos.site == Cheevos.Site.ACCEPTS and app.cheevos.trouble == "", "as soon as the site accepts the file, signing in works by itself")
+	await close_page()
+
 	# What the server saw all the time
 	var list: Array = await ask("/log")
 	ok(list.all(func(q: Dictionary) -> bool: return RegEx.create_from_string("^VanillaDeluxe/[0-9.]+ \\([^)/]+\\) rcheevos/[0-9.]+$").search(q.agent) != null), "one honest user agent: %s" % list[0].agent)

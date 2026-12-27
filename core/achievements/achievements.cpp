@@ -117,9 +117,16 @@ static void tell_game(void) {
     say("\"game\",\"title\":" + quoted(g ? g->title : "") + ",\"count\":" + number(s.num_core_achievements) + ",\"done\":" + number(s.num_unlocked_achievements) + ",\"points\":" + number(s.points_unlocked) +
         ",\"all\":" + number(s.points_core) + ",\"broken\":" + number(s.num_unsupported_achievements));
 }
+// A file the site knows but does not accept has a number of its own, with one made-up achievement that says so
+static const uint32_t REFUSED_FROM = 1000000000;
 static void RC_CCONV on_game(int result, const char *error, rc_client_t *, void *) {
     loading = false;
-    if (result == RC_OK) return tell_game();
+    if (result == RC_OK) {
+        const rc_client_game_t *g = rc_client_get_game_info(client);
+        if (!g || g->id < REFUSED_FROM) return tell_game();
+        rc_client_unload_game(client);
+        return say("\"no_game\",\"text\":\"refused\"");
+    }
     if (result != RC_ABORTED) say("\"no_game\",\"text\":" + std::string(result == RC_NO_GAME_LOADED ? "\"unknown\"" : "\"offline\""));   // offline: no answer, or one that makes no sense
 }
 static void load_game(void) {

@@ -7,6 +7,7 @@ Usage: fake_server.py PORT FOLDER
 It answers the requests rcheevos makes (dorequest.php) like the real one, as its documentation and the tests of rcheevos describe
 them, and remembers for each player what he has earned, in FOLDER/state.json. For the test (scripts/core/tests/cheevo_tests.gd):
   /control?down=1            the server does not answer any more, down=0: it does again
+  /control?refuse=1          the server does not accept the game file, as the real one does with the USA version (December 2026)
   /control?revoke=anna       the token of this player is not good any more
   /control?forget=1          an empty list of requests
   /log                       all requests so far, names of the fields only for password and token
@@ -29,7 +30,7 @@ SET = [(1, "On the Map", "Reach the world map", 1, "0x 03bd34=9"),
        (7, "The Beginning", "Look at the title of the DS game for ten seconds", 1, "0x 03bd34=4_0xX08b668>=600")]
 lock = threading.Lock()
 state = {"tokens": {}, "earned": {}, "count": 0, "requests": 0, "wrong": 0}
-control = {"down": False}
+control = {"down": False, "refuse": False}
 log = []
 
 
@@ -55,6 +56,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(log)
             if "down" in q:
                 control["down"] = q["down"] == "1"
+            if "refuse" in q:
+                control["refuse"] = q["refuse"] == "1"
             if "revoke" in q:
                 state["tokens"].pop(q["revoke"], None)
             if "forget" in q:
@@ -79,6 +82,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def answer(self, q):
         user, what = q.get("u", "").lower(), q.get("r")
+        if what == "gameid":            # nobody has to be signed in for this one
+            return {"Success": True, "GameID": 1000000001 if control["refuse"] else 1}, 200
         if what == "login2":
             if "p" in q and PLAYERS.get(user) == q["p"]:
                 state["count"] += 1
@@ -91,6 +96,11 @@ class Handler(BaseHTTPRequestHandler):
         if state["tokens"].get(user) != q.get("t"):
             return {"Success": False, "Status": 401, "Code": "expired_token", "Error": "The access token has expired"}, 401
         earned = state["earned"].setdefault(user, {})
+        if what == "achievementsets" and control["refuse"]:
+            return {"Success": True, "GameId": 1000000001, "Title": "Unsupported Game Version (Made-up Set)", "ConsoleId": 18, "ImageIconUrl": "", "RichPresenceGameId": 1000000001, "RichPresencePatch": "", "Sets": [{
+                "AchievementSetId": 0, "GameId": 1000000001, "Title": None, "Type": "core", "ImageIconUrl": "", "Leaderboards": [],
+                "Achievements": [{"ID": 101000001, "Title": "Unsupported Game Version", "Description": "This version of the game is known to not work with the defined achievements.", "Flags": 3, "Points": 0,
+                                  "MemAddr": "1=1.300.", "Author": "", "BadgeName": "00000", "Created": 1, "Modified": 1}]}]}, 200
         if what == "achievementsets":
             return {"Success": True, "GameId": 1, "Title": "Made-up Set", "ConsoleId": 18, "ImageIconUrl": "", "RichPresenceGameId": 1, "RichPresencePatch": "Display:\nPlaying", "Sets": [{
                 "AchievementSetId": 1, "GameId": 1, "Title": None, "Type": "core", "ImageIconUrl": "", "Leaderboards": [],
