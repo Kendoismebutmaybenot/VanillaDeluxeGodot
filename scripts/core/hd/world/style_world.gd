@@ -57,7 +57,7 @@ func open(from: HdCourse, style := "H_miniature") -> void:
 	for name in ["gold", "mark"]: look.material(name).set_shader_parameter("shine", look.num("blocks.shine", 0.55))
 	if inside: return
 	shapes = new_shapes()
-	_others = HdProps.not_ground(course.behaviour, course.tileset)
+	_others = HdProps.not_ground(course.behaviour, course.tileset, look)
 	course.behaviour = _soil()
 	_ground_again()
 	things = HdThings.new()

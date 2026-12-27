@@ -905,6 +905,29 @@ func _star_wall() -> ArrayMesh:
 	return m.build(null, look.material("quilt"))
 
 
+## The red bridge under the boss of a castle: two links, each with a rivet, and the darker links below them.
+func _bridge() -> ArrayMesh:
+	var m := HdMesh.new()
+	m.tint = _c("bridge_dark").darkened(0.45)
+	m.xf.origin = Vector3(0, 1.2, 0)
+	m.add_round_box(Vector3(16, 11.0, 11.0), 0.3, 1)
+	for x: float in [-4.0, 4.0]:
+		m.tint = _c("bridge")
+		m.xf.origin = Vector3(x, 3.5, 0)
+		m.add_round_box(Vector3(7.5, 9.0, 15.8), 1.0, 3)
+		m.tint = _c("bridge").lightened(0.16)
+		m.xf.origin = Vector3(x, 3.6, 7.7)
+		m.add_plate(PackedVector2Array([Vector2(-2.5, -3.2), Vector2(2.5, -3.2), Vector2(2.5, 3.2), Vector2(-2.5, 3.2)]), 0.8, 0.3, 2)
+		m.tint = _c("bridge_dark")
+		for bar: Vector2 in [Vector2(3.6, 1.2), Vector2(1.6, 2.8)]:
+			m.xf.origin = Vector3(x, 3.4, 8.3)
+			m.add_round_box(Vector3(bar.x, bar.y, 0.9), 0.35, 2)
+		m.tint = _c("bridge_dark").lightened(0.06)
+		m.xf.origin = Vector3(x, -4.2, 0)
+		m.add_round_box(Vector3(6.6, 4.6, 13.6), 0.8, 3)
+	return m.build(null, look.material("used"))
+
+
 ## Half high ledge of two stones in the upper half of a tile.
 func _ledge() -> ArrayMesh:
 	var m := HdMesh.new()

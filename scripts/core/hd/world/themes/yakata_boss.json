@@ -1,6 +1,7 @@
 {
 	"title": "Castle, room of the boss",
 	"from": "yakata",
+	"tiles": {"bridge": [352]},
 	"things": [ { "shape": "statue_bowser", "z": -20, "ids": [[368, 369, 370], [384, 385, 386], [371, 372, 373], [387, 388, 389]] } ],
 	"after": {
 		"background": [

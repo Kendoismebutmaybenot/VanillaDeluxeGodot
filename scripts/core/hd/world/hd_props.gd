@@ -86,9 +86,10 @@ static func kinds_of(tileset: String, behaviour := {}) -> Dictionary:
 	return out
 
 
-## Tiles of the ground that are none in the picture
-static func not_ground(behaviour: Dictionary, tileset := "") -> Dictionary:
+## Tiles of the ground that are none in the picture. look: its red bridge is one of HdThings.
+static func not_ground(behaviour: Dictionary, tileset: String, look: HdTheme) -> Dictionary:
 	var out := {}
+	for id in look.get_at("tiles.bridge", []): out[int(id)] = true
 	for id in KINDS.get(tileset, {}).get("board", []): out[id] = true
 	for id: int in behaviour:
 		if kind_of_value(behaviour[id]) != "": out[id] = true

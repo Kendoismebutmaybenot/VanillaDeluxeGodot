@@ -2,6 +2,7 @@
 	"title": "Bowser's hall",
 	"ground_first": 256,
 	"ground_last": 1023,
+	"tiles": {"bridge": [352]},
 	"grass": {
 		"cover": 0
 	},
