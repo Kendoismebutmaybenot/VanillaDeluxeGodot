@@ -5,6 +5,7 @@
 #include "../input/fast_input.h"
 #include "../input/gc_adapter.h"
 #include "../platform/host_save.h"
+#include "discord_pipe.h"
 #include "gd.h"
 #include "../hw/snd_out.h"
 #include "link_client.h"
@@ -691,6 +692,35 @@ const gd::MethodDef adapter_methods[] = {
     {"inject_report", adapter_inject, 1, {BYTES}, NIL},  // tests only
 };
 
+// ---------------------------------------------------------------- Discord
+void discord_open_(void *, const void *const *args, Var &ret) { ret = Var::boolean(discord_open((int) gd::to_int(args[0]))); }
+void discord_close_(void *, const void *const *, Var &) { discord_close(); }
+void discord_write_(void *, const void *const *args, Var &ret) {
+    const gd::View d(args[0]);
+    ret = Var::boolean(d.type == BYTES && d.size > 0 && discord_write((const uint8_t *) d.data, (int) d.size));
+}
+// What came in. Empty = nothing. Not open any more: see is_open
+void discord_read_(void *, const void *const *, Var &ret) {
+    static uint8_t room[65536];
+    const int n = discord_read(room, sizeof room);
+    if (n < 0) discord_close();
+    gd::Packed out(BYTES);
+    out.resize(n > 0 ? n : 0);
+    if (n > 0) memcpy(out.data(), room, (size_t) n);
+    ret = out.var();
+}
+void discord_register_(void *, const void *const *args, Var &ret) {
+    const gd::View d(args[0]);
+    ret = Var::boolean(d.type == BYTES && d.size > 0 && discord_register((const char *) d.data, (int) d.size));
+}
+const gd::MethodDef discord_methods[] = {
+    {"open", discord_open_, 1, {INT}, BOOL},
+    {"close", discord_close_, 0, {}, NIL},
+    {"write", discord_write_, 1, {BYTES}, BOOL},
+    {"read", discord_read_, 0, {}, BYTES},
+    {"register", discord_register_, 1, {BYTES}, BOOL},
+};
+
 // ---------------------------------------------------------------- start and end
 void *make_nothing() { return malloc(1); }  // the objects have no data of their own
 void free_nothing(void *p) { free(p); }
@@ -698,11 +728,13 @@ void free_nothing(void *p) { free(p); }
 #define COUNT(a) (int) (sizeof(a) / sizeof *(a))
 const gd::ClassDef core_class = {"NsmbCore", make_nothing, free_nothing, core_methods, COUNT(core_methods)};
 const gd::ClassDef adapter_class = {"NsmbAdapter", make_nothing, free_nothing, adapter_methods, COUNT(adapter_methods)};
+const gd::ClassDef discord_class = {"NsmbDiscord", make_nothing, free_nothing, discord_methods, COUNT(discord_methods)};
 
 void initialize(void *, GDExtensionInitializationLevel level) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
     gd::add_class(core_class);
     gd::add_class(adapter_class);
+    gd::add_class(discord_class);
 }
 
 void deinitialize(void *, GDExtensionInitializationLevel level) {
@@ -713,6 +745,8 @@ void deinitialize(void *, GDExtensionInitializationLevel level) {
     link_stop();
     free(game.save);
     game.save = nullptr;
+    discord_close();
+    gd::remove_class(discord_class);
     gd::remove_class(adapter_class);
     gd::remove_class(core_class);
 }

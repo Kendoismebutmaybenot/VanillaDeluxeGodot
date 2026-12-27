@@ -32,6 +32,11 @@ static func stun() -> Array:
 	return list if list is Array else []
 
 
+## Number of the application at Discord, "" = the status there is off
+static func discord_id() -> String:
+	return str(_get_value("discord", "app_id", "")).strip_edges()
+
+
 static func yougame_id() -> String:
 	return str(_get_value("yougame", "game_id", "")).strip_edges().to_lower()
 

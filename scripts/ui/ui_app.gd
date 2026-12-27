@@ -12,6 +12,8 @@ var bug := BugReport.new()
 var cheevos := Cheevos.new()        # RetroAchievements
 var mode_now := ""
 var _again := Callable()           # starts the same game again after a crash
+var discord := DiscordStatus.new()
+var _minigames := false
 var online_with: NetProvider        # set while an online game runs
 var online_game := ""
 var online_file := -1             # co-op online as the host: the file that keeps the progress
@@ -36,7 +38,7 @@ func _ready() -> void:
 	if LaunchSetup.asked():             # set-up without a window: nothing of the program itself starts
 		set_process(false)
 		set_process_input(false)
-		for n: Node in [view, bug, cheevos, _toast_view, egg]: n.free()
+		for n: Node in [view, bug, cheevos, discord, _toast_view, egg]: n.free()
 		add_child(LaunchSetup.new())
 		return
 	LookGuard.at_start()
@@ -61,6 +63,8 @@ func _ready() -> void:
 	add_child(view)
 	add_child(bug)
 	add_child(cheevos)
+	discord.app = self
+	add_child(discord)
 	cheevos.note.connect(func(text: String) -> void: toast(text, 5.0))
 	_toast_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_toast_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -293,6 +297,7 @@ func start_minigames(players: int) -> void:
 		push(AskScreen.tell(UiText.t("hud.nostart")))
 		return
 	_again = start_minigames.bind(players)
+	_minigames = true
 	view.open(view.game)
 	if players > 1:
 		toast(UiText.t("mini.start"))
@@ -313,6 +318,7 @@ func start_versus() -> void:
 
 ## Starts the game at its own title screen.
 func play_mode(mode: String) -> void:
+	_minigames = false
 	var g: GameSource = make_source.call() if make_source.is_valid() else RunnerSource.new()
 	g.online = online_with
 	g.online_file = online_file if online_with else -1
@@ -349,6 +355,29 @@ func start_online(provider: NetProvider, game: String, file := -1) -> void:
 	online_game = game
 	online_file = file
 	play_mode("deluxe" if game == "coop" and provider.settings.get("files", "") == "deluxe" else "vanilla")
+
+
+func playing_minigames() -> bool: return _minigames or online_with != null and online_game == "minigames"
+
+
+## The room that is open in the menu now, null = none.
+func room() -> NetProvider:
+	for s in stack:
+		if s is MainMenu and s.online.p and s.online.p.state == NetProvider.State.IN_ROOM: return s.online.p
+	return null
+
+
+## Somebody pressed Join on Discord. Asks before a running game is left.
+func join_room(code: String) -> void:
+	if online_with or room(): return
+	DisplayServer.window_request_attention()
+	var go := func() -> void:
+		if view.game: leave_game()
+		var m := MainMenu.at_state(MainMenu.S.ONLINE)
+		show_only(m)
+		m.online.with_code.call_deferred(code)
+	if view.game: push(AskScreen.ask(UiText.t("discord.join") % code, go))
+	else: go.call()
 
 
 ## The next style, with the key. In a running level only the picture changes, nothing stops.

@@ -964,7 +964,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "mute", "mic"], "game": ["powers", "cheevo", "rom", "wiiu", "wii", "boot"]}
+const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "mute", "mic"], "game": ["powers", "cheevo", "rom", "wiiu", "wii", "discord", "boot"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1066,6 +1066,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("rom", [UiText.t("change")], true, _change_rom)
 			add_row.call("wiiu", [UiText.t("opt.wii.no" if WiiUFiles.root() == "" else "opt.wii.yes")], true, _choose_wiiu)
 			add_row.call("wii", [UiText.t("opt.wii.yes" if PortWiiAssets.available() else "opt.wii.no")], true, _choose_wii)
+			if DiscordStatus.can(): add_row.call("discord", t.call(["off", "on"]))
 		"cheats":
 			for k: String in UiSettings.CHEATS: add_row.call(k, t.call(["off", "on"]), app.online_with == null)
 		"save":

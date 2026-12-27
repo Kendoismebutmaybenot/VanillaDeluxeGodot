@@ -1048,6 +1048,31 @@ static void test_evening() {
         CHECK(alive && worst_break < 20 && worst_restart < 20 && worst_quiet < 1);
     }
 }
+// Two friends with the same invitation, as with a room code: the first one gets the place, the other one hears it and disturbs nobody.
+static void test_same() {
+    typedef std::vector<Site *> All;
+    Site a, b, c;
+    CHECK(a.hub.open(0) && b.hub.open(0) && c.hub.open(0));
+    a.room.name = "Anna", b.room.name = "Ben", c.room.name = "Cleo";
+    a.room.host_direct();
+    a.room.most = MAX_PLAYERS;
+    Address l;
+    CHECK(Address::parse(("127.0.0.1:" + std::to_string(a.hub.port())).c_str(), &l));
+    auto come = [&](Site &s, int place) { CHECK(s.room.join_invitation(a.room.invitation(place).c_str())); s.hub.add_address(0, l); CHECK(a.room.take_answer(s.room.answer().c_str())); };
+    come(b, 1);
+    CHECK(until({&a, &b}, 5, [](All &s) { return s[0]->room.member(1).here && s[1]->room.member(0).here; }));
+    come(c, 1);
+    until({&a, &b, &c}, 3, [](All &s) { return !s[2]->room.open(); });
+    printf("    the second one: %s\n", c.room.open() ? "hears nothing" : c.room.error.c_str());
+    CHECK(c.room.open() || c.room.error == "This place is taken already.");
+    CHECK(a.room.member(1).here && a.room.member(1).name == "Ben");
+    c.room.leave(now_us());
+    come(c, 2);                                // the next place
+    CHECK(until({&a, &b, &c}, 8, [](All &s) { return s[0]->room.member(1).here && s[0]->room.member(2).here && s[1]->room.member(0).here && s[2]->room.member(0).here; }));
+    CHECK(a.room.member(1).name == "Ben" && a.room.member(2).name == "Cleo" && b.room.error.empty() && b.room.open());
+    until({&a, &b, &c}, 7, [](All &) { return false; });          // longer than somebody may be silent
+    CHECK(a.room.member(1).here && a.room.member(1).name == "Ben" && a.room.member(2).here && b.room.open() && c.room.open());
+}
 static int sHome[4];
 static void test_home() {
     if (!sHome[2]) return (void) printf("    left out: run tests/fake_home.py\n");
@@ -1079,7 +1104,7 @@ int main(int argc, char **argv) {
     const struct { const char *name; void (*run)(); } tests[] = {
         {"latch", test_latch}, {"clean", test_clean}, {"ping160", test_160}, {"many", test_many}, {"worst", test_worst}, {"four", test_four},
         {"hitch", test_hitch}, {"repair", test_repair}, {"gone", test_gone}, {"bye", test_bye}, {"slow_display", test_slow_display}, {"goodbye", test_goodbye}, {"versions", test_versions}, {"garbage", test_garbage},
-        {"secure", test_secure}, {"smooth", test_smooth}, {"card", test_card}, {"direct", test_direct}, {"seats", test_seats}, {"routers", test_routers}, {"evening", test_evening}, {"home", test_home}};
+        {"secure", test_secure}, {"smooth", test_smooth}, {"card", test_card}, {"direct", test_direct}, {"seats", test_seats}, {"same", test_same}, {"routers", test_routers}, {"evening", test_evening}, {"home", test_home}};
     for (auto &t : tests) {
         if (argc > 5 && strcmp(t.name, "home")) continue;
         if (argc > 1 && !strstr(t.name, argv[1])) continue;

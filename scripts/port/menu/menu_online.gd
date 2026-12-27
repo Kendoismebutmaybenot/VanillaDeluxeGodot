@@ -80,6 +80,19 @@ func quick_text(text: String) -> bool:
 	return true
 
 
+## A code that did not come from the keyboard: joins at once.
+func with_code(code: String) -> void:
+	if list.is_empty(): open()
+	var i := list.find_custom(func(q: NetProvider) -> bool: return q.id() == "code")
+	if i < 0 or list[i].why_not() != "": return
+	_use(i)
+	page = Page.CODE
+	typed = code.to_lower()
+	cell = Vector2i(0, 1)
+	m._go(m.S.ONLINE)
+	_join()
+
+
 func _join_with(word: String) -> void:
 	page = Page.TEXT
 	_copied = ""

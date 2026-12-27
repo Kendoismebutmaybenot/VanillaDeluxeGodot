@@ -272,6 +272,7 @@ func _settings() -> void:
 	_cheats()
 	_driver_guard()
 	_room_codes()
+	_discord()
 	UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
 	UiSettings.values.more = 1              # every row, see _options_few
 	UiSettings.values.look = STYLE
@@ -347,6 +348,80 @@ func _room_codes() -> void:
 	ok(true, "junk from the network does no harm")
 	var net := NetPlay.new(null, "x")
 	eq(net.providers().map(func(q: NetProvider) -> String: return q.id()).slice(1, 3), ["code", "direct"], "codes come first, the long invitation is still there")
+
+
+## The status on Discord, with a stand-in for the Discord program. Nothing real is asked.
+class FakeDiscord extends RefCounted:
+	var said: Array[Dictionary] = []          # {op, m}
+	var answers := PackedByteArray()
+	var there := true
+	func open(_first: int) -> bool: return there
+	func close() -> void: answers.clear()
+	func register(_id: PackedByteArray) -> bool: return true
+	func write(d: PackedByteArray) -> bool:
+		said.append({"op": d.decode_u32(0), "m": JSON.parse_string(d.slice(8).get_string_from_utf8())})
+		return there
+	func read() -> PackedByteArray:
+		var out := answers; answers = PackedByteArray()
+		return out
+	func say(op: int, m: Variant) -> void:
+		var b := JSON.stringify(m).to_utf8_buffer(); var h := PackedByteArray(); h.resize(8); h.encode_u32(0, op); h.encode_u32(4, b.size())
+		answers += h + b
+
+func _discord() -> void:
+	var Config = load("res://scripts/net/net_config.gd")
+	var none := ConfigFile.new(); var some := ConfigFile.new(); some.set_value("discord", "app_id", "123456789012345678")
+	Config.use(none)
+	eq([DiscordStatus.app_id(), DiscordStatus.can()], ["", false], "without a number of the application there is no status")
+	Config.use(some)
+	var s := DiscordStatus.new(); var d := FakeDiscord.new()
+	var a := UiApp.new(); a.skip_start = true
+	s.app = a; s.pipe = d
+	UiSettings.values.discord = 0
+	s._process(20.0)
+	eq(d.said.size(), 0, "switched off nothing is said")
+	UiSettings.values.discord = 1
+	d.there = false
+	s._process(20.0)
+	eq([s.open, d.said.size()], [false, 0], "and nothing without Discord")
+	d.there = true
+	s._process(20.0)
+	eq([s.open, d.said[0].op, d.said[0].m.client_id], [true, DiscordStatus.Op.HELLO, "123456789012345678"], "it says who it is")
+	d.say(DiscordStatus.Op.FRAME, {"evt": "READY"}); d.say(DiscordStatus.Op.PING, {"n": 1})
+	s._process(1.0); s._process(5.0)
+	eq(d.said.map(func(q: Dictionary) -> String: return str(q.m.get("cmd", q.op))), ["0", "SUBSCRIBE", str(DiscordStatus.Op.PONG), "SET_ACTIVITY"], "asks for invitations, answers, and tells the status")
+	eq(d.said[-1].m.args.activity.details, "In the menus", "in the menus")
+	var many := d.said.size()
+	for i in 20: s._process(1.0)
+	eq(d.said.size(), many, "the same is not sent again")
+	var st := GameState.new()
+	eq(DiscordStatus.players(st), ["Mario"] as Array[String], "alone")
+	st.together = 4
+	eq(DiscordStatus.players(st), ["Mario", "Luigi", "Yellow Toad", "Blue Toad"] as Array[String], "four players")
+	var p := FakeProvider.new()
+	p.members.assign([{"id": "0", "name": "Me", "ready": true, "host": true, "me": true, "way": ""}])
+	p.code = "K7QX9M"; p.state = NetProvider.State.IN_ROOM
+	a.online_with = p
+	eq(s.activity().get("state"), "Waiting for friends", "a room without friends")
+	p.members.append({"id": "1", "name": "Hero88go", "ready": true, "host": false, "me": false, "way": "direct"})
+	eq(s.activity().get("state"), "Online with Hero88go", "one friend")
+	p.members.append({"id": "2", "name": "Seimy", "ready": true, "host": false, "me": false, "way": "direct"})
+	eq(s.activity().get("state"), "Online with Hero88go and Seimy", "two friends")
+	ok(not JSON.stringify(s.activity()).contains("K7QX9M"), "the code is not shown to everybody")
+	a.online_with = null
+	d.say(DiscordStatus.Op.FRAME, {"evt": "ACTIVITY_JOIN", "data": {"secret": "../../x"}}); d.say(DiscordStatus.Op.FRAME, {"evt": "ACTIVITY_JOIN", "data": null})
+	s._process(1.0)
+	ok(true, "strange invitations do no harm")
+	d.say(DiscordStatus.Op.CLOSE, {"code": 4000, "message": "Invalid Client ID"})
+	s._process(1.0)
+	eq([s.open, s.trouble], [false, "Invalid Client ID"], "when Discord refuses it is left alone")
+	many = d.said.size()
+	s._process(100.0)
+	eq(d.said.size(), many, "for some minutes")
+	UiSettings.values.discord = 0
+	s._process(1.0)
+	s.free(); a.free()
+	Config.use(null)
 
 
 ## The bits of the cheats go to the running game at once, and to none that is played with a friend.
