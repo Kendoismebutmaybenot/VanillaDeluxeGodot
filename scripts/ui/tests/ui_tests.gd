@@ -2310,6 +2310,7 @@ func _bottom_screen() -> void:
 	eq(RunnerSource.told({"scene": "other", "sub": "none"}, false).sub, "touch", "a scene without a name shows both screens")
 	eq(RunnerSource.told({"scene": "other", "sub": "none"}, true).sub, "none", "but never a black one")
 	eq(RunnerSource.told({"scene": "level", "sub": "panel"}, true).sub, "panel", "levels keep what the core says")
+	eq(RunnerSource.told({"scene": "other", "kind": 385.0, "sub": "none"}, true).sub, "touch", "a minigame keeps both screens while one is black")
 	eq(RunnerSource.told({"scene": "title"}, true).sub, "none", "older cores: black is not shown")
 	eq(RunnerSource.told({"scene": "other", "kind": 13, "sub": "touch"}, false).sub, "none", "the card World 1-1 is one picture from its start on")
 

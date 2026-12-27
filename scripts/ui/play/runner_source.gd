@@ -326,10 +326,12 @@ func state() -> Dictionary:
 ## What the bottom screen is for, when the core does not say it. Scenes it has no name for ("other": the list of the
 ## minigames and more) may need a touch, so both pictures are shown. A bottom screen that stays black is never shown.
 const CARD := 13             # "World 1-1": the lower screen is black from its first picture on
+const MINIGAMES := 385       # they are played below and shown above: both stay, also while one is black between two rounds
 static func told(d: Dictionary, black: bool) -> Dictionary:
 	var sub: String = d.get("sub", "")
 	var want := sub
 	if int(d.get("kind", 0)) == CARD: want = "none"
+	elif int(d.get("kind", 0)) == MINIGAMES: want = "touch"
 	elif black and (sub == "" or d.get("scene") == "other"):
 		want = "none"
 	elif d.get("scene") == "other" and sub in ["", "none"]:

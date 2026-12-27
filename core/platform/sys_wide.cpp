@@ -708,6 +708,16 @@ extern "C" int wide_level_tiles(int32_t *out, int room) {
     return f->around;
 }
 
+// Without those the game switched off, put below the picture (line 192) or never wrote.
+static s32 shown_sprites(const void *oam) {
+    s32 n = 0;
+    for (s32 i = 0; i < 128; i++) {
+        const u16 *a = (const u16 *) oam + i * 4;
+        n += (a[0] >> 8 & 3) != 2 && (a[0] & 0xff) != 192 && (a[0] | a[1] | a[2]) != 0;
+    }
+    return n;
+}
+
 extern "C" void wide_frame_done(int pictures) {
     if (wide_wanted < 256) {
         if (sKept.lastShown != 0) wide_reset();
@@ -726,7 +736,12 @@ extern "C" void wide_frame_done(int pictures) {
     sKept.lastShown = turn + 1;
     u16 *map = (u16 *) G2_GetBG2ScrPtr();
     memcpy(sKept.oam, hw_oam, sizeof sKept.oam);
-    memcpy(hw_oam, f->oam, sizeof sKept.oam);
+    // The minigames put their sprites into OAM while they work, not while they draw: the second pass does not have them. There is nothing
+    // beside the picture in such a scene, so the sprites of the picture itself are the right ones.
+    if (!(f->side.flags & WIDE_LEVEL) && shown_sprites(f->oam) < shown_sprites(hw_oam)) {
+        memset(f->side.spr_id, 0, sizeof f->side.spr_id), memset(f->side.spr_object, 0, sizeof f->side.spr_object);
+        memset(f->side.spr_kind, 0, sizeof f->side.spr_kind), memset(f->side.spr_part, 0, sizeof f->side.spr_part);
+    } else memcpy(hw_oam, f->oam, sizeof sKept.oam);
     for (s32 i = 0; i < f->patches; i++) sKept.map[i] = map[f->patch[i] >> 16], map[f->patch[i] >> 16] = f->patch[i];
     wide_capture(0, &f->side, plain);
     for (s32 i = 0; i < f->patches; i++) map[f->patch[i] >> 16] = sKept.map[i];
