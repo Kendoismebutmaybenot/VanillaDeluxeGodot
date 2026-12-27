@@ -94,7 +94,8 @@ func _ready() -> void:
 	var w := WorldEnvironment.new()
 	w.environment = Environment.new()
 	w.environment.background_mode = Environment.BG_COLOR
-	w.environment.background_color = place.get("sky", Color("6fb7ff"))
+	var haze: Dictionary = _data[_path][3]              # what is behind everything has the colour in which far things disappear
+	w.environment.background_color = place.get("sky", Color(haze.colour.x, haze.colour.y, haze.colour.z) if haze.get("on", false) else Color("6fb7ff"))
 	w.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	w.environment.ambient_light_color = Color.WHITE
 	w.environment.ambient_light_energy = 1.0
@@ -131,18 +132,36 @@ func look_at_start(high: float) -> void:
 	_camera.position = place.eye + Vector3(high * 8.0 / 9.0, 0.0, high * 0.5 / tan(deg_to_rad(place.lens) * 0.5))
 
 
-## The camera of the level, over there.
-func look(camera: Vector3, home: Vector2, time: float) -> void:
+## Where the camera stands over there, from its beginning: along one to one, or less where the level is larger than the scenery.
+func _along(camera: Vector3, home: Vector2, zone: Rect2, away: float, wide: float) -> Vector2:
+	var out: Vector2 = Vector2(camera.x - home.x, camera.y - home.y) * (place.get("rate", Vector2.ONE) as Vector2)
+	if not zone.has_area(): return out
+	var half := camera.z * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5))       # what the level shows, half as high
+	if place.has("top"):
+		var way := maxf(zone.size.y - 2.0 * half, 0.0)
+		out.y = clampf((camera.y + zone.end.y - half) * minf(1.0, place.top / maxf(way, 1.0)), 0.0, place.top)
+	if place.has("wall"):
+		var wall: Array = place.wall
+		var seen: float = (away - wall[2]) * tan(deg_to_rad(place.get("lens", 20.0)) * 0.5) * wide
+		var room := maxf(wall[1] - wall[0] - 2.0 * seen, 0.0)
+		var way := maxf(zone.size.x - 2.0 * half * wide, 0.0)
+		var rate := minf(1.0, room / maxf(way, 1.0))
+		out.x = (wall[0] + wall[1]) * 0.5 + clampf(camera.x - zone.get_center().x, -way * 0.5, way * 0.5) * rate - (place.get("eye", TITLE.eye) as Vector3).x
+	return out
+
+
+## The camera of the level, over there. zone: the part of the level it is in, y down
+func look(camera: Vector3, home: Vector2, time: float, zone := Rect2()) -> void:
 	if _camera == null: return
 	var view := get_viewport()
 	var size := Vector2i(view.get_visible_rect().size) if view else Vector2i(1280, 720)
 	if view is SubViewport: size = (view as SubViewport).size
 	size = size.max(Vector2i(64, 64))
 	if _port.size != size: _port.size = size
-	var rate: Vector2 = place.get("rate", Vector2.ONE)
 	var eye: Vector3 = place.get("eye", TITLE.eye)
 	var away := camera.z * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5)) / tan(deg_to_rad(place.get("lens", 20.0)) * 0.5)      # as near as its lens needs for the same height
-	_camera.position = eye + Vector3((camera.x - home.x) * rate.x, (camera.y - home.y) * rate.y, away)
+	var on := _along(camera, home, zone, away, float(size.x) / size.y)
+	_camera.position = eye + Vector3(on.x, on.y, away)
 	var high := 2.0 * (camera.z + FAR) * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5))
 	_screen.position = Vector3(camera.x, camera.y, -FAR)
 	_screen.scale = Vector3(high * size.x / size.y, high, 1.0)

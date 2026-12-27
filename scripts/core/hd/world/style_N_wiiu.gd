@@ -29,7 +29,12 @@ const DISTANCE := {"nohara": "Isiyama_3", "nohara_W1_1": "Isiyama_3", "nohara2":
 	"toride": "Toride", "toride_boss": "Toride", "yakata": "Siro", "yakata_boss": "Siro", "koopa_shiro": "Siro_2", "obakeyasiki": "Obake", "obake_soto": "Obake_Soto"}
 ## Its camera is that of the level: a lens of 20 degrees, as near as the picture is high, and it moves along one to one. Where it stands at
 ## the beginning, and how far the horizon is shifted, was measured in 1-1 of the running Wii U game (two places of the level and the title).
-const VIEWS := {"": {"eye": Vector3(-3870, -43, 0), "lens": 20.0, "rate": Vector2(1.0, 1.0), "shift": 0.112}}
+## top: so far up something is painted, measured from the place where the camera begins. wall: left end, right end and depth of the back wall
+## of a room. Levels of the DS can be higher and wider than that: then the camera moves less over there (Distance.look).
+const VIEWS := {"": {"eye": Vector3(-3870, -43, 0), "lens": 20.0, "rate": Vector2(1.0, 1.0), "shift": 0.112},
+	"Toride": {"top": 6000.0, "wall": [-423.0, 428.0, -709.0]}, "Obake": {"top": 320.0, "wall": [-3291.0, 2992.0, -709.0]}, "Obake_Soto": {"top": 900.0},
+	"Siro": {"top": 1150.0}, "Siro_2": {"top": 900.0}, "Tika": {"top": 200.0}, "Tika_2": {"top": 1200.0}, "Tika_3": {"top": 200.0}, "Suityu": {"top": 780.0},
+	"Mori": {"top": 850.0}, "Mori_2": {"top": 900.0}, "Kaigan_2": {"top": 1560.0}, "Isiyama_3": {"top": 2400.0}}
 
 var _example: RefCounted
 var _far: Distance
@@ -121,6 +126,13 @@ func _open_distance(files: String) -> void:
 	if background:
 		background.queue_free()
 		background = null
+
+
+## The part of the level the camera is in: a level can have several, each with a beginning of its own.
+func _zone_of(camera: Vector3) -> Rect2:
+	for z in course.views:
+		if Rect2(z).grow(8.0).has_point(Vector2(camera.x, -camera.y)): return Rect2(z)
+	return Rect2(_zone)
 
 
 func solid_cells() -> Dictionary: return super.solid_cells() if ground else _solid
@@ -256,7 +268,7 @@ func set_tiles(changes: Dictionary) -> void:
 
 
 func look_at_view(camera: Vector3, time: float) -> void:
-	if _far: _far.look(camera, _home, time)
+	if _far: _far.look(camera, _home, time, _zone_of(camera))
 	if background: super.look_at_view(camera, time)
 	else:
 		if props: props.look_at_view(time)
