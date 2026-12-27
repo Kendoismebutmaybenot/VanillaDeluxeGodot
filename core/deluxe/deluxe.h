@@ -42,6 +42,7 @@ int deluxe_power(int slot);         // ExtraPower the player wears now
 void deluxe_step(int slot);         // after a player's step
 
 // Hooks. All do nothing when deluxe_on is 0.
+void deluxe_one_up(int slot);                   // a life more: he shouts for joy, with the voice the game has for the goal
 int deluxe_takes_r(void);                       // 1 = R is the spin here, it does not move the camera
 int deluxe_air_move(void *player);              // in place of throwing a ball. 1 = a new movement began
 int deluxe_box(int slot);                       // ExtraPower of the flower in the reserve box

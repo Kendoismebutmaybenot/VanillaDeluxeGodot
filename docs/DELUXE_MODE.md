@@ -11,6 +11,8 @@ The same game with more power-ups. Choose the tab **Deluxe** where you select a 
 
 **Spin:** R on the ground is a spin jump, as high as a jump but longer in the air. R in the air is one quick turn that holds you up for a moment, again after half a second. The camera does not move with R in this mode, L still does. Not with the Mega Mushroom, under water, or while you carry something.
 
+**1-Up:** Mario and Luigi shout for joy, with the voice the game itself has for the goal.
+
 Blocks that hold a Fire Flower in the original hold one of the four. Which one depends only on where the block is, so a level is the same every time. The reserve box keeps the kind.
 
 You see which one it is before you take it: in the level, in the box and on the world map, in every style. The page Select a File says what the two modes are, and the first Deluxe file starts with a short note (once, `deluxe_told` in the settings).

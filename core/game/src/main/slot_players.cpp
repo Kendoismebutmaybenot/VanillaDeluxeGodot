@@ -286,6 +286,7 @@ void AddLifeToSlot(u32 slotIndex) {
     if (slotIndex >= (u32) coop_slots()) {  // PORT: coop, was & ~1
         return;
     }
+    deluxe_one_up(slotIndex);  // PORT: Deluxe mode
     slotIndex = coop_purse(slotIndex);  // PORT: coop
     if (gLivesRemaining[slotIndex] < 99) {
         gLivesRemaining[slotIndex] += 1;
