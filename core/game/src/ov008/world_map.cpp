@@ -74,6 +74,7 @@ enum {
 
 s32 gKinokoFileColumns[4] = {15, 13, 12, 14};
 s32 gCharacterScaleByPower[7] = {0x1000, 0x1800, 0x1800, 0x8000, 0xa00, 0x1800, 0x1800};
+static s8 sFigurePower[2];  // PORT: coop, the power each of the two figures was loaded for
 s32 gCurveYValues[36] = {0,     0x10f, 0x236,  0x36f,  0x4b7,  0x607,  0x760,  0x8b8,  0xa0e,  0xb5c,  0xca0,  0xdd3,
                          0xef2, 0xff9, 0x10e3, 0x11ac, 0x1250, 0x12cc, 0x1319, 0x1332, 0x12b2, 0x1182, 0x1016, 0xee5,
                          0xe65, 0xebb, 0xf87,  0x1078, 0x1144, 0x119a, 0x117b, 0x1131, 0x10cb, 0x105e, 0x1000, -1};
@@ -1002,7 +1003,8 @@ BOOL WorldMap::TryCreateModelsOrLocateTexture() {
     }
     s32 index;
     for (index = 0; index < 2; index++) {
-        if (mCharacterModels[index].TryInitModel(index, GetSlotPower(coop_campaign() ? index : 0), 1) == 0) {
+        sFigurePower[index] = GetSlotPower(coop_campaign() ? index ^ gCharacterIndex : 0);  // PORT: coop, everybody's own
+        if (mCharacterModels[index].TryInitModel(index, sFigurePower[index], 1) == 0) {
             return FALSE;
         }
     }
@@ -1177,7 +1179,10 @@ s32 WorldMap::DrawObject() {
                 drawMatrix.mRows[3].x = leader.x + MUL_FIXED12_ROUNDED(kSide[i], drawMatrix.mRows[0].x) - MUL_FIXED12_ROUNDED(kBehind[i], drawMatrix.mRows[2].x);
                 drawMatrix.mRows[3].z = leader.z + MUL_FIXED12_ROUNDED(kSide[i], drawMatrix.mRows[0].z) - MUL_FIXED12_ROUNDED(kBehind[i], drawMatrix.mRows[2].z);
                 hw_paint = i - 1;  // players 3 and 4 have other colours
-                mCharacterModels[mCharacterIndex ^ (i & 1)].DrawWithMatrixAndScale(&drawMatrix, &mCharacterScale);
+                // Small and tall figures are models of their own, each with its scale. Players 3 and 4 have the figures of 1 and 2
+                const s32 mine = gCharacterScaleByPower[sFigurePower[mCharacterIndex ^ (i & 1)]], first = gCharacterScaleByPower[sFigurePower[mCharacterIndex]];
+                Vector size((s32) ((s64) mCharacterScale.x * mine / first), (s32) ((s64) mCharacterScale.y * mine / first), (s32) ((s64) mCharacterScale.z * mine / first));
+                mCharacterModels[mCharacterIndex ^ (i & 1)].DrawWithMatrixAndScale(&drawMatrix, &size);
                 hw_paint = 0;
             }
         }
