@@ -26,6 +26,7 @@ const BEHIND := Vector3(0, 0, 200000)
 var _ready_to_show := []  # [node, name]
 var _next := []           # [material, name] that nobody has asked for yet
 var _begun := false
+var _at := 0
 var _marks := -1
 var _rest: GfxShaders.Rest
 var _waiting := true
@@ -62,18 +63,23 @@ static func start(style := HdTheme.DEFAULT, places: Array = WORLD_1) -> HdWarmUp
 const AT_ONCE := 1
 const SEEN := 2          # pictures until the engine has asked its threads for a new material
 
+const SHARE := 5000       # microseconds of a picture for reading the shaders. All at once they held the first menu up for a second
+
 func _begin() -> void:
 	var t := Time.get_ticks_usec()
-	for x in _todo:
+	while _at < _todo.size():
+		var x: Array = _todo[_at]
+		_at += 1
 		var material: ShaderMaterial = x[0].material(x[1])
 		if _shown.has(material.shader): continue
 		_shown[material.shader] = true
 		_kept[material.shader] = true
 		_next.append([material, x[1] + " " + x[0].get_at("materials." + x[1] + ".shader", x[1])])
+		if Time.get_ticks_usec() - t > SHARE: return
 	_todo.clear()
 	_count = maxi(_next.size(), 1)
 	_begun = true
-	if trace: print("WARM ", _count, " shaders to prepare, listed in ", (Time.get_ticks_usec() - t) / 1000, " ms")
+	if trace: print("WARM ", _count, " shaders to prepare")
 
 
 func _process(_delta: float) -> void:

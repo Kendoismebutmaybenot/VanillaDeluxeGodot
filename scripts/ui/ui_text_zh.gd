@@ -295,6 +295,7 @@ const TABLE := {
 	"bug.hint": "出了什么问题？直接在这里输入。也可以不写文字就发送。",
 	"bug.what": "会直接发给 Hero，包括这张画面、游戏里的位置和游戏日志。不包含姓名和文件夹。",
 	"bug.thanks": "谢谢！报告已经发出。",
+	"opt.menuvol": "菜单音效", "opt.menuvol.help": "这些菜单里的音效音量。游戏本身不变。",
 	"opt.discord": "Discord 状态", "opt.discord.help": "Discord 上的好友可以看到你所在的世界、关卡和玩家。在房间里时他们可以加入。房间里的名字也会显示。",
 	"discord.join": "Discord 上的好友邀请你加入房间 %s。要离开游戏并加入吗？",
 	"guard.wide": "游戏绘制宽屏画面时，您的显卡驱动停止了工作。现在这台电脑将以 4:3 显示 DS 画面。更新显卡驱动可能会有帮助。",

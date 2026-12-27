@@ -964,7 +964,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "mute", "mic"], "game": ["powers", "cheevo", "rom", "wiiu", "wii", "discord", "boot"]}
+const FEW := {"video": ["look", "style", "quality", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["powers", "cheevo", "rom", "wiiu", "wii", "discord", "boot"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1032,6 +1032,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("master", tens)
 			add_row.call("music", tens, UiSettings.SPLIT_SOUND, Callable(), "" if UiSettings.SPLIT_SOUND else UiText.t("opt.split.later"))
 			add_row.call("effects", tens, UiSettings.SPLIT_SOUND, Callable(), "" if UiSettings.SPLIT_SOUND else UiText.t("opt.split.later"))
+			add_row.call("menuvol", tens)
 			add_row.call("dssound", t.call(["opt.dssound.0", "opt.dssound.1", "opt.dssound.2"]), CoreDsOptions.can_change())
 			add_row.call("mute", t.call(["opt.mute.play", "opt.mute.quiet"]))
 			add_row.call("mic", t.call(["off", "on"]))
@@ -1190,7 +1191,7 @@ func _draw_row(d: MenuDraw, r: Dictionary, on: bool, w: float) -> void:
 		d.text(r.words[r.value], Vector2(m, 30), 0.4, cols, 1, 1, 234)
 
 
-const LEVELS := ["master", "music", "effects", "pointer", "micgain"]        # settings with a level from 0 to 10
+const LEVELS := ["master", "music", "effects", "menuvol", "pointer", "micgain"]        # settings with a level from 0 to 10
 var _turn := 1.0            # last direction a value was changed in
 
 

@@ -22,5 +22,7 @@ static func start(parent: Node) -> void:
 static func play(name: String) -> void:
 	last = name
 	count += 1
-	if player and is_instance_valid(player) and NAMES.has(name):
+	var loud := UiSettings.num("menuvol")
+	if player and is_instance_valid(player) and NAMES.has(name) and loud > 0:
+		player.sfx_db = linear_to_db(loud / 10.0)
 		player.play_se(NAMES[name])
