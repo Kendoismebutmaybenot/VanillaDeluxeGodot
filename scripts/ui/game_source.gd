@@ -64,6 +64,10 @@ func state() -> Dictionary: return {}
 func draws_itself() -> bool: return false
 ## The 3D styles: `over` gets the pictures at a fixed place of the DS screen. only_ds: show the picture of the DS instead for now.
 func show_over(_over: HudOver, _only_ds: bool) -> void: pass
+
+
+## Name of the level file the players are in, for a report. "?" = not known
+func place_name() -> String: return "?"
 ## Asks for the two DS pictures also while the game draws itself, for example to show the bottom screen.
 func need_pictures(_on: bool) -> void: pass
 ## Number of the first player on this PC, 0 = player 1. Online the players of the first PC come first, then those of the next one.

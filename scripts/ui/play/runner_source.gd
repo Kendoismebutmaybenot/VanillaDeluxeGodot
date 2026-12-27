@@ -359,6 +359,9 @@ func show_over(over: HudOver, only_ds: bool) -> void:
 func is_covered() -> bool: return player != null and player.is_covered()
 
 
+func place_name() -> String: return player.deluxe._area if player and player.deluxe and player.deluxe._area != "" else "?"
+
+
 ## In one of the 3D styles, also while it shows a DS picture
 func in_3d() -> bool: return player != null and player.deluxe != null and CoreOptions.graphics() == CoreOptions.Graphics.DELUXE
 

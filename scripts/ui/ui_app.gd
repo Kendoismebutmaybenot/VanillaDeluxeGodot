@@ -415,12 +415,14 @@ func at_title() -> bool:
 	return kind in [0, 4, 6] or kind < 0 and view.st.scene in ["title", "none"]
 
 
+var _before_menu: Image           # the picture of the game when its menu opened
 func open_menu() -> void:
 	if view.game == null or stack.size() > 0:
 		return
 	view.game.set_paused(true)
 	view.mouse_down = false
 	UiSound.play("pause")
+	_before_menu = BugReport.picture(get_viewport())      # a report from this menu shows the game, not the menu
 	push(PauseScreen.new())
 
 
@@ -429,7 +431,7 @@ func report_bug() -> void:
 	if top() is ReportScreen:
 		return
 	var here := where_now()
-	var shot := BugReport.picture(get_viewport())
+	var shot := _before_menu if _before_menu and stack.any(func(s: UiScreen) -> bool: return s is PauseScreen) else BugReport.picture(get_viewport())
 	if view.game and stack.is_empty():
 		view.game.set_paused(true)
 		view.mouse_down = false
@@ -441,8 +443,11 @@ func report_bug() -> void:
 func where_now() -> String:
 	var out := "menu" if stack.size() < 2 and view.game == null else ""
 	if view.game:
-		out = "%s, %s, World %d, course %d, area %s, player %s, time %d, step %s" % [mode_now, view.st.scene, view.st.world, view.st.node,
-			str(view.st.keys.get("area", "?")), ["Mario", "Luigi"][clampi(view.st.character, 0, 1)], view.st.time, str(view.st.keys.get("step", "?"))]
+		var all: Array = view.st.keys.get("players", [])      # where exactly he stands: a fault can be looked at in the same place
+		var one: Dictionary = all[0] if not all.is_empty() and all[0] is Dictionary else {}
+		var spot := "%d,%d power %d" % [int(one.get("x", 0)) >> 12, -int(one.get("y", 0)) >> 12, int(one.get("power", 0))] if one.has("x") else "?"
+		out = "%s, %s, World %d, course %d, area %s, at %s, player %s, time %d, step %s" % [mode_now, view.st.scene, view.st.world, view.st.node,
+			view.game.place_name(), spot, ["Mario", "Luigi"][clampi(view.st.character, 0, 1)], view.st.time, str(view.st.keys.get("turn", "?"))]
 	out += " | %d pictures a second, quality %s, size %d %%, scale %d %%, %s" % [Engine.get_frames_per_second(), CoreOptions.QUALITY_NAMES[CoreOptions.deluxe_quality()], CoreOptions.deluxe_share(),
 		roundi(get_viewport().scaling_3d_scale * 100.0), RenderingServer.get_current_rendering_method()]
 	return "%s | graphics %s, style %s, window %s, online %s, controllers: %s" % [out, UiStyles.IDS[UiStyles.now()],
@@ -459,6 +464,7 @@ func resume() -> void:
 func _back_to_game() -> void:
 	# The game goes on when the button that closed the menu is let go, so that button does nothing in it.
 	_wait_release = nav.anything_held()
+	_before_menu = null
 	if view.game and not _wait_release:
 		view.game.set_paused(false)
 

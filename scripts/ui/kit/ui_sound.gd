@@ -15,6 +15,7 @@ static func start(parent: Node) -> void:
 		return
 	if player == null or not is_instance_valid(player):
 		player = PortSound.new()
+		player.ring_out = true
 		player.process_mode = Node.PROCESS_MODE_ALWAYS
 		parent.add_child(player)
 

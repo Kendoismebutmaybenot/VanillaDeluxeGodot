@@ -408,6 +408,8 @@ func stop_se(name: String) -> void:
 			_seqs.erase(sq)
 
 
+var ring_out := false       # menus: a new sound does not cut the one before. In the game it does, as on the DS
+
 func play_se(name: String) -> void:
 	# voces: con Luigi, su versión (SE_VOC_MA_… → SE_VOC_LU_…) si existe
 	if character == "luigi" and name.begins_with("SE_VOC_MA_") and ensure_loaded():
@@ -444,6 +446,7 @@ func play_se_at(a: Array, name := "") -> void:
 	var pinfo := _info(4, player)
 	var max_seq := _u16(pinfo) if pinfo >= 0 else 0
 	if max_seq > 0:
+		if ring_out: max_seq = maxi(max_seq, 6)
 		var same := []
 		for q in _seqs:
 			if not q.bgm and q.get("player", -1) == player:
