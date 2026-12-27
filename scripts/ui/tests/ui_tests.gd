@@ -895,7 +895,7 @@ func _walk() -> void:
 	pad(JOY_BUTTON_B)
 	ok(app.top() is AskScreen, "Back on the title asks before quitting")
 	eq(app.top().focused().id, "choice1", "with No chosen")
-	for t in 5:
+	for t in MainMenu.CATS.size():
 		var m := _open("options%d" % t) as MainMenu
 		var ids := {}
 		var count := m._rows_of(t).size()
@@ -905,9 +905,9 @@ func _walk() -> void:
 		eq(ids.size(), count, "all rows of %s with down" % MainMenu.CATS[t][0])
 		eq(m.row, 0, "and around")
 		pad(JOY_BUTTON_RIGHT_SHOULDER)
-		eq(m.cat, (t + 1) % 5, "the shoulder button opens the next category")
+		eq(m.cat, (t + 1) % MainMenu.CATS.size(), "the shoulder button opens the next category")
 	# The mouse on every moving part of every state: hovering chooses, and nothing breaks
-	for name: String in SCREENS.slice(0, 13):
+	for name: String in SCREENS.slice(0, SCREENS.find("first_start")):
 		var m := _open(name) as MainMenu
 		await frames(1)
 		for n in m.pieces.size():
@@ -1812,10 +1812,10 @@ func _options_flow() -> void:
 	app.push(MainMenu.options())
 	var m := _menu()
 	# Each row changes its setting with left, right and the mouse, and comes back after a full round
-	for t in 5:
+	for t in MainMenu.CATS.size():
 		m._choose_cat(t)
 		for r in m._rows_of(t):
-			if r.act.is_valid() or r.id in ["lang", "monitor"]:
+			if r.act.is_valid() or r.id in ["lang", "monitor", "which"]:      # which: the save this page shows, no setting
 				continue
 			_row(r.id)
 			var was := UiSettings.num(r.id)
