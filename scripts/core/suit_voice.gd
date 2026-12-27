@@ -92,7 +92,7 @@ func step(core: RefCounted, volume: float, steps := 1) -> void:
 			if had[0] == Move.DRILL and is_now[0] == Move.NONE: play("SE_PLY_PRPL_LETDOWN_FAST_LAND", volume)
 			if is_now[0] == Move.FLY:
 				play("SE_PLY_PRPL_JUMP", volume)
-				play("SE_VOC_LU_PRPL_JUMP" if slot & 1 else "SE_VOC_MA_PRPL_JUMP", volume)
+				play("SE_VOC_LU_PRPL_JUMP" if _is_luigi(core, slot) else "SE_VOC_MA_PRPL_JUMP", volume)
 			elif not GOES_ON.has(is_now[0]):
 				for n: String in STARTS.get(is_now[0], []): play(n, volume)
 			had = [is_now[0], age, null, age]
@@ -102,6 +102,13 @@ func step(core: RefCounted, volume: float, steps := 1) -> void:
 			had[2] = play(GOES_ON[is_now[0]][0], volume)
 			had[3] = age + int(GOES_ON[is_now[0]][1])
 		_moves[slot] = had
+
+
+## Alone somebody can play as Luigi, too: then he is player 1.
+static func _is_luigi(core: RefCounted, slot: int) -> bool:
+	for p: Dictionary in core.get_state().get("players", []) if core.has_method("get_state") else []:
+		if int(p.get("slot", -1)) == slot: return int(p.get("character", slot & 1)) == 1
+	return slot & 1 == 1
 
 
 func _single(what: int, ago: int, volume: float) -> void:
