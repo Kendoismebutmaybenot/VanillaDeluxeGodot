@@ -141,7 +141,4 @@ static func clip_names(key: String, files: Callable, only := []) -> PackedString
 	lib._read(key)
 	var got: Array = lib._ready.get(key, [])
 	if got.is_empty() or got[0] == null: return []
-	var m := Model.new()
-	m.data = got[0]
-	for r in got[1]: m.add_clips(r)
-	return m.clip_names()
+	return (got[0] as Model).clip_names()
