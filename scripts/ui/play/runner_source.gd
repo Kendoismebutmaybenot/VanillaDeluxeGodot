@@ -121,6 +121,8 @@ var player: CorePlayer
 var gate := Gate.new()
 var _state := {}
 var _tex: Array[ImageTexture] = [null, null]
+var _hybrid_card: ImageTexture
+var _hybrid_card_live := false
 var _players := 1            # consoles on this PC
 var _versus := false         # they play Mario vs. Luigi
 var _page := false           # and its first page was shown
@@ -271,6 +273,7 @@ func collect() -> void:
 		_black.resize(256 * 192 * 4)
 		for i in range(3, _black.size(), 4):
 			_black[i] = 255
+	_hybrid_card_live = false
 	for i in 2:
 		var b: PackedByteArray = core.get_screen(i)
 		if b.is_empty():
@@ -279,6 +282,17 @@ func collect() -> void:
 			_dots = b
 			_blank_since = -1 if b != _black else (_seen if _blank_since < 0 else _blank_since)
 		var img := Image.create_from_data(256, 192, false, Image.FORMAT_RGBA8, b)
+		if UiStyles.now() == UiStyles.HYBRID and int(_state.get("kind",0)) == CARD and i == (0 if _main_on_top else 1):
+			var slot := clampi(first_player(),0,3)
+			var who := clampi(int(_state.get("character",0)),0,1) ^ (slot & 1)
+			for q: Dictionary in _state.get("players",[]):
+				if int(q.get("slot",-1)) == slot: who = clampi(int(q.get("character",who)),0,1)
+			var face := HudView.hybrid_face(who,PlayerLook.of(slot))
+			var card := hybrid_card_image(img,face.get_image() if face else null)
+			if card:
+				if _hybrid_card: _hybrid_card.update(card)
+				else: _hybrid_card = ImageTexture.create_from_image(card)
+				_hybrid_card_live = true
 		if _tex[i] == null:
 			_tex[i] = ImageTexture.create_from_image(img)
 		else:
@@ -299,11 +313,13 @@ func turn() -> int: return _seen if player and not player.paused and online == n
 
 
 func main_picture() -> Texture2D:
+	if UiStyles.now() == UiStyles.HYBRID and _hybrid_card_live: return _hybrid_card
 	var clean := player.view.clean_texture() if player else null
 	return clean if clean else _tex[0 if _main_on_top else 1]
 
 
 func main_size() -> Vector2:
+	if UiStyles.now() == UiStyles.HYBRID and _hybrid_card_live: return CoreView.DS
 	return player.view.logical_size if player else CoreView.DS
 
 
@@ -337,6 +353,46 @@ func state() -> Dictionary:
 ## What the bottom screen is for, when the core does not say it. Scenes it has no name for ("other": the list of the
 ## minigames and more) may need a touch, so both pictures are shown. A bottom screen that stays black is never shown.
 const CARD := 13             # "World 1-1": the lower screen is black from its first picture on
+## On the actual kind-13 course card the small life face is at (106,116).
+## Only the face is replaced. The original title, ×, lives, fade and black
+## margins stay the native DS picture; an unknown card or absent image stays DS.
+static func hybrid_card_image(img: Image, face: Image) -> Image:
+	if face == null or face.is_empty() or img.get_size() != Vector2i(256,192): return null
+	var roi := Rect2i(94,104,23,24)
+	var face_bright := 0.0
+	var used := 0
+	for y in range(roi.position.y,roi.end.y):
+		for x in range(roi.position.x,roi.end.x):
+			var c := img.get_pixel(x,y)
+			var v := maxf(c.r,maxf(c.g,c.b))
+			face_bright = maxf(face_bright,v)
+			if v > 0.0: used += 1
+			if (x == roi.position.x or x == roi.end.x-1 or y == roi.position.y or y == roi.end.y-1) and v > 0.0: return null
+	var glyph := 0.0
+	for y in range(106,126):
+		for x in range(119,135):
+			var c := img.get_pixel(x,y)
+			glyph = maxf(glyph,minf(c.r,minf(c.g,c.b)))
+	if used < 12 or face_bright <= 0.0 or glyph <= 0.0: return null
+	var out: Image = img.duplicate()
+	out.fill_rect(roi,Color.BLACK)
+	out.resize(512,384,Image.INTERPOLATE_NEAREST)
+	var p: Image = face.duplicate()
+	p.convert(Image.FORMAT_RGBA8)
+	var size := Vector2i(40,40)
+	var aspect := float(p.get_width())/p.get_height()
+	if aspect > 1.0: size.y = maxi(1,roundi(size.x/aspect))
+	else: size.x = maxi(1,roundi(size.y*aspect))
+	p.resize(size.x,size.y,Image.INTERPOLATE_LANCZOS)
+	if glyph < 1.0:
+		for y in p.get_height():
+			for x in p.get_width():
+				var c := p.get_pixel(x,y)
+				p.set_pixel(x,y,Color(c.r*glyph,c.g*glyph,c.b*glyph,c.a))
+	out.blend_rect(p,Rect2i(Vector2i.ZERO,size),Vector2i(212,232)-size/2)
+	return out
+
+
 const MINIGAMES := 385       # they are played below and shown above: both stay, also while one is black between two rounds
 static func told(d: Dictionary, black: bool) -> Dictionary:
 	var sub: String = d.get("sub", "")

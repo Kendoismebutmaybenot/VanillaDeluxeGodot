@@ -4,7 +4,7 @@ extends UiScreen
 ## with its own buttons or symbols on it (StylePreview). Shown once at the first start, later from the options and from the menu
 ## over the game.
 
-const ROW := 71.0
+const ROW := 65.0
 const WORDS := 0.34
 
 var first := false          # the player was never asked: there is no way back, only a choice
@@ -104,7 +104,7 @@ func paint(d: MenuDraw) -> void:
 	var words := UiText.t("style." + UiStyles.IDS[chosen()] + ".info")
 	var n := MenuDraw.lines_of(words, WORDS, box.size.x - 30.0).size()
 	d.text_box(words, Vector2(box.get_center().x, box.get_center().y - n * 11.0), WORDS, box.size.x - 30.0, 22.0, MenuDraw.WHITE2, 1)
-	d.text(UiText.t("style.hint"), Vector2(V.x / 2.0, y0() + 603), 0.38, MenuDraw.WHITE2, 1, 1, V.x - 200.0)
+	d.text(UiText.t("style.hint"), Vector2(V.x / 2.0, y0() + 625), 0.38, MenuDraw.WHITE2, 1, 1, V.x - 200.0)
 
 
 func back() -> void:

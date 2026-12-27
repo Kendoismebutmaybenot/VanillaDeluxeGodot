@@ -47,6 +47,16 @@ vec4 background(int n, vec2 ds, float up) {  // up: so many times finer than the
 			if (abs(p0.x - p1.x) < 1.6 && abs(p1.y - p0.y - 1.) < 1.6) at = mix(p0, p1, y - .5 - float(o)) + vec2(m.x * ds.x, .5 + m.z * ds.x);
 		}
 	} else at = v.layer_pos[n].xy + vec2(m.x * ds.x + m.y * ds.y, m.z * ds.x + m.w * ds.y);
+	#ifdef HYBRID
+	// Only the live coin cells actually drawn with an imported model are cut out.
+	uint mask_at = v.have.z;
+	if (mask_at != 0u && n == int(b[mask_at + 6u])) {
+		ivec2 cell = ivec2(floor((at + vec2(int(b[mask_at+4u]), int(b[mask_at+5u]))) / 16.));
+		ivec2 rel = cell - ivec2(int(b[mask_at]), int(b[mask_at+1u]));
+		ivec2 extent = ivec2(int(b[mask_at+2u]), int(b[mask_at+3u]));
+		if (all(greaterThanEqual(rel,ivec2(0))) && all(lessThan(rel,extent)) && b[mask_at+7u+uint(rel.y*extent.x+rel.x)] != 0u) return vec4(0);
+	}
+	#endif
 	if (v.layer_info[n].w == 0 && (any(lessThan(at, vec2(0))) || any(greaterThanEqual(at, vec2(v.layer_size[n].zw))))) return vec4(0);
 	if (v.time.y > 0.) {
 		float k = v.screen.z * up / max(length(m.xz), 1e-3);

@@ -41,6 +41,8 @@ var size := Vector2i.ZERO
 var rd: RenderingDevice
 
 var hybrid := false
+var hybrid_cells := PackedInt32Array()
+var _hybrid_cell_at := 0
 var under := Texture2DRD.new()
 var _under := RID()
 var _block := RID()
@@ -121,7 +123,11 @@ func take(bytes: PackedByteArray, core: Object) -> bool:
 		return false
 	_receive(core.classic_since(_turn))
 	_head = bytes.slice(0, 256).to_int32_array()
-	var n := _head[2]
+	_hybrid_cell_at = 0
+	if hybrid and hybrid_cells.size() >= 7:
+		_hybrid_cell_at = bytes.size()/4
+		bytes.append_array(hybrid_cells.to_byte_array())
+	var n := bytes.size()
 	_layers = bytes.slice(_head[8], _head[8] + 4 * LAYER_WORDS * 4).to_int32_array()
 	bytes = _glide(bytes)
 	_batches = bytes.slice(_head[33], _head[33] + _head[32] * 64).to_int32_array()
@@ -548,6 +554,7 @@ func _compose(t: float, k: float, origin: float, snap: Vector2, level: bool, has
 		u.encode_s32(176 + n * 16, kind); u.encode_s32(180 + n * 16, _layers[o + 2]); u.encode_s32(184 + n * 16, _layers[o + 13] >> 2); u.encode_s32(188 + n * 16, _layers[o + 5])
 		u.encode_s32(240 + n * 16, _layers[o + 8]); u.encode_s32(244 + n * 16, _layers[o + 9]); u.encode_s32(248 + n * 16, _layers[o + 14]); u.encode_s32(252 + n * 16, _layers[o + 15])
 	u.encode_u32(336, _sprite_kinds); u.encode_u32(340, _fine)
+	if hybrid: u.encode_u32(344, _hybrid_cell_at)
 	rd.buffer_update(_view, 0, u.size(), u)
 	var shader_name := "compose_hybrid" if hybrid else "compose"
 	if hybrid and not _shader.has(shader_name):

@@ -54,7 +54,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -1149,6 +1149,57 @@ func _hybrid_portraits() -> void:
 	else: DirAccess.remove_absolute(WiiUFiles.NOTE)
 	MenuSkinWiiu.refresh()
 	CoreInput.shared().party = 1
+
+
+## The exact native group is hidden only if the corresponding replacement was made.
+func _hybrid_objects() -> void:
+	for id in [34,35,41,45,104,105,106]:
+		ok(HybridView.is_coin_tile(id),"normal collectible tile is a coin")
+	for id in [0,1,24,48,64,80,2002]:
+		ok(not HybridView.is_coin_tile(id),"unrelated or unsupported tile stays DS")
+	eq(HybridView.is_coin_tile(HdFeed._switched(80,1)),true,"P-switch brick becomes a coin")
+	eq(HybridView.is_coin_tile(HdFeed._switched(34,1)),false,"P-switch coin becomes a brick")
+	var data := PackedByteArray()
+	data.resize(256+96)
+	data.encode_u32(36,1); data.encode_u32(40,256)
+	var offset := 256
+	data.encode_s32(offset+8,16); data.encode_s32(offset+12,16)
+	data.encode_s32(offset+16,42*4096); data.encode_s32(offset+20,55*4096)
+	data.encode_s32(offset+32,32); data.encode_s32(offset+36,32)
+	data.encode_u32(offset+40,2); data.encode_u32(offset+44,1)
+	data.encode_u32(offset+84,19)
+	var raw := PackedInt32Array()
+	raw.resize(HdSprites.Col.SIZE)
+	raw[HdSprites.Col.OBJECT] = 19; raw[HdSprites.Col.FLAGS] = HdSprites.Flag.AFFINE
+	raw[HdSprites.Col.X] = 42*4096; raw[HdSprites.Col.Y] = 55*4096
+	raw[HdSprites.Col.W] = 16; raw[HdSprites.Col.H] = 16
+	raw[HdSprites.Col.BOX_W] = 32; raw[HdSprites.Col.BOX_H] = 32
+	raw[HdSprites.Col.PRIORITY] = 1
+	eq(HybridView.sprite_group(data,raw,0),offset,"an actual affine bounce resolves to its Classic quad")
+	data.encode_u32(offset+84,0); raw[HdSprites.Col.OBJECT] = 0
+	eq(HybridView.sprite_group(data,raw,0),offset,"unowned but exact native coin/brick quad is safe")
+	data.encode_s32(offset+8,32)
+	eq(HybridView.sprite_group(data,raw,0),-1,"merged quad stays untouched")
+	data.encode_s32(offset+8,16); raw[HdSprites.Col.FLAGS] |= HdSprites.Flag.SCREEN
+	eq(HybridView.sprite_group(data,raw,0),-1,"screen/HUD sprite cannot be hidden")
+	var card := Image.create_empty(256,192,false,Image.FORMAT_RGBA8)
+	card.fill(Color.BLACK)
+	card.fill_rect(Rect2i(97,106,18,20),Color(0.7,0.2,0.1))
+	card.fill_rect(Rect2i(119,110,8,8),Color(0.5,0.5,0.5))
+	card.fill_rect(Rect2i(49,65,150,12),Color.YELLOW)
+	var face := Image.create_empty(48,48,false,Image.FORMAT_RGBA8)
+	face.fill(Color.GREEN)
+	var made := RunnerSource.hybrid_card_image(card,face)
+	ok(made != null,"life card accepts an imported portrait")
+	if made:
+		eq(made.get_size(),Vector2i(512,384),"crisp 2x card")
+		eq(made.get_pixel(100,135),card.get_pixel(50,67),"title stays unchanged")
+		eq(made.get_pixel(240,224),card.get_pixel(120,112),"multiplication glyph stays unchanged")
+		ok(absf(made.get_pixel(212,232).g-0.5)<0.01,"imported portrait follows card fade")
+		ok(card.get_pixel(106,116).r > 0.6 and card.get_pixel(106,116).g < 0.3,"native card image never modified")
+	ok(RunnerSource.hybrid_card_image(card,null)==null,"missing imported portrait falls back")
+	card.set_pixel(94,104,Color.BLUE)
+	ok(RunnerSource.hybrid_card_image(card,face)==null,"unrecognized/nonblack card edge falls back")
 
 
 class ReserveTrace extends PortraitTrace:

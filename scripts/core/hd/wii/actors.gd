@@ -180,6 +180,7 @@ func _pictures(feed, done: Dictionary) -> void:
 		if flags & 1 or flags & 128: continue            # counters, masks
 		var w := small.boo(keys[i]) if s[k + 2] == 0x29 and _has_boo() else _reader.what(keys[i])
 		if w.is_empty(): continue
+		if imported_only and w[0] == "coin": continue  # Hybrid owns the exact sprite and tile masks
 		if w[1] < 0: extra.append([i, k]); continue
 		var half := Vector2(s[k + 11], s[k + 12]) * 0.5
 		var now := Vector2(s[k + 5], s[k + 6]) / 4096.0 + half
