@@ -316,7 +316,7 @@ func _torch() -> ArrayMesh:
 	return m.build(null, s.look.material("iron"))
 
 
-## Miner's lamp on a rope. Origin = middle of the glass.
+## Miner's lamp on a rope. Origin = middle of the glass. The rope ends inside the ceiling, 22 dots above: a floor can be as thin as one tile.
 func _lamp() -> ArrayMesh:
 	var m := HdMesh.new()
 	m.tint = _c("iron")
@@ -326,8 +326,8 @@ func _lamp() -> ArrayMesh:
 		var a := TAU * i / 4.0 + 0.4
 		m.xf.origin = Vector3(sin(a) * 4.0, 0, cos(a) * 4.0)
 		m.add_round_box(Vector3(0.7, 8.4, 0.7), 0.2, 1)
-	m.xf.origin = Vector3(0, 48, 0)
-	m.add_round_box(Vector3(0.7, 80, 0.7), 0.2, 1)
+	m.xf.origin = Vector3(0, 20.5, 0)
+	m.add_round_box(Vector3(0.7, 25, 0.7), 0.2, 1)
 	var out := m.build(null, s.look.material("iron"))
 	m = HdMesh.new()
 	m.tint = Color(1.0, 0.86, 0.5)

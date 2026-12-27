@@ -43,6 +43,7 @@ func open(from: HdCourse, style := HdTheme.DEFAULT) -> void:
 	ground.shapes = shapes
 	ground.ids = course.cells
 	ground.pictures = course.pictures
+	ground.seen = course.views
 	add_child(ground)
 	var values := _soil()
 	ground.build(course.cells, values, is_ground, look)

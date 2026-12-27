@@ -354,8 +354,10 @@ func _net_step(c: int, p: Dictionary, step: int, side: int, from: int, to: int, 
 
 
 func _drop_net() -> void:
+	if _net.is_empty(): return
 	for k in _net: rd.free_rid(_net[k])
 	_net = {}
+	for p in _pic: if p: p.sets.erase("net")          # a picture that is not used now would keep what was freed until the look is back
 
 
 # ---------------------------------------------------------------- one picture

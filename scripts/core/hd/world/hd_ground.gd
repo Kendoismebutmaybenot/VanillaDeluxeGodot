@@ -605,7 +605,10 @@ func _rim(k: int) -> void:
 	_chunks[k].add_child(node)
 
 
-## Lamps under ceilings with enough room below, behind the play plane. Real light, with a glow.
+var seen: Array[Rect2i] = []     # what the camera can reach, in dots of the level. Empty = everything
+
+## Lamps under ceilings with enough room below, behind the play plane. Real light, with a glow. None where the camera never comes: below
+## a thin floor it would only shine, and its rope would stand on that floor.
 func _hang_lamps() -> void:
 	var lamp = look.get_at("lamps")
 	if not lamp is Dictionary: return
@@ -617,6 +620,8 @@ func _hang_lamps() -> void:
 		while free < 8 and not solid.has(c + Vector2i(0, free)): free += 1
 		var key := Vector2i(floori(float(c.x) / every), floori(c.y / 9.0))
 		if free < 5 or last.has(key): continue
+		var at := Vector2i(c.x * 16 + 8, c.y * 16 + 38)
+		if not seen.is_empty() and not seen.any(func(v: Rect2i) -> bool: return v.has_point(at)): continue
 		last[key] = true
 		var node := Node3D.new()
 		node.position = Vector3(c.x * CELL + 8, -(c.y + 1) * CELL - 22, -12)
