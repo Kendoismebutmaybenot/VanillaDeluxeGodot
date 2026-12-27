@@ -16,6 +16,8 @@ Keep `nsmb_core.exe` and `nsmb_core.windows.x86_64.dll` in the same folder. The 
 ## Five styles
 The game asks once how it should look. **F8** goes to the next style at any time, and Options, Video, **Style** shows them all.
 
+**DS Textures** (Options, Video) is for the styles in 3D: what still has its picture from the DS keeps its sharp pixels, or is drawn smooth. Deluxe starts with sharp, Wii U with smooth.
+
 | Style | What it is |
 |---|---|
 | Original | The DS game: its own menus, both screens, the exact pixels. The level is wide and the lower screen lies under it. The first choice |
