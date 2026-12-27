@@ -6,7 +6,7 @@ The portable build uses [the official v1.0.4 tag](https://github.com/seiiimy/Van
 
 For Windows, Linux and Android rooms, use the matching 1.0.4 Crossplay preview. The separate Windows 1.0.6 release uses a different online service. Extract each desktop ZIP into its own folder and keep the native library beside the executable.
 
-Android build 5 requires Android 7 or later, a 64-bit ARM or x86 system and OpenGL ES 3.0. Install it over the signed build 4 to retain local files. Back up saves before switching signing identities. On SwiftShader, the game uses Godot's built-in texture filtering for both screens and the split-screen views. Other drivers retain the pixel scaling shader.
+Android build 6 selects the tapped menu item without a mouse hover. It requires Android 7 or later, a 64-bit ARM or x86 system and OpenGL ES 3.0. Install it over the signed build 4 to retain local files. Back up saves before switching signing identities. On SwiftShader, the game uses Godot's built-in texture filtering for both screens and the split-screen views. Other drivers retain the pixel scaling shader.
 
 To check for a display regression, capture the actual title screen after the intro on the 720 by 1280 portrait test emulator. Run `python tools/portable/check_android_display.py title.png` with Pillow installed. The check ignores the touch controls and rejects a flat picture on either screen. It complements the frame hashes, which are computed before the renderer draws the textures. Also check rotation and movement in a level, and repeat on a hardware renderer.
 

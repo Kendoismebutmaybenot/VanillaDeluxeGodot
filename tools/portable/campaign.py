@@ -75,6 +75,13 @@ def stage_launcher():
         path.write_text(source.replace(old,new),encoding="utf-8")
     adapt("scripts/port/menu/main_menu.gd","var online := MenuOnline.new(self)",
           'var online := preload("res://portable_rooms.gd").new(self)')
+    # A touchscreen press has no preceding mouse motion to select its row.
+    adapt("scripts/port/menu/main_menu.gd", "func mouse_down(px: Vector2) -> void:\n\t_last_mouse = px\n\tvar p := piece_at(px)",
+          """func mouse_down(px: Vector2) -> void:
+	_last_mouse = px
+	var p := piece_at(px)
+	if OS.has_feature("android") and not p.is_empty() and (p.hover as Callable).is_valid():
+		p.hover.call()""")
     adapt("scripts/ui/play/play_view.gd",'var layout := UiSettings.num("layout")',
           'var layout := 1 if size.y > size.x else UiSettings.num("layout")')
     adapt("scripts/ui/play/play_view.gd",'var scaling := UiSettings.num("scale")',
@@ -153,7 +160,7 @@ def stage(team, linux=False):
     cache.mkdir(exist_ok=True)
     (cache/"extension_list.cfg").write_text("res://vd.gdextension\n", newline="\n")
     config = presets("Vanilla Deluxe","org.vanilladeluxe.campaign",team or "LOCALTEAM0")
-    config = config.replace('screen/immersive_mode=true','screen/immersive_mode=true\npermissions/internet=true').replace('version/code=1\n','version/code=5\n')
+    config = config.replace('screen/immersive_mode=true','screen/immersive_mode=true\npermissions/internet=true').replace('version/code=1\n','version/code=6\n')
     config += """
 [preset.5]
 name="windows"
