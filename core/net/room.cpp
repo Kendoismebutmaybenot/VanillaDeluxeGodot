@@ -76,6 +76,7 @@ std::vector<Address> Room::own() const { return own_card().all(); }
 void Room::begin(const uint8_t key[32], int place) {
     memcpy(key_, key, 32);
     place_ = place;
+    do random_bytes((uint8_t *) &who_, sizeof who_); while (!who_);
     open_ = true;
     started_ = false;
     error.clear();
@@ -223,6 +224,7 @@ void Room::tick(Micros now) {
             for (auto &l : list) l = read_addresses(r);
         }
         if (r.left()) t.wish = std::min(std::max((int) r.u8(), 1), (int) MAX_PLAYERS);       // other versions do not say it
+        if (!from_host && r.left() >= 4) t.who = r.u32();
         if (from_host && r.left()) for (int &v : seats) v = (int) r.u8();
         struct { bool here = false, ready = false; std::string name; } told[MAX_PLAYERS];     // the host knows everybody. Two friends may have no way
         const bool all_told = from_host && r.left() > 0;                                      // to each other yet, or only at the same place
@@ -231,7 +233,16 @@ void Room::tick(Micros now) {
             told[p].here = f & 1, told[p].ready = f & 2;
             if (f & 1) told[p].name = read_text(r, SHORT_NAME);
         }
+        uint32_t owner[MAX_PLAYERS] = {};
+        if (all_told && r.left() >= 4 * (MAX_PLAYERS - 1)) for (int p = 1; p < MAX_PLAYERS; p++) owner[p] = r.u32();
         if (r.bad || from_host != (q == 0)) continue;
+        if (!from_host && place_ == 0 && m.here && m.who && t.who && t.who != m.who) continue;      // somebody else has this place
+        if (from_host && place_ > 0 && owner[place_] && owner[place_] != who_ && !started_) {
+            open_ = false;                                      // without a goodbye: that would send the other one away
+            place_ = -1;
+            error = "This place is taken already.";
+            return;
+        }
         t.here = true;
         t.heard = at;
         t.addresses = m.addresses;
@@ -292,14 +303,17 @@ void Room::tick(Micros now) {
         }
     }
     w.u8((uint32_t) wish);
+    if (place_ != 0) w.u32(who_);
     if (place_ == 0)
         for (auto &m : member_) w.u8(m.here && !m.seats ? ROOM_FULL : (uint32_t) m.seats);
-    if (place_ == 0 && !w.bad && (int) sizeof d - w.at >= (MAX_PLAYERS - 1) * (3 + SHORT_NAME))
+    if (place_ == 0 && !w.bad && (int) sizeof d - w.at >= (MAX_PLAYERS - 1) * (3 + SHORT_NAME + 4)) {
         for (int p = 1; p < MAX_PLAYERS; p++) {
             const RoomMember &m = member_[p];
             w.u8((m.here && m.seats ? 1u : 0u) | (m.ready ? 2u : 0u));
             if (m.here && m.seats) write_text(w, m.name, SHORT_NAME);
         }
+        for (int p = 1; p < MAX_PLAYERS; p++) w.u32(member_[p].here ? member_[p].who : 0);
+    }
     if (w.bad) return;
     for (int p = 0; p < MAX_PLAYERS; p++)
         if (p != place_) hub_.send_room(p, d, w.at, now);

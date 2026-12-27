@@ -8,6 +8,7 @@ extends RefCounted
 
 const PROVIDERS: Array[Script] = [
 	preload("res://scripts/net/providers/provider_yougame.gd"),
+	preload("res://scripts/net/providers/provider_code.gd"),
 	preload("res://scripts/net/providers/provider_direct.gd"),
 	preload("res://scripts/net/providers/provider_local.gd"),
 ]

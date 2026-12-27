@@ -22,7 +22,7 @@ func id() -> String:
 
 
 func title() -> String:
-	return "Direct"
+	return UiText.t("online.way.text")
 
 
 func why_not() -> String:

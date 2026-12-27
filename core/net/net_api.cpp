@@ -40,6 +40,7 @@ Room sRoom(sHub);
 Upnp sRouter;
 Upnp::State sRouterWas;
 Address sOutside;
+static bool sTextSoon;
 Micros sTestAt;
 int sNotesCut;                          // how many old lines of the log were dropped
 Seats sSeats(sHub, sRoom);
@@ -225,6 +226,7 @@ static int command(const char *line) {
         if (sSession) sSession->hold_start(rest == "0");
     }
     else if (word == "pretend") sRoom.build = sConfig.build = (uint32_t) strtoul(rest.c_str(), nullptr, 16);
+    else if (word == "soon") sTextSoon = rest == "1";   // the texts can be sent again when more is known: do not wait for the own router
     else if (word == "simulate") {
         BadNetSettings &b = sHub.bad.set;
         b.delay_ms = b.jitter_ms = b.loss = 0;
@@ -345,7 +347,7 @@ const char *net_status_json(void) {
     }
     o += "]";
     if (sOwnRoom) {
-        const bool ready = sRoom.text_ready(now_us(), sRouter.state() == Upnp::Working);
+        const bool ready = sRoom.text_ready(now_us(), sRouter.state() == Upnp::Working && !sTextSoon);
         if (sRoom.place() == 0 && ready)
             for (int p = 1; p < MAX_PLAYERS; p++) add(o, ",\"invitation%d\":", p), add_text(o, sRoom.invitation(p));
         if (sRoom.place() > 0 && ready) o += ",\"answer\":", add_text(o, sRoom.answer());

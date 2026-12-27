@@ -271,6 +271,7 @@ func _settings() -> void:
 	_cheevos_closed()
 	_cheats()
 	_driver_guard()
+	_room_codes()
 	UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
 	UiSettings.values.more = 1              # every row, see _options_few
 	UiSettings.values.look = STYLE
@@ -314,6 +315,38 @@ func _driver_guard() -> void:
 	for k in ["guard.wide", "guard.style", "guard.narrow"]: ok(UiText.t(k) != k, "words for " + k)
 	for p in [ClassicGuard.file, ClassicGuard.log_file]: if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
 	ClassicGuard.file = before[0]; ClassicGuard.log_file = before[1]; ClassicGuard.test_card = before[2]; ClassicGuard._d = before[3]; ClassicGuard._off = before[4]
+
+
+## Room codes: the letters, the locks of the notes and their signatures. Nothing here goes out to the network.
+func _room_codes() -> void:
+	var codes := {}
+	for i in 200: codes[NetNotes.new_code()] = true
+	eq(codes.size(), 200, "every room has a code of its own")
+	ok(codes.keys().all(func(c: String) -> bool: return c.length() == 6 and NetNotes.find_code(c) == c), "six letters each")
+	for bad: String in ["", "K7QX9", "K7QX9MM", "K7QX90", "K7QX9I", "VDhPQ9n9zmCptwDmRLHLfaIZ"]: eq(NetNotes.find_code(bad), "", "no code: " + bad)
+	for good: String in ["k7qx9m", " K7Q X9M ", "K7Q-X9M"]: eq(NetNotes.find_code(good), "K7QX9M", "typed as " + good)
+	var key := "0123456789abcdef0123456789abcdef".to_ascii_buffer()
+	var text := "VDDYOkQ972ygcGuso0UMuVm7 \u00e9 " + "x".repeat(300)
+	var shut := NetNotes.close(text, key)
+	eq(NetNotes.unlock(shut, key), text, "a note can be read with its key")
+	ok(NetNotes.close(text, key) != shut, "and never looks the same twice")
+	eq(NetNotes.unlock(shut, "another key".to_ascii_buffer()), "", "not with another one")
+	shut[40] ^= 1
+	eq(NetNotes.unlock(shut, key), "", "and not when a letter was changed")
+	eq(NetNotes.unlock(PackedByteArray(), key), "", "nothing is no note")
+	# RFC 8032, 7.1, test 3
+	var seed := "c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7".hex_decode()
+	var public := NetSign.public_key(seed)
+	eq(public.hex_encode(), "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025", "public key of the standard")
+	eq(NetSign.sign(seed, public, PackedByteArray([0xaf, 0x82])).hex_encode().left(64), "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac", "signature of the standard")
+	var words := {"t": PackedByteArray([1, 2]), "y": "q", "a": {"id": "abc", "seq": 1234567890123, "v": PackedByteArray([0, 255, 58])}}
+	var at := [0]
+	var back = NetNotes._read(NetNotes._pack(words), at)
+	eq([back.a.seq, back.a.v, back.t], [1234567890123, PackedByteArray([0, 255, 58]), PackedByteArray([1, 2])], "the words of the book are read as they were written")
+	for junk: PackedByteArray in [PackedByteArray([100]), PackedByteArray([105, 45, 101]), "99999:abc".to_ascii_buffer(), "d1:a".to_ascii_buffer(), _noise(200)]: NetNotes._read(junk, [0])
+	ok(true, "junk from the network does no harm")
+	var net := NetPlay.new(null, "x")
+	eq(net.providers().map(func(q: NetProvider) -> String: return q.id()).slice(1, 3), ["code", "direct"], "codes come first, the long invitation is still there")
 
 
 ## The bits of the cheats go to the running game at once, and to none that is played with a friend.

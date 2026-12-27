@@ -60,11 +60,15 @@ func open() -> void:
 ## Ctrl+V on any page of the menus: an invitation from a friend is used at once. False when there is none.
 func quick() -> bool:
 	if m.state == m.S.ONLINE and page != Page.HOME: return false
-	var word: String = Direct.find_text(_clipboard())
+	return quick_text(_clipboard())
+
+
+func quick_text(text: String) -> bool:
+	var word: String = Direct.find_text(text)
 	if word == "": return false
 	if m.state != m.S.ONLINE: open()
-	if p == null or not p.has_method("take_answer"):
-		var i := list.find_custom(func(q: NetProvider) -> bool: return q.has_method("take_answer"))
+	if p == null or not by_text():
+		var i := list.find_custom(func(q: NetProvider) -> bool: return q.has_method("take_answer") and q.code_length() == 0)
 		if i < 0: return false
 		_use(i)
 	var why := p.why_not() if p.why_not() != "" else _missing()
@@ -87,7 +91,7 @@ func _join_with(word: String) -> void:
 
 ## A service without codes works with invitations as text: copy and paste.
 func by_text() -> bool:
-	return p.has_method("take_answer")
+	return p.has_method("take_answer") and p.code_length() == 0
 
 
 func _use(i: int) -> void:
@@ -112,6 +116,9 @@ func poll() -> void:
 			m._build()
 	if m.state == m.S.ONLINE and p and by_text() and page in [Page.TEXT, Page.ROOM]:
 		_texts()
+	elif m.state == m.S.ONLINE and p and page == Page.ROOM and p.has_method("waits_for") and p.waits_for() != _said:
+		_said = p.waits_for()
+		m._build()
 	if p and p.state != NetProvider.State.OFF:
 		p.poll()
 
@@ -250,6 +257,7 @@ func _home() -> void:
 	m._p(Rect2(x, BAND - 4, 640, 276), 2, "pop", _picture, Callable(), Callable(), "online%d" % game).live = true
 	var help: String = ["online.create.help", "online.join.help", "online.%s.help" % GAMES[game], "online.service.help"][mini(m.sel, 3)]
 	if m.sel < 2 and by_text(): help += ".text"
+	elif m.sel < 2 and p.code_length() > 0: help += ".code"
 	var words := UiText.t("online.own.help" if game == 1 and own_camera and m.sel == 2 else help)
 	if problem != "":
 		words = problem
@@ -333,7 +341,7 @@ func _code() -> void:
 				else:
 					d.text(c.to_upper(), q.get_center(), 0.5, MenuDraw.GOLD if on else MenuDraw.WHITE2, 1, 1),
 				func(): cell = Vector2i(cx, y); _key(c), _to.bind(Vector2i(cx, y))).sig = [c, on, good]
-	var words := problem if problem != "" else UiText.t("online.working" if working() else "online.code.help")
+	var words := problem if problem != "" else UiText.t("online.working" if working() else "online.code.help6" if p.code_length() > 0 else "online.code.help")
 	m._p(Rect2(x, BAND + 330, w, 44), 0, "", func(d: MenuDraw): _lines(d, words, Vector2(w / 2.0, 14), w, MenuDraw.GOLD if problem != "" else MenuDraw.WHITE2)).sig = "words " + words
 	m._hints = [["accept", "select"], ["alt", "online.delete"], ["alt2", "menu.start"]]
 
@@ -378,10 +386,10 @@ func _room() -> void:
 		d.plate(Rect2(0, 0, 330, 42))
 		_connection(d)).sig = "way " + _way()
 	var alone := by_text() and p.is_host() and p.members.size() < 2
-	var act := ("online.copy" if _copied == "" else "online.paste") if alone else "online.start" if p.is_host() else ("online.not_ready" if p.me().get("ready", false) else "menu.ready")
+	var act := "online.copy" if p.code_length() > 0 and p.is_host() and p.members.size() < 2 else ("online.copy" if _copied == "" else "online.paste") if alone else "online.start" if p.is_host() else ("online.not_ready" if p.me().get("ready", false) else "menu.ready")
 	m._p(Rect2(c - 135, BAND + 262, 270, 58), 3, "sel", func(d: MenuDraw):
 		d.button(UiText.t(act), Color8(220, 120, 40) if act == "online.not_ready" else Color8(70, 180, 40), Rect2(0, 0, 270, 58), true, 0.5, "", _can_start() if act == "online.start" else not late), press_room).sig = [act, _can_start()]
-	if p.id() == "direct":
+	if p.id() in ["direct", "code"]:
 		m._p(Rect2(c - 165, BAND + 326, 330, 24), 0, "", func(d: MenuDraw): d.text(UiText.t("online.address"), Vector2(165, 12), 0.25, MenuDraw.WHITE2, 1, 1, 330)).sig = "address"
 	m._note(_status())
 	m._hints = [["accept", "ok"]] + ([["sides", "online.here.short"]] if p.can_share() else []) + [["alt", "online.copy"]] + ([["alt2", "online.paste"]] if _free() and p.members.size() > 1 else []) + [["back", "online.leave"]]
@@ -510,7 +518,8 @@ static func quality(ping: float, loss: float) -> int:
 func _status() -> String:
 	if p.members.size() < 2:
 		if not by_text():
-			return UiText.t("online.send")
+			var soon: String = p.waits_for() if p.has_method("waits_for") else ""
+			return soon if soon != "" else UiText.t("online.send")
 		if p.invitation() == "":
 			return UiText.t("online.host.0")
 		if p.answered:
@@ -600,9 +609,14 @@ func _key(c: String) -> void:
 		"+": paste(_clipboard())
 		"=": _join()
 		_:
-			if typed.length() < LONGEST:
+			if typed.length() < (p.code_length() if p.code_length() > 0 else LONGEST):
 				typed += c
 				UiSound.play("cursor")
+				if typed.length() == p.code_length():        # the last letter: nothing more to press
+					problem = ""
+					m._build()
+					_join()
+					return
 	if c != "=":
 		problem = ""
 	m._build()
@@ -614,12 +628,16 @@ func paste(text: String) -> void:
 	if text == "":
 		UiSound.play("no")
 	elif text.length() > LONGEST:
+		if p.code_length() > 0:              # somebody sent the long kind
+			if not quick_text(text): UiSound.play("no")
+			return
 		UiSound.play("decide")
 		problem = ""
 		_enter_room(text)
 	else:
-		typed = text
+		typed = text.to_lower().replace(" ", "").replace("-", "") if p.code_length() > 0 else text
 		UiSound.play("cursor")
+		if p.code_length() > 0 and typed.length() == p.code_length(): _join()
 
 
 func _enter_room(text: String) -> void:
@@ -638,6 +656,7 @@ func _join() -> void:
 	problem = ""
 	UiSound.play("decide")
 	_enter_room(typed)
+	m._build()                       # says that it is connecting
 
 
 func _toggle() -> void:
@@ -650,6 +669,8 @@ func press_room() -> void:
 	if _can_start():
 		UiSound.play("decide")
 		p.start()
+	elif p.code_length() > 0 and p.is_host() and p.members.size() < 2:
+		copy()
 	elif by_text() and p.is_host() and p.members.size() < 2:
 		if _copied == "" or _copied != _invitation():
 			copy()

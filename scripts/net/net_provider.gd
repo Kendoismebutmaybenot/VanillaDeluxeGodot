@@ -80,6 +80,10 @@ func invitation(_place := 1) -> String:
 	return code
 
 
+## How long a code is that a friend types, 0 = it can have any length.
+func code_length() -> int: return 0
+
+
 ## OVERRIDE. Call once per frame while the provider is in use.
 func poll() -> void:
 	pass

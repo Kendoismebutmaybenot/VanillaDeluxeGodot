@@ -18,6 +18,7 @@ struct RoomMember {                          // one PC
     std::vector<Address> addresses;
     int wish = 1;                            // how many players it wants to have
     int seats = 0;                           // how many it has: the host says so. 0 = not in the room
+    uint32_t who = 0;                        // a random number of this PC: two friends can have the same invitation, only one gets the place
 };
 
 class Room {
@@ -71,6 +72,7 @@ private:
     Card own_card() const;
     Hub &hub_;
     bool open_ = false, started_ = false, friend_open_ = false;
+    uint32_t who_ = 0;
     int place_ = -1, players_ = 0, seat_[MAX_PLAYERS] = {0, 1, 2, 3};
     uint8_t key_[32] = {}, short_[CARD_KEY] = {};      // key_ comes from short_, the secret in the invitation
     RoomMember member_[MAX_PLAYERS];
