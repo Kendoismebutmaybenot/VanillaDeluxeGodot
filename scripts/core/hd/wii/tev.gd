@@ -244,7 +244,7 @@ static func build(mat: Dictionary, moving: Dictionary, colored: Dictionary, have
 			"0.0" if a & 2 else "in_col.a" if a & 1 else m0 + ".a"]   # lit alpha is a highlight: the engine makes its own
 	for k in 4:
 		if colored.has("k%d" % k): body = body.replace("k%d." % k, "a_k%d." % k)
-	code += "void vertex() {\n\tin_pos = VERTEX;\n\tin_col = COLOR;\n%s\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n}\n" % vertex
+	code += "void vertex() {\n\tin_pos = VERTEX;\n\tin_col = COLOR;\n%s\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tPOSITION = row_place(PROJECTION_MATRIX, VIEW_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);\n}\n" % vertex
 	code += "void fragment() {\n%s%s%s" % [fragment, load_regs, body]
 	code += "\tvec4 c = clamp(vec4(%s.rgb, %s.a), 0.0, 1.0);\n" % [REG[last_c], REG[last_a]]
 	var test := _alpha_test(at)

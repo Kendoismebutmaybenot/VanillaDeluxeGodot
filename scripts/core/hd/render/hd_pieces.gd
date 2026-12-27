@@ -35,6 +35,7 @@ class Thing:
 	var front := 0.0
 	var star := false           # he has a Super Star: painted in its colours
 	var painted := false
+	var row := Vector4.ZERO     # see HdRow
 
 var objects := {}               # object id -> Thing
 var _free: Array[MeshInstance3D] = []
@@ -132,9 +133,14 @@ func update(feed: HdFeed) -> void:
 			"index_data": l.d3_index.slice(index, index + indices * 2),
 			"aabb": custom_aabb, "material": _material(l, b, o, turn).get_rid()})
 		pieces += 1
+	var rows := HdRow.of(feed)
 	for id: int in objects.keys():
 		var t: Thing = objects[id]
 		if t.seen:
+			var place: Vector4 = rows.get(id, Vector4.ZERO)
+			if place != t.row:
+				t.row = place
+				t.node.set_instance_shader_parameter("in_row", place)
 			t.now = feed.piece_offset(false)
 			t.last = feed.piece_offset(true)
 			if t.star or t.painted:

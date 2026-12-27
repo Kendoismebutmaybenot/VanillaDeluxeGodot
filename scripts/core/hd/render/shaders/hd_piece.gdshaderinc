@@ -1,6 +1,7 @@
 // The DS game's own 3D models, drawn with modern light. Shared by hd_piece_solid, _cut and _soft.
 // Positions: CUSTOM0 = one step ago. now_place and last_place move both into the level, now_place.w = moment 0..1.
 #include "hd_character_light.gdshaderinc"
+#include "res://scripts/core/hd/render/shaders/hd_row.gdshaderinc"
 instance uniform vec4 now_place : instance_index(0) = vec4(0.0, 0.0, 0.0, 1.0);
 instance uniform vec4 last_place : instance_index(1) = vec4(0.0);
 instance uniform vec4 star_low : instance_index(2) = vec4(0.0);       // Super Star: colours from dark to light, a = 1 while he has one
@@ -75,6 +76,7 @@ vec4 smooth_picture(vec2 uv) {
 void vertex() {
 	VERTEX = mix(CUSTOM0.xyz + last_place.xyz, VERTEX + now_place.xyz, now_place.w);
 	COLOR.rgb = to_linear(COLOR.rgb);
+	POSITION = row_place(PROJECTION_MATRIX, VIEW_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);
 }
 
 // The picture is painted with these colours by the light that falls on it, as on the DS.

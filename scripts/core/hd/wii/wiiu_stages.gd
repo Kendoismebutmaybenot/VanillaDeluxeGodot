@@ -120,7 +120,7 @@ static func build(o: Dictionary, m: Dictionary) -> Dictionary:
 		body += "\t{ vec3 c = %s; float a = %s; %s.rgb = c; %s.a = a; }\n" % [_step("color", n, o), _step("alpha", n, o), to_c, to_a]
 	for s: String in samplers: code += "uniform sampler2D %s : filter_linear_mipmap_anisotropic, repeat_enable;\n" % s
 	code += "uniform int hd_hidden = -1;\nuniform float hd_off = 0.0;\nvarying vec4 in_col;\nvarying vec2 uv0;\nvarying vec2 uv1;\nvarying float world_up;\n"
-	code += "void vertex() {\n\tin_col = COLOR;\n\tuv0 = HD_UV0;\n\tuv1 = HD_UV1;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tworld_up = NORMAL.y;\n\tif (hd_off > 0.5) VERTEX = vec3(0.0);\n}\n"
+	code += "void vertex() {\n\tin_col = COLOR;\n\tuv0 = HD_UV0;\n\tuv1 = HD_UV1;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tworld_up = NORMAL.y;\n\tif (hd_off > 0.5) VERTEX = vec3(0.0);\n\tPOSITION = row_place(PROJECTION_MATRIX, VIEW_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);\n}\n"
 	if m.cutout: body += "\tif (prev.a < %s.x) discard;\n" % _vec([m.alpha_ref, 0.0, 0.0, 0.0], own)
 	for i in own.size(): code += "uniform vec4 k%d;\n" % i
 	var lit := body.contains(LIGHT) or body.contains(DARK)
@@ -205,7 +205,7 @@ static func figure(m: Dictionary) -> Dictionary:
 	var alpha := "seen.a" if empty else "prev.a"
 	for s: String in samplers: code += "uniform sampler2D %s : filter_linear_mipmap_anisotropic, repeat_enable;\n" % s
 	code += "uniform int hd_hidden = -1;\nuniform float hd_off = 0.0;\nvarying vec4 in_col;\nvarying vec2 uv0;\nvarying vec2 uv1;\n"
-	code += "void vertex() {\n\tin_col = COLOR;\n\tuv0 = HD_UV0;\n\tuv1 = HD_UV1;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tif (hd_off > 0.5) VERTEX = vec3(0.0);\n}\n"
+	code += "void vertex() {\n\tin_col = COLOR;\n\tuv0 = HD_UV0;\n\tuv1 = HD_UV1;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tif (hd_off > 0.5) VERTEX = vec3(0.0);\n\tPOSITION = row_place(PROJECTION_MATRIX, VIEW_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);\n}\n"
 	var values := {"hd_crisp": 0.6}
 	for i in own.size():
 		code += "uniform vec4 k%d;\n" % i

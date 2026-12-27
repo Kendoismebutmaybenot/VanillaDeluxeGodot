@@ -100,6 +100,7 @@ func step(feed) -> void:
 		if star.size() and Feed.is_star(parts_now, i - 10): shining[parts_now[i]] = true
 	var flash: Color = HdPieces.fog_of(l) if not hit.is_empty() else Color(0, 0, 0, 0)
 	var hide := {}; var used := {}
+	var rows := HdRow.of(feed) if flat else {}
 	for b in bodies:
 		var ok := true
 		for r in b.group:
@@ -128,6 +129,7 @@ func step(feed) -> void:
 				_parts[id].character.set_instance_shader_parameter("hd_flash", flash if hit.has(r.row) else Color(0, 0, 0, 0))
 				_shine(_parts[id].character, star if shining.has(r.row) else PackedColorArray())
 				_note(_parts[id], m[r.row * MODEL + 2], feed)
+				_parts[id].character.set_instance_shader_parameter("in_row", rows.get(m[b.row * MODEL + 2], Vector4.ZERO))
 				if gone: _parts[id].character.visible = false
 				continue
 			if not _parts.has(id):

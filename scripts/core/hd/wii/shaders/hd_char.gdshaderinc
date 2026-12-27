@@ -5,6 +5,7 @@
 // xyz = rows of the turned basis, w = place of the joint. Row 0 is the pose without animation, row 1 has the joints'
 // places in the bind pose. An instance only says which rows it wants, so hundreds of them cost nothing on the CPU.
 uniform sampler2DArray hd_pose : filter_nearest, repeat_disable;
+#include "res://scripts/core/hd/render/shaders/hd_row.gdshaderinc"
 instance uniform vec4 hd_a : instance_index(0) = vec4(0.0);      // row, next row, how far between them
 instance uniform vec4 hd_b : instance_index(1) = vec4(0.0);      // the same for a second animation, w = its share 0..1
 instance uniform vec4 hd_m : instance_index(2) = vec4(2.0, 2.0, 0.0, 0.0);  // rows of the material values, w: alpha - 1

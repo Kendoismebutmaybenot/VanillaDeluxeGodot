@@ -7,7 +7,7 @@ static func build(m: Dictionary) -> Dictionary:
 	var code := "shader_type spatial;\nrender_mode %s%s, depth_draw_opaque, diffuse_lambert, ambient_light_disabled;\n" % [modes, "blend_mix"]
 	code += "#include \"res://scripts/core/hd/wii/shaders/hd_char.gdshaderinc\"\n#include \"res://scripts/core/hd/render/shaders/hd_character_light.gdshaderinc\"\n"
 	code += "uniform sampler2D t0 : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;\nuniform int hd_hidden = -1;\nuniform ivec2 wrap = ivec2(1);\n"
-	code += "varying vec4 in_col;\nvoid vertex() {\n\tin_col = COLOR;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n}\n"
+	code += "varying vec4 in_col;\nvoid vertex() {\n\tin_col = COLOR;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tPOSITION = row_place(PROJECTION_MATRIX, VIEW_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);\n}\n"
 	var mirror: bool = m.get("mirror", false)   # the DS looks the picture up by the direction the surface faces: metal
 	code += "void fragment() {\n\tvec4 c = %s * in_col;\n" % ("texture(t0, normalize(NORMAL).xy * vec2(0.46, -0.46) + 0.5)" if mirror else "hd_tex(t0, UV, wrap)")
 	if not soft: code += "\tif (c.a < 0.5) discard;\n"

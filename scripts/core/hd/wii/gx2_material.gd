@@ -25,7 +25,7 @@ static func build(m: Dictionary) -> Dictionary:
 		var r := Tev.layer_matrix(m.move[0], m.move[1], m.move[2], m.move[3])
 		if not (r[0].is_equal_approx(Vector3(1, 0, 0)) and r[1].is_equal_approx(Vector3(0, 1, 0))):
 			at = "vec2(dot(vec3(HD_UV0, 1.0), vec3(%f, %f, %f)), dot(vec3(HD_UV0, 1.0), vec3(%f, %f, %f)))" % [r[0].x, r[0].y, r[0].z, r[1].x, r[1].y, r[1].z]
-	code += "void vertex() {\n\tin_col = COLOR;\n\tin_uv = %s;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tif (hd_off > 0.5) VERTEX = vec3(0.0);\n}\n" % at
+	code += "void vertex() {\n\tin_col = COLOR;\n\tin_uv = %s;\n\thd_skin(CUSTOM0, CUSTOM1, hd_hidden, VERTEX, NORMAL);\n\tif (hd_off > 0.5) VERTEX = vec3(0.0);\n\tPOSITION = row_place(PROJECTION_MATRIX, VIEW_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), IN_SHADOW_PASS);\n}\n" % at
 	code += "void fragment() {\n"
 	if maps.has("color"):
 		var w: Array = m.textures[maps.color].wrap
