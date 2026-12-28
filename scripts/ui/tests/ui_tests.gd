@@ -3150,10 +3150,17 @@ func _join_flow() -> void:
 	ok(app.top() is PauseScreen, "Back leads to the menu")
 	app.resume()
 	eq(game.connection().get("name", "") if false else app.open_play._friend().name, "Cora", "the sign says who is there")
+	eq(app.leave_text(), "pause.leave.open", "leaving: the others play on")
 	core.visit.visitors = []
 	core.visit.events.append({"n": 2, "what": "out", "seat": 1, "name": "Cora"})
 	await get_tree().create_timer(0.25).timeout
 	ok(not game.company, "she left")
+	eq(app.leave_text(), "pause.leave", "leaving now ends it for nobody else")
+	app.online_with = NetProvider.new()
+	eq(app.leave_text(), "pause.leave", "also in a room of friends whom everybody has left")
+	app.open_play.seen = {}
+	eq(app.leave_text(), "pause.leave.online", "a match ends for both")
+	app.online_with = null
 	# As a guest: the line breaks, comes back, breaks for good
 	core.visit = {"role": "guest", "state": "playing", "was_in": true, "seat": 1, "count": 1, "ping": 30, "names": ["Anna", "Player", "", ""], "events": [], "code": "K7QX9M"}
 	await get_tree().create_timer(0.3).timeout

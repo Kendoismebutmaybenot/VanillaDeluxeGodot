@@ -397,6 +397,12 @@ func start_online(provider: NetProvider, game: String, file := -1) -> void:
 func playing_minigames() -> bool: return _minigames or online_with != null and online_game == "minigames"
 
 
+## What leaving does: in a campaign the others play on, a match ends for both. When everybody else has left, it is like a game alone.
+func leave_text() -> String:
+	if open_play.company(): return "pause.leave.open"
+	return "pause.leave.online" if online_with and not open_play.on() else "pause.leave"
+
+
 ## One press: somebody's open game, or after a short search the own one, open for others. code: a friend's running game instead.
 func quick_play(code := "") -> void:
 	var search := func() -> void:
@@ -404,7 +410,7 @@ func quick_play(code := "") -> void:
 		push(QuickScreen.make(code))
 	var go := func() -> void:
 		if view.game and (online_with or not at_title()):
-			push(AskScreen.ask(UiText.t("pause.leave.online" if online_with else "pause.leave"), func() -> void:
+			push(AskScreen.ask(UiText.t(leave_text()), func() -> void:
 				leave_game()
 				search.call()))
 		else: search.call()

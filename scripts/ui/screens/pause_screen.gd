@@ -13,7 +13,7 @@ func build() -> void:
 	wall = false
 	var ds := UiStyles.is_ds(UiStyles.now())
 	var open: OpenPlay = app.open_play
-	var leave := UiText.t("pause.leave.open" if open.company() else "pause.leave.online" if app.online_with else "pause.leave")
+	var leave := UiText.t(app.leave_text())
 	var list := [["resume", Color8(70, 180, 40), func(): app.resume()], ["look", Color8(220, 120, 40), func(): app.push(StyleScreen.make())],
 			["options", Color8(110, 90, 210), func(): app.push(MainMenu.options())], ["controls", Color8(40, 160, 90), func(): app.push(MainMenu.controls())],
 			["bug", Color8(210, 60, 60), func(): app.report_bug()],
@@ -28,7 +28,7 @@ func build() -> void:
 	if app.view.st.scene in ["level", "map"] and open.why_not() == "" and not open.is_guest():
 		list.insert(1, ["join", Color8(30, 150, 110), func(): app.push(JoinScreen.new())])
 	if app.can_states(): list.insert(1, ["states", Color8(200, 150, 20), func(): app.push(StateScreen.new())])
-	if app.online_with or open.company(): note = 52.0
+	if app.leave_text() != "pause.leave": note = 52.0
 	row = minf(ROW, (MenuDraw.H - 106.0 - 136.0 - note) / list.size())      # the line of the buttons below stays free, also in a 16:10 window
 	for e in list:
 		add(UiItem.make(e[0], UiText.t("pause." + e[0]), e[1], e[2]))
