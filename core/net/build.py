@@ -4,7 +4,8 @@
 open_test (the list of open games with a made-up address book) and
 open_tool (the same with the real one) belong to docs/QUICKPLAY.md.
 
-Usage: build.py [--out DIR] [net_test] [net_lab] [open_test] [open_tool] [book_server]      default: all, in core/build/net
+Usage: build.py [--out DIR] [net_test] [net_lab] [open_test] [open_tool] [book_server]      default: all but read_test, in core/build/net
+       build.py read_test
 Works with clang++ on Windows (CORE_CLANG = its folder) and Linux. The game itself takes the same sources, see core/build.py.
 """
 import os
@@ -18,6 +19,7 @@ NET = Path(__file__).resolve().parent
 COMMON = ["timeline.cpp", "session.cpp", "secure.cpp", "udp.cpp", "hub.cpp", "ports.cpp", "card.cpp", "room.cpp", "upnp.cpp", "check.cpp", "third_party/monocypher/monocypher.c"]
 OPEN = ["book.cpp", "openlist.cpp"]
 TARGETS = {"net_test": COMMON + ["tests/net_test.cpp"], "net_lab": ["udp.cpp", "tests/net_lab.cpp"], "open_test": COMMON + OPEN + ["tests/open_test.cpp"],
+           "read_test": COMMON + ["tests/read_test.cpp"],
            "book_server": COMMON + OPEN + ["tests/book_server.cpp"],
            "open_tool": COMMON + OPEN + ["tests/open_tool.cpp"]}
 
@@ -35,8 +37,12 @@ def main():
     flags = ["-O2", "-g", "-Wall", "-Wextra", "-fno-exceptions", "-fno-rtti"]
     if windows:
         flags += ["--target=x86_64-pc-windows-msvc", "-D_CRT_SECURE_NO_WARNINGS", "-D_HAS_EXCEPTIONS=0"]
+    if args == ["read_test"]:                       # with the address checker, in a folder of its own
+        out = out / "checked"
+        out.mkdir(exist_ok=True)
+        flags += ["-fsanitize=address", "-I" + str(NET.parent / "coop"), "-I" + str(NET.parent / "deluxe"), "-I" + str(NET.parent / "platform"), "-I" + str(NET.parent / "hw"), "-I" + str(NET), "-O1"]
     done, jobs, link = {}, [], []
-    for name in args or TARGETS:
+    for name in args or [t for t in TARGETS if t != "read_test"]:
         objects = []
         link.append((name, objects))
         for src in TARGETS[name]:
@@ -45,7 +51,7 @@ def main():
             if src in done:
                 continue
             done[src] = True
-            newest = max(f.stat().st_mtime for f in [NET / src, *NET.glob("*.h")])
+            newest = max(f.stat().st_mtime for f in [NET / src, *NET.glob("*.h"), *(NET.glob("*.cpp") if "read_test" in src else [])])
             if obj.exists() and obj.stat().st_mtime > newest:
                 continue
             lang = ["-x", "c", "-w"] if src.endswith(".c") else ["-std=c++17"]
@@ -58,7 +64,7 @@ def main():
     for name, objects in link:
         libs = ["-lws2_32", "-lbcrypt", "-liphlpapi"] if windows else ["-lpthread"]
         exe = out / (name + (".exe" if windows else ""))
-        if subprocess.run([clang, *[x for x in flags if x.startswith("--target")], "-g", *objects, "-o", str(exe), *libs]).returncode:
+        if subprocess.run([clang, *[x for x in flags if x.startswith(("--target", "-fsanitize"))], "-g", *objects, "-o", str(exe), *libs]).returncode:
             sys.exit("failed: " + name)
         print(exe)
 

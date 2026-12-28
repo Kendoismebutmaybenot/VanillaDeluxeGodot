@@ -39,6 +39,8 @@ func _ready() -> void:
 	UiSettings.path = base + "/settings.json"
 	RomCheck.keep_path = base + "/rom/nsmb.nds"
 	SaveVault.folder = base + "/saves"
+	OpenPlay.path = base + "/online.json"
+	QuickScreen.stand_in = func() -> NetProviderVisit: return FakeVisit.new()      # no test looks for real games
 	DirAccess.make_dir_recursive_absolute(base)
 	for f in [UiSettings.path, RomCheck.keep_path, SaveVault.path("vanilla"), SaveVault.path("vanilla") + ".old", SaveVault.path("deluxe"), SaveVault.path("deluxe") + ".old"]:
 		if FileAccess.file_exists(f):
@@ -56,7 +58,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -98,7 +100,7 @@ func _make(size: Vector2i, scene := "", wide := false) -> void:
 
 ## Every state of the main menu, and the screens around it.
 const SCREENS := ["title", "game", "files", "player", "who", "online", "options0", "options1", "options2", "options3", "options4", "options5", "remap", "sound", "look",
-	"first_start", "wrong_file", "changed_file", "ask", "tell", "blocked", "scanner", "crash", "pause", "style"]
+	"first_start", "wrong_file", "changed_file", "ask", "tell", "blocked", "scanner", "crash", "pause", "style", "quick", "quick_found", "quick_code", "quick_address", "quick_return", "wait_join", "wait_menu", "wait_long", "wait_again", "join_nobody", "join_friends", "join_anyone", "join_guest", "pause_company"]
 
 
 func _open(name: String) -> UiScreen:
@@ -130,11 +132,40 @@ func _open(name: String) -> UiScreen:
 			app.show_only(PauseScreen.new())
 		"style":
 			app.show_only(StyleScreen.make())
+		"quick", "quick_found", "quick_code":
+			app.show_only(QuickScreen.make("K7QX9M" if name == "quick_code" else ""))
+			(app.top() as QuickScreen).provider.set("answer", {"found": 12 if name == "quick_found" else 0})
+			(app.top() as QuickScreen)._tell()
+			(app.top() as QuickScreen).until = 1.0e9
+		"quick_address":
+			app.show_only(MainMenu.at_state(MainMenu.S.GAME))
+			UiSettings.values.met = 0
+			OpenPlay.ask_first(app, Callable())
+		"quick_return":
+			app.show_only(MainMenu.at_state(MainMenu.S.GAME))
+			OpenPlay.kept().again = {"code": "K7QX9M", "at": Time.get_unix_time_from_system()}
+			app.open_play.ask_again()
+		"wait_join", "wait_menu", "wait_long", "wait_again":
+			_open_seen({"role": "guest", "state": {"wait_join": "catching_up", "wait_menu": "waiting", "wait_long": "too_long", "wait_again": "again"}[name], "was_in": name == "wait_again", "behind": 700, "stands": true,
+				"names": ["Annabel the 16th", "", "", ""], "seat": 1, "count": 1, "ping": 30}, 0)
+			app.show_only(WaitScreen.for_game(app.open_play))
+		"join_nobody", "join_friends", "join_anyone", "join_guest", "pause_company":
+			var here := [{"seat": 1, "count": 1, "name": "Annabel the 16th", "ping": 30, "rival": false, "who": "a"}, {"seat": 2, "count": 1, "name": "Player", "ping": 30, "rival": false, "who": "b"}, {"seat": 3, "count": 1, "name": "W W W W W W W W", "ping": 30, "rival": true, "who": "c"}]
+			var n: int = {"join_nobody": 0, "join_friends": 1}.get(name, 2)
+			_open_seen({"role": "host" if n > 0 else "off", "open": n, "code": "WWWWWW", "visitors": here if n == 2 else [], "names": ["", "", "", ""]}, n)
+			app.show_only(PauseScreen.new() if name == "pause_company" else JoinScreen.new())
+			if name == "join_guest": (app.top() as JoinScreen)._ask(0)
 		_:
 			app.show_only(MainMenu.at_state(states.get(name, MainMenu.S.OPTIONS)))
 			if name.begins_with("options"):
 				_menu()._choose_cat(int(name.right(1)))
 	return app.top()
+
+
+func _open_seen(seen: Dictionary, who: int) -> void:
+	app.open_play.set_process(false)
+	app.open_play.seen = seen
+	app.open_play.who = who
 
 
 func _menu() -> MainMenu:
@@ -877,7 +908,7 @@ func _walk() -> void:
 	_open("title")
 	pad(JOY_BUTTON_A)
 	eq(_menu().state, MainMenu.S.GAME, "any press on the title opens Select a Game")
-	for n in 4:
+	for n in MainMenu.MODES.size():
 		eq(_menu().sel, n, "down goes through the modes")
 		pad(JOY_BUTTON_DPAD_DOWN)
 	eq(_menu().sel, 0, "and around")
@@ -942,7 +973,7 @@ func _walk() -> void:
 		e.pressed = true
 		send(e)
 	var g := _open("game") as MainMenu
-	click((g.pieces[3].r as Rect2).get_center() * g.k)
+	click((g.pieces[4].r as Rect2).get_center() * g.k)
 	eq(_menu().state, MainMenu.S.OPTIONS, "one click on Options opens it")
 	click((_menu().pieces[-1].r as Rect2).get_center() * _menu().k)
 	eq(_menu().state, MainMenu.S.GAME, "a click on Back goes back")
@@ -963,7 +994,7 @@ func _layout() -> void:
 				var n := "%s %s%s" % [name, v, " without ROM" if own else ""]
 				ok(s.V.x >= 1279.9 and s.V.y >= 719.9, "%s has %s units" % [n, s.V])
 				if s is MainMenu:
-					for i in {"game": 4, "files": 3, "player": 4, "who": 2, "online": 4, "look": 6}.get(name, 1):
+					for i in {"game": 5, "files": 3, "player": 4, "who": 2, "online": 4, "look": 6}.get(name, 1):
 						s._hover(i)
 						s.now += 9.0
 						_check_screen(s, "%s, choice %d" % [n, i])
@@ -1417,7 +1448,7 @@ func _versus_here() -> void:
 	await _make(Vector2i(1920, 1080), "level")
 	app.leave_game()
 	app.show_only(MainMenu.at_state(MainMenu.S.GAME))
-	_menu()._hover(1)
+	_menu()._hover(2)
 	_menu()._accept()
 	eq(_menu().state, MainMenu.S.WITH, "Play Together asks where")
 	for i in 4:
@@ -2354,7 +2385,7 @@ func _four_players() -> void:
 	app.leave_game()
 	app.show_only(MainMenu.at_state(MainMenu.S.WITH))
 	await frames(2)
-	_menu()._hover(2)
+	_menu()._hover(3)
 	_menu()._accept()
 	_menu()._accept()
 	eq([_menu().state, _menu().sel], [MainMenu.S.PLAYER, 1], "Co-op leads to the number of players, with two chosen")
@@ -2977,3 +3008,172 @@ func _pads() -> void:
 	await _hold_frames(0.15)
 	ok(app.view.top.texture == a and app.view.top.visible, "one screen follows the action")
 	ok(game.touches.is_empty(), "and nothing is touched then, as on the DS")
+
+
+# --- Quick play and open games ------------------------------------------------------------------
+
+func _quick_flow() -> void:
+	await _make(Vector2i(1280, 720))
+	UiSettings.values.met = 0
+	var made: Array[FakeVisit] = []
+	QuickScreen.stand_in = func() -> NetProviderVisit:
+		made.append(FakeVisit.new())
+		return made[-1]
+	var played := FakeGame.new("map")
+	played.auto = false
+	var core := FakeVisit.Line.new()
+	played.core = core
+	app.make_source = func() -> GameSource: return played
+	app.show_only(MainMenu.at_state(MainMenu.S.GAME))
+	pad(JOY_BUTTON_DPAD_DOWN)
+	pad(JOY_BUTTON_A)
+	ok(app.top() is AskScreen and (app.top() as AskScreen).text == UiText.t("join.address"), "the first time it says what others can see")
+	pad(JOY_BUTTON_B)
+	ok(app.top() is MainMenu and made.is_empty(), "Back: nothing is looked for")
+	pad(JOY_BUTTON_A)
+	pad(JOY_BUTTON_A)
+	ok(app.top() is QuickScreen, "Play: it looks for a game")
+	eq(UiSettings.num("met"), 1, "and it is not asked again")
+	pad(JOY_BUTTON_A)
+	ok(app.top() is QuickScreen, "a second press by accident does nothing")
+	await frames(8)
+	eq(made[0].asked, [["", false]], "the search has begun")
+	var q := app.top() as QuickScreen
+	eq(q.words, UiText.t("quick.look"), "nobody yet")
+	made[0].answer = {"found": 1}
+	await frames(2)
+	eq(q.words, UiText.t("quick.one"), "somebody")
+	ok(q.left > QuickScreen.KNOCKS, "and more time")
+	q.now = 5.0
+	pad(JOY_BUTTON_B)
+	ok(app.top() is MainMenu and made[0].gone == 1, "Back ends the search")
+	pad(JOY_BUTTON_A)
+	await frames(8)
+	q = app.top() as QuickScreen
+	made[1].answer = {"found": 0, "blocked": true}
+	q.now = 7.0
+	q.until = 40.0
+	await frames(2)
+	ok(app.top() is AskScreen and (app.top() as AskScreen).text == UiText.t("quick.blocked"), "a network that lets nothing through is said")
+	pad(JOY_BUTTON_A)
+	pad(JOY_BUTTON_A)
+	await frames(8)
+	(app.top() as QuickScreen).until = 0.0
+	await frames(3)
+	ok(app.view.game == played and app.stack.is_empty(), "nobody has a game: the own one begins")
+	eq(played.opened, [0, 0], "the file that was played last")
+	eq(made[2].gone, 1, "the search has ended")
+	await get_tree().create_timer(0.4).timeout
+	ok("visit open 2 0" in core.said, "and everybody may join: %s" % [core.said.slice(-2)])
+	eq(UiSettings.num("join"), 0, "the option stays as it was")
+	app.leave_game()
+	QuickScreen.stand_in = func() -> NetProviderVisit: return FakeVisit.new()
+
+
+func _join_flow() -> void:
+	await _make(Vector2i(1280, 720), "level")
+	var core := FakeVisit.Line.new()
+	game.core = core
+	game.d.merge({"kind": 3, "turn": 1}, true)
+	app.view.refresh()
+	UiSettings.values.met = 1
+	await get_tree().create_timer(0.25).timeout
+	eq(core.said.size(), 0, "as it comes nobody can join, and nothing is asked")
+	app.open_menu()
+	var row: UiItem = app.top().item("join")
+	ok(row != null and row.label.ends_with(UiText.t("join.0")), "the menu says who can join")
+	app.top().accept(row)
+	var s := app.top() as JoinScreen
+	eq(s.focused().id, "who0", "Nobody is chosen")
+	pad(JOY_BUTTON_DPAD_DOWN)
+	pad(JOY_BUTTON_A)
+	eq([app.open_play.who, UiSettings.num("join")], [1, 1], "Friends")
+	ok("visit open 1 0" in core.said, "the game is open for friends")
+	ok(core.said.any(func(l: String) -> bool: return l.begins_with("visit who ") and l.length() == 42), "with a number of this PC")
+	core.visit = {"role": "host", "open": 1, "code": "K7QX9M", "visitors": [], "names": ["Player", "", "", ""], "events": [], "free": 3}
+	await get_tree().create_timer(0.25).timeout
+	ok(s.item("copy").rect.has_area(), "the code can be copied")
+	ok(not s.item("rivals").rect.has_area(), "rivals only with Anyone")
+	pad(JOY_BUTTON_DPAD_DOWN)
+	pad(JOY_BUTTON_A)
+	await frames(2)
+	ok("visit open 2 0" in core.said and s.item("rivals").rect.has_area(), "Anyone")
+	core.visit.merge({"open": 2, "visitors": [{"seat": 1, "count": 1, "name": "Cora", "ping": 40, "rival": false, "who": "0123456789abcdef0123456789abcdef"}], "events": [{"n": 1, "what": "in", "seat": 1, "name": "Cora"}], "names": ["Player", "Cora", "", ""]}, true)
+	await get_tree().create_timer(0.25).timeout
+	eq(app._toast, UiText.t("join.said.in") % "Cora", "a line says who came")
+	ok(game.company, "the game is told that its time goes on")
+	ok(not app.can_states(), "save states rest")
+	eq(s.item("guest0").label, "Cora", "she is on the page")
+	s.accept(s.item("guest0"))
+	(app.top() as AskScreen).accept(app.top().items[0])
+	ok("visit remove 1" in core.said, "she can be sent home")
+	s.accept(s.item("guest0"))
+	(app.top() as AskScreen).accept(app.top().items[1])
+	ok("visit block 1" in core.said and OpenPlay.kept().blocked.any(func(b: Dictionary) -> bool: return b.name == "Cora"), "and kept away for good")
+	pad(JOY_BUTTON_B)
+	ok(app.top() is PauseScreen, "Back leads to the menu")
+	app.resume()
+	eq(game.connection().get("name", "") if false else app.open_play._friend().name, "Cora", "the sign says who is there")
+	core.visit.visitors = []
+	core.visit.events.append({"n": 2, "what": "out", "seat": 1, "name": "Cora"})
+	await get_tree().create_timer(0.25).timeout
+	ok(not game.company, "she left")
+	# As a guest: the line breaks, comes back, breaks for good
+	core.visit = {"role": "guest", "state": "playing", "was_in": true, "seat": 1, "count": 1, "ping": 30, "names": ["Anna", "Player", "", ""], "events": [], "code": "K7QX9M"}
+	await get_tree().create_timer(0.3).timeout
+	eq(OpenPlay.lost_game(), "K7QX9M", "the game can be found again after a crash")
+	eq(app.view.st.me, 1, "he is player 2")
+	core.visit.state = "again"
+	await get_tree().create_timer(0.4).timeout
+	ok(app.stack.is_empty(), "a short break is not worth a word")
+	await get_tree().create_timer(0.8).timeout
+	ok(app.top() is WaitScreen, "a longer one says that it connects again")
+	pad(JOY_BUTTON_A)
+	eq(core.said[-1], "visit alone", "he can play on alone")
+	pad(JOY_BUTTON_B)
+	ok(app.top() is AskScreen, "Back asks before he leaves")
+	core.visit.state = "playing"
+	await get_tree().create_timer(0.25).timeout
+	ok(app.stack.is_empty() and app.view.game == game, "the line is back: the game goes on")
+	core.visit.merge({"state": "ended", "message": "You were sent home."}, true)
+	await get_tree().create_timer(0.25).timeout
+	ok(app.view.game == null and app.top() is AskScreen and (app.top() as AskScreen).text == UiText.t("join.end.sent"), "the end is said in one sentence")
+	eq(OpenPlay.lost_game(), "", "and nothing is kept")
+	# After a crash
+	OpenPlay.kept().again = {"code": "K7QX9M", "at": Time.get_unix_time_from_system() - 30.0}
+	app.show_only(MainMenu.at_state(MainMenu.S.GAME))
+	app.open_play.ask_again()
+	eq(app.top().focused().id, "choice0", "Yes is chosen first")
+	pad(JOY_BUTTON_B)
+	ok(app.top() is MainMenu, "Back means No")
+	app.open_play.ask_again()
+	ok(app.top() is MainMenu, "asked only once")
+	OpenPlay.kept().again = {"code": "K7QX9M", "at": Time.get_unix_time_from_system() - 3000.0}
+	app.open_play.ask_again()
+	ok(app.top() is MainMenu, "not after a long time")
+	# Join on Discord
+	UiSettings.values.join = 0
+	var f := FakeProvider.new()
+	f.known_as = "code"
+	app.make_providers = func() -> Array: return [f]
+	app.join_room("K7QX9M")
+	await frames(3)
+	ok(app.top() is MainMenu and _menu().state == MainMenu.S.ONLINE and f.ways.get("join", "") == "k7qx9m", "Join on Discord in the menus: no question, %s" % [f.ways])
+	app.show_only(MainMenu.at_state(MainMenu.S.GAME))
+	app.play_mode("vanilla")
+	game.d.merge({"kind": 3, "turn": 1}, true)
+	app.view.refresh()
+	f.ways.clear()
+	app.join_room("K7QX9M")
+	ok(app.top() is AskScreen, "in the own running game: one question")
+	app.top().accept(app.top().items[0])
+	await frames(3)
+	ok(app.top() is MainMenu and f.ways.get("join", "") == "k7qx9m", "and he joins")
+	app.show_only(FirstStart.new())
+	f.ways.clear()
+	app.join_room("K7QX9M")
+	await frames(2)
+	ok(app.top() is FirstStart and not f.ways.has("join"), "while there is no game file it waits")
+	app.show_only(MainMenu.at_state(MainMenu.S.TITLE))
+	await frames(4)
+	ok(f.ways.get("join", "") == "k7qx9m", "and happens as soon as the menu is there")

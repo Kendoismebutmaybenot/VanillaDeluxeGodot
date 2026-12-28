@@ -21,6 +21,10 @@ var can_open := true
 var swapped := false
 var own := false
 var friend := {}
+var core: Object                         # what line() gives
+var company := false
+func line() -> Object: return core
+func in_company(yes: bool) -> void: company = yes
 var _main: ImageTexture
 var _sub: ImageTexture
 var _down := false

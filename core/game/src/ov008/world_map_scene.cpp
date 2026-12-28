@@ -1882,7 +1882,7 @@ void WorldMapScene::AdvanceMapState() {
         if (courseIndex != 0) {
             SplitFlatItemIndex(gCurrentNodes[courseIndex].mFlatItemIndex, &groupIndex, &subgroupIndex, &itemIndex);
         } else {
-            SplitFlatItemIndex(gFlatItemIndexByEntryFlag[gSaveCache.mFirstEntryFlags.mFlagsByEntry[worldIndex][0]],
+            SplitFlatItemIndex(gFlatItemIndexByEntryFlag[gSaveCache.mFirstEntryFlags.mFlagsByEntry[worldIndex][0] & 3],  // PORT: & 3, the table has 4 entries
                                &groupIndex, &subgroupIndex, &itemIndex);
         }
         if (IsRememberedCourseCurrent() != 0) {

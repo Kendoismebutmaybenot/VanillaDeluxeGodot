@@ -10,7 +10,9 @@ public address book that file sharing programs keep together (Mainline DHT, BEP 
 * **Who Can Join Me?** (options, and the menu over the game): Nobody (as it comes), Friends (with the six letters shown there) or Anyone.
   It can be changed at any time. While a game is open a small sign says so.
 * Visitors come and go while you play. Nothing stops for you, your save file is only changed by what you do, and theirs never.
-* You can send a visitor home (he may come back) or block him: he then never comes into your games again (`user://online.json` on your PC).
+* You can send a visitor home (he may come back) or block him. Blocking keeps the number of his PC (`user://online.json` on yours) and, as long as
+  your program runs, the address he came from. That keeps away everybody who does nothing about it. Whoever deletes his own files gets another
+  number, and with another internet address he can come again: without accounts nobody can do more than that.
 * **Rivals** (Let Rivals In, off as it comes, only with Anyone): see below.
 * The first time, one page says that players you meet can see the IP address of your PC. There is no chat. Names are short and printable.
 
@@ -51,8 +53,9 @@ Save states, cheats and achievements rest while a game is open.
 
 **The list.** Every half hour has four shelves. Their keys follow from the name of the list and the time, so everybody finds them. A line has 41
 bytes: the public key of the host, the time, free places, some flags, and a small proof of work (19 bits) against rubbish. There are no addresses in
-it. Whoever wants to join writes a letter that only this host can open (his addresses, name, a random number that stays the same on his PC,
-version). The answer can only be read by him. A line that is older than some minutes counts as gone. The code of six letters is made into a key
+it. Whoever wants to join writes a letter that only this host can open (his addresses, name, version, and two numbers made from a secret of his PC:
+one for the block list, one that is different for each game and gives him his old place back). The host keeps and hands on only marks (hashes) of
+them, so nobody can come in the name of somebody else. The answer can only be read by him. A line that is older than some minutes counts as gone. The code of six letters is made into a key
 with Argon2 and leads to the same kind of note, so a guess costs time and the list does not show it.
 
 **Joining a running level.** The memory of another PC is never loaded. An open game starts anew, unseen, whenever the map or the card "World

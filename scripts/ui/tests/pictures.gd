@@ -20,6 +20,7 @@ func _ready() -> void:
 	UiSettings.path = base + "/settings.json"
 	RomCheck.keep_path = base + "/nsmb.nds"
 	SaveVault.folder = base + "/saves"
+	OpenPlay.path = base + "/online.json"
 	DirAccess.make_dir_recursive_absolute(base)
 	if not RomStore.is_ready():
 		RomStore.load_rom_path(OS.get_environment("VD_ROM"))
@@ -167,14 +168,6 @@ func _all(size: Vector2i) -> void:
 
 
 ## Quick play and open games with made-up answers of the core.
-class Looks extends NetProviderVisit:
-	var answer := {}
-	func now() -> Dictionary: return answer
-	func seek(_c := "", _r := false) -> void: state = State.WORKING
-	func leave() -> void: state = State.OFF
-	func poll() -> void: pass
-
-
 const VISITORS := [{"seat": 1, "count": 1, "name": "Cora", "ping": 48.0, "rival": false, "who": "a"}, {"seat": 2, "count": 1, "name": "Player", "ping": 71.0, "rival": false, "who": "b"}]
 
 func _open_game(size: Vector2i, scene: String, seen: Dictionary, who: int) -> void:
@@ -189,13 +182,13 @@ func _quick(size: Vector2i) -> void:
 	if _want("quick"):
 		for n in [0, 2]:
 			_fresh(size)
-			var f := Looks.new()
+			var f := FakeVisit.new()
 			f.answer = {"found": n}
 			QuickScreen.stand_in = func() -> NetProviderVisit: return f
 			app.push(QuickScreen.make())
 			await _shot("quick_%d" % n)
 		_fresh(size)
-		QuickScreen.stand_in = func() -> NetProviderVisit: return Looks.new()
+		QuickScreen.stand_in = func() -> NetProviderVisit: return FakeVisit.new()
 		app.push(QuickScreen.make("K7QX9M"))
 		await _shot("quick_code")
 		_fresh(size)

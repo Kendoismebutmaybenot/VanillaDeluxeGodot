@@ -18,6 +18,9 @@
 //   --shots EVERY PREFIX pictures, upper screen first
 //   --describe TURN      prints the values behind the checksum after that turn
 //   --profile            where the time goes
+//   --starts FILE        adds every description of this run to FILE
+//   --fuzz FILE SEED COUNT STEPS  descriptions from that file with 1 to 20 wrong bytes: what visit_check takes is played with random buttons. The
+//                        number is written before each one, so a crash or an endless loop has a name (fuzz_visit.py runs many of these)
 //   --keep               no more restarts once the game is open: the same game must come out, turn by turn
 //   --missing            names the variables that a restart does not bring back, apart from the heap
 //   --verbose
@@ -202,6 +205,58 @@ static int replay_file(const std::vector<uint8_t> &rom, const char *path) {     
     return own == sum ? 0 : 3;
 }
 
+// ---- somebody sends a wrong description on purpose
+static int fuzz(const std::vector<uint8_t> &rom, const char *path, uint32_t seed, int count, int steps) {
+    const std::vector<uint8_t> all = load(path);
+    std::vector<std::vector<uint8_t>> good;
+    for (size_t at = 0; at + 4 < all.size();) {
+        const uint32_t n = u32_at(all, at);
+        if (at + 4 + n > all.size()) break;
+        good.emplace_back(all.begin() + (long) (at + 4), all.begin() + (long) (at + 4 + n));
+        at += 4 + n;
+    }
+    if (good.empty()) return printf("no descriptions in %s\n", path), 1;
+    hw_rom = rom.data(), hw_rom_size = (uint32_t) rom.size();
+    int refused = 0;
+    for (int k = 0; k < count; k++, seed++) {
+        sRandom = seed * 2654435761u + 7;
+        std::vector<uint8_t> d;
+        int e = 1;
+        for (int t = 0; t < 4000 && e; t++) {
+            d = good[rnd((uint32_t) good.size())];
+            for (int i = 1 + (int) rnd(20); i > 0; i--) {
+                const size_t at = 12 + rnd((uint32_t) d.size() - 12);
+                if (rnd(3)) d[at] = rnd(2) ? (uint8_t) rnd(256) : (uint8_t) (d[at] ^ 1u << rnd(8));
+                else {                         // a whole number: the ends of what fits
+                    static const uint32_t ends[] = {0, 1, 2, 7, 8, 24, 25, 99, 100, 240, 241, 255, 256, 999, 0x7f, 0x80, 0x1000, 0x7fff, 0xffff, 0x7fffffff, 0x80000000, 0xffffffff};
+                    const uint32_t v = ends[rnd(sizeof ends / 4)];
+                    memcpy(&d[at & ~3u], &v, 4);
+                }
+            }
+            e = visit_check(d.data(), (int) d.size());
+            refused += e != 0;
+        }
+        if (e) continue;
+        printf("%u\n", seed);
+        hw_hidden = (int) rnd(2);
+        if (visit_begin(d.data(), (int) d.size())) return printf("taken and refused\n"), 1;
+        uint32_t held[4] = {}, until[4] = {}, here = 1;
+        for (int i = 0; i < 4; i++) here |= rnd(2) << i;
+        for (int n = 0; n < steps; n++) {
+            if (core_wants_restart()) core_restart();
+            Pads p = {};
+            for (int i = 0; i < 4; i++) {
+                if ((uint32_t) n >= until[i]) until[i] = (uint32_t) n + 3 + rnd(30), held[i] = rnd(0x1000) & rnd(0x1000);
+                p.pad[i] = (i ? held[i] & 0x7ff3 : held[i]) | (here >> i & 1 ? (uint32_t) VISIT_HERE | (i ? 0u : (uint32_t) VISIT_LEADS | VISIT_OPEN) | (i == 3 && seed % 3 == 0 ? (uint32_t) VISIT_RIVAL : 0u) : 0u);
+            }
+            if (rnd(200) == 0) here ^= 2u << rnd(3);
+            step(p);
+        }
+    }
+    printf("fine %d, refused %d\n", count, refused);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     host_install_crash_reports();
@@ -213,7 +268,9 @@ int main(int argc, char **argv) {
     coop_bot_memory(bots);
     int steps = 6000, open = 1, back = 0, every = 0, join = -1, deluxe = 0, describe = -1;
     bool verbose = false, profile = false;
-    std::string logPath, savePath, prefix, joinPath, replay;
+    std::string logPath, savePath, prefix, joinPath, replay, startsPath, fuzzPath;
+    uint32_t fuzzSeed = 0;
+    int fuzzCount = 0, fuzzSteps = 0;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto next = [&]() -> const char * { return i + 1 < argc ? argv[++i] : ""; };
@@ -236,6 +293,8 @@ int main(int argc, char **argv) {
         else if (a == "--log") logPath = next();
         else if (a == "--join") join = atoi(next()), joinPath = next();
         else if (a == "--replay") replay = next();
+        else if (a == "--starts") startsPath = next();
+        else if (a == "--fuzz") fuzzPath = next(), fuzzSeed = strtoul(next(), nullptr, 0), fuzzCount = atoi(next()), fuzzSteps = atoi(next());
         else if (a == "--shots") every = atoi(next()), prefix = next(), hw_no_draw = 0;
         else if (a == "--profile") profile = true;
         else if (a == "--hidden") hw_hidden = 1;
@@ -247,6 +306,11 @@ int main(int argc, char **argv) {
     }
     const std::vector<uint8_t> rom = load(argv[1]);
     if (rom.empty()) return fprintf(stderr, "cannot read the ROM\n"), 1;
+    if (!fuzzPath.empty()) {
+        const int e = fuzz(rom, fuzzPath.c_str(), fuzzSeed, fuzzCount, fuzzSteps);
+        fflush(nullptr);
+        TerminateProcess(GetCurrentProcess(), (UINT) e);
+    }
     if (!replay.empty()) {
         const int e = replay_file(rom, replay.c_str());
         fflush(nullptr);
@@ -278,6 +342,13 @@ int main(int argc, char **argv) {
             else core_restart();
             const double t = ms();
             restart_ms += t, worst_ms = std::max(worst_ms, t), restarts++;
+            if (!startsPath.empty()) {
+                uint8_t start[VISIT_START_MOST];
+                uint32_t at;
+                const uint32_t size = (uint32_t) visit_started(start, sizeof start, &at);
+                if (const int why = size ? visit_check(start, (int) size) : 0) printf("step %d: its own description is refused: %d\n", n, why), bad++;
+                if (FILE *f = size ? fopen(startsPath.c_str(), "ab") : nullptr) fwrite(&size, 4, 1, f), fwrite(start, 1, size, f), fclose(f);
+            }
             since.clear(), kept.clear(), saves.clear();
             if (verbose) printf("step %d: starts anew, %.1f ms, open %d\n", n, t, visit_on);
         }

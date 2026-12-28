@@ -6,7 +6,8 @@ var problem := ""            # why it cannot be used, empty = fine
 var ways := {}               # calls that were made, for tests
 
 
-func id() -> String: return "fake"
+var known_as := "fake"
+func id() -> String: return known_as
 func title() -> String: return "Test Service"
 func why_not() -> String: return problem
 

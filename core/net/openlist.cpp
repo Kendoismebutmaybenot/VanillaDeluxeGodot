@@ -16,7 +16,7 @@ extern "C" {
 namespace net {
 
 namespace {
-enum { LINE = 32 + 4 + 1 + 4, LETTER_PLAIN = 200, LETTER = 32 + 24 + 16 + LETTER_PLAIN, ANSWER_PLAIN = 160, ANSWER = 24 + 16 + ANSWER_PLAIN };
+enum { LINE = 32 + 4 + 1 + 4, LETTER_PLAIN = 232, LETTER = 32 + 24 + 16 + LETTER_PLAIN, ANSWER_PLAIN = 160, ANSWER = 24 + 16 + ANSWER_PLAIN };
 enum : uint8_t { F_GUESTS = 4, F_RIVALS = 8, F_DELUXE = 16, F_HARD = 32 };
 const uint8_t NOTHING[32] = {};
 const Micros LETTER_PAUSE = 2500000, PAGE_PAUSE = 20000000, SEEK_PAUSE = 2000000, ANSWER_PAUSE = 700000, REFRESH = 40000000, AGAIN = 5000000;
@@ -365,7 +365,7 @@ void OpenList::write(const uint8_t key[32], const Letter &l, uint8_t shared[32])
     memcpy(shared, a.shared, 32);
     const std::string name = clean_name(l.name);
     Writer w(plain, sizeof plain);
-    w.u8(1), w.u8(l.rival), w.u32(l.build), w.u32(l.rom), w.raw(l.who, 16);
+    w.u8(1), w.u8(l.rival), w.u32(l.build), w.u32(l.rom), w.raw(l.who, 16), w.raw(l.pass, 16);
     w.u8((uint32_t) name.size()), w.raw(name.data(), (int) name.size());
     char code[6] = {};
     memcpy(code, l.code.data(), std::min(l.code.size(), sizeof code));
@@ -431,7 +431,7 @@ void OpenList::tick(Micros now) {
                 const uint32_t version = r.u8(), rival = r.u8();
                 a.letter.rival = rival == 1;
                 a.letter.build = r.u32(), a.letter.rom = r.u32();
-                r.raw(a.letter.who, 16);
+                r.raw(a.letter.who, 16), r.raw(a.letter.pass, 16);
                 char t[256] = {};
                 int size = (int) r.u8();
                 r.raw(t, size);

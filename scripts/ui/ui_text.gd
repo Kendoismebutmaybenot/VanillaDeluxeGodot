@@ -299,7 +299,7 @@ const TABLES := {"en": {
 	"join.0.help": "You play as always. Nobody can see your game.",
 	"join.1.help": "Friends can join with your code while you play: Play Together, Online, Join a Room. Your save stays yours.",
 	"join.2.help": "Anyone who presses Quick Play can drop in while you play, and friends with your code. Your save stays yours.",
-	"join.address": "Players you meet can see the internet address (IP) of your PC, because the PCs talk to each other without a server. There is no chat, and you can send anyone home.", "join.address.yes": "Play",
+	"join.address": "Players you meet can see the internet address (IP) of your PC, because the PCs talk to each other without a server. There is no chat, and you can send anyone home.", "join.address.head": "Playing with Others", "join.address.yes": "Play",
 	"join.rivals": "Let Rivals In", "join.rival": "rival", "join.rivals.help": "A rival can come instead of a helper, one at a time. Jump on them or hit them three times and they are out. They win if you lose a life. A life lost to a rival is not taken from you.",
 	"join.copy": "Copy", "join.here": "With You Now", "join.alone": "Nobody yet.", "join.guest": "What should happen with %s?\nSend Home: may come back later.\nBlock: never comes into your games again.", "join.home": "Send Home", "join.block": "Block",
 	"join.sign.1": "Open for friends: %s", "join.sign.2": "Open for everyone", "join.fight": "Rival %s: %d tries left", "join.fight.me": "You are the rival: %d tries left",

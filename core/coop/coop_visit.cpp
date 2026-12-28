@@ -38,6 +38,7 @@
 #include "ov010/slot_zoom.h"
 #include "ov011/slot_player_state.h"
 #include "ov011/common.h"
+#include "ov008/world_map_scene.h"
 
 extern "C" void core_ask_restart(void);
 extern s32 gNextProcessId;
@@ -49,6 +50,7 @@ void *memset(void *dst, int value, __SIZE_TYPE__ size);
 }
 
 enum { SCENE_LEVEL = 3, SCENE_MAP = 9, SCENE_CARD = 13, PLACES = COOP_MAX_PLAYERS, PIXEL = 0x1000, HIT_SAFE = 90, HIT_SPEED = 0x1000, FLOATS_AWAY = 50, EVERYBODY = (1 << COOP_MAX_PLAYERS) - 1 };
+enum { MOST_SCORE = 99999999 };
 enum { START_MAGIC = 0x31545356, START_VERSION = 2 };       // "VST1"
 
 // Everything that counts when a scene begins and nothing of a level is left. Plain numbers, no addresses: visit_check looks at each of them.
@@ -331,8 +333,26 @@ static void describe(VisitStart *d, u32 kind, u32 param) {
     deluxe_keep(d->mExtra);
     d->mSaved = gSavedGameState;
     d->mFileData = gSaveCache;
+    // A file that was changed with a cheat device can hold anything. Others take only what visit_check allows, so such numbers are made right here
+    SlotSaveBlock &f = d->mFileData;
+    if (f.mScore > MOST_SCORE) f.mScore = MOST_SCORE;
+    if (f.mRunningScore > MOST_SCORE) f.mRunningScore = MOST_SCORE;
+    if (f.mFirstLowBitTotal > 240) f.mFirstLowBitTotal = 240;
+    if (f.mSecondTotal > f.mFirstLowBitTotal) f.mSecondTotal = f.mFirstLowBitTotal;
+    if (f.mUnk_3c > 1) f.mUnk_3c = 1;
+    for (s32 w = 0; w < 8; w++) f.mWorldFlags.mWords[w] &= 0x1fff;
+    if (d->mSaved.mScore > MOST_SCORE) d->mSaved.mScore = MOST_SCORE;
+    if (d->mSaved.mRunningScore > MOST_SCORE) d->mSaved.mRunningScore = MOST_SCORE;
 }
 
+static bool is_node(u32 world, u32 course) { return world < 8 && course < (u32) (u8) gWorldMapTables[world].mNodeCount; }
+// A card is always that of the node where the player stands. Course 0 is the Toad House that walks around
+static bool is_course_of(const SlotSaveBlock &f, s32 flat) {
+    if (hw_level_override[0] >= 0) return true;                 // only in tests
+    if (f.mCourseIndex != 0) return gWorldMapTables[f.mWorldIndex].mNodes[f.mCourseIndex].mFlatItemIndex == flat;
+    const u8 which = f.mFirstEntryFlags.mFlagsByEntry[f.mWorldIndex][0];
+    return which < 4 && gFlatItemIndexByEntryFlag[which] == flat;
+}
 int visit_check(const void *start, int size) {
     static VisitStart d;
     if (size != (int) sizeof d) return 1;
@@ -344,22 +364,31 @@ int visit_check(const void *start, int size) {
         if (d.mGroup > 9 || d.mSubgroup > 30 || d.mItem > 8 || d.mEntry > 255 || d.mSetupBits > 3) return 5;
         const s32 flat = ComputeFlatItemIndex(d.mGroup, d.mSubgroup, d.mItem);
         if (flat < 0 || flat >= 188 || d.mParam != (u32) (flat << 16 | d.mEntry << 8)) return 6;
+        if (d.mFileData.mWorldIndex > 7 || !is_node(d.mFileData.mWorldIndex, d.mFileData.mCourseIndex) || d.mEntry != 0xff || !is_course_of(d.mFileData, flat)) return 24;
     } else if (d.mScene != SCENE_MAP || (d.mParam & 0xf) > 7 || (d.mParam & ~0x7f0fu) != 0) return 7;
-    if (d.mReveal[0] > 1 || d.mNodeKind > 23 || d.mNodeBits > 0xffff) return 8;
+    if (d.mReveal[0] > 1 || d.mReveal[1] != 0 || d.mReveal[2] != 0 || d.mReveal[3] != 0 || d.mNodeKind > 23 || d.mNodeBits > 0xffff) return 8;
     if ((d.mMapValue & 0xf) > 7 || (d.mMapValue & ~0x7f0fu) != 0 || d.mLayout > 1 || d.mSound > 2) return 9;
     if ((d.mRememberedCourse > 24 && d.mRememberedCourse != 0xff) || (d.mRememberedWorld > 7 && d.mRememberedWorld != 0xff) || d.mRememberedSet > 1) return 10;
+    if ((d.mSceneFlags & ~0xffu) != 0 || (d.mCourseSetup & ~0x800000ffu) != 0 || d.mProgress > PIXEL || d.mTime < 0 || d.mTime > 999 * PIXEL || d.mCourseFrames < 0 || d.mCourseSceneFrames < 0) return 19;
+    if ((d.mWatchMode & 0x7f) > 2 || d.mRememberedBits > 7 || d.mExtra[0] > 0x7fffffff || d.mTurn > 0x7fffffff) return 20;
     if (d.mPendingBits > 7 || d.mCoinBits > 7 || d.mWatch > 1 || d.mNextId < 1 || d.mNextId > 0x7fffffff) return 11;
     for (s32 i = 0; i < PLACES; i++) {
-        if (d.mTries[i] > RIVAL_TRIES || d.mLives[i] < 0 || d.mLives[i] > 99 || (u32) d.mCoins[i] > 99 || (u32) d.mScore[i] > 99999999) return 12;
+        if (d.mTries[i] > RIVAL_TRIES || d.mRepeat[i] > 16 || d.mLives[i] < 0 || d.mLives[i] > 99 || (u32) d.mCoins[i] > 99 || (u32) d.mScore[i] > MOST_SCORE) return 12;
         if ((u32) d.mPower[i] > 5 || (u32) d.mStored[i] > 5) return 13;
         if (d.mExtra[1 + i * 2] > 3 || d.mExtra[2 + i * 2] > 3) return 14;
     }
     const SavedGameState &s = d.mSaved;
     if (s.mLivesRemaining > 99 || s.mCoinCount > 99 || (u32) s.mSlotPower > 5 || s.mSlotStoredPower > 5 || (s.mCourseIndex > 24 && s.mCourseIndex != 0xff) ||
-        (s.mWorldIndex > 7 && s.mWorldIndex != 0xff) || s.mIsRememberedGameStateSet > 1) return 15;
+        (s.mWorldIndex > 7 && s.mWorldIndex != 0xff) || s.mIsRememberedGameStateSet > 1 || s.mScore > MOST_SCORE || s.mRunningScore > MOST_SCORE || s.mProgress > PIXEL) return 15;
     const SlotSaveBlock &f = d.mFileData;
     if (f.mWorldIndex > 7 || f.mLastWorldIndex > 7 || f.mPrevWorldIndex > 7 || f.mCourseIndex > 24 || f.mLastCourseIndex > 24 || (u32) f.mPower > 5 || f.mUnk_5c > 5 ||
         f.mUnk_38 > 4 || f.mLivesRemaining > 99 || f.mCoinCount > 99) return 16;
+    if (!is_node(f.mWorldIndex, f.mCourseIndex) || !is_node(f.mLastWorldIndex, f.mLastCourseIndex)) return 25;
+    if ((s.mCourseIndex != 0xff && !is_node(s.mWorldIndex, s.mCourseIndex)) || (d.mRememberedCourse != 0xff && !is_node(d.mRememberedWorld, d.mRememberedCourse))) return 26;
+    for (s32 w = 0; w < 8; w++) for (s32 i = 0; i < 2; i++) if (f.mRoamingEntries.mEntries[w][i][0] != 0xff && !is_node(w, f.mRoamingEntries.mEntries[w][i][0])) return 27;
+    // Star Coins: those found and those spent. The map draws the difference
+    if (f.mScore > MOST_SCORE || f.mRunningScore > MOST_SCORE || f.mFirstLowBitTotal > 240 || f.mSecondTotal > f.mFirstLowBitTotal || f.mUnk_3c > 1) return 21;
+    for (s32 w = 0; w < 8; w++) if ((f.mWorldFlags.mWords[w] & ~0x1fff) != 0) return 23;
     for (s32 w = 0; w < 8; w++) {
         for (s32 i = 0; i < 2; i++) {
             const u8 *e = f.mRoamingEntries.mEntries[w][i];

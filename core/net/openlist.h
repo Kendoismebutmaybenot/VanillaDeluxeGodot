@@ -31,7 +31,8 @@ struct OpenGame {
 
 // What somebody who wants in writes to the host
 struct Letter {
-    uint8_t who[16] = {};        // a random number of his PC, always the same: so that he can be blocked
+    uint8_t who[16] = {};        // of his PC, always the same: so that he can be blocked. Made from a random number that never leaves it
+    uint8_t pass[16] = {};       // of him in this one game (with a code): he was here and wants his place back
     std::string name;
     bool rival = false;
     uint32_t build = 0, rom = 0;

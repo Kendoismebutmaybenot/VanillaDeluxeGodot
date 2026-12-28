@@ -17,6 +17,7 @@ const ENDS := {"The connection to the others is lost.": "join.end.lost", "The ot
 
 static var path := "user://online.json"      # who this PC is for the others, whom it does not want to meet, and the last game
 static var _kept := {}
+static var _blocked_from := ""      # where blocked players came from: only as long as the program runs, never written down
 
 var app: UiApp
 var link: NetLink                 # of the running game, null = it is not open
@@ -30,6 +31,8 @@ var _rivals := -1
 var _last := 0                    # number of the last event that was told
 var _lines: Array[String] = []
 var _wrote := 0.0
+var _noted := ""
+var _afterwards := []
 var _alone_since := 0.0
 var _had := false                 # somebody else was in this game
 
@@ -63,6 +66,7 @@ static func prepare(to: NetLink, name := "Player") -> void:
 	to.command("visit upnp %d" % int(NetConfig.upnp()))
 	for server: String in NetConfig.stun(): to.command("visit stun " + server)
 	if str(kept().get("known", "")) != "": to.command("visit know " + str(kept().known))
+	if _blocked_from != "": to.command("visit blocked_from " + _blocked_from)
 	to.command("visit blocked " + " ".join(PackedStringArray(kept().blocked.map(func(b: Variant) -> String: return str(b.get("who", "")) if b is Dictionary else ""))))
 
 
@@ -107,12 +111,14 @@ func name_of(name: String, seat: int) -> String:
 ## Said once, before other people can see where this PC is.
 static func ask_first(the_app: UiApp, then: Callable) -> void:
 	if UiSettings.num("met") == 1: return then.call()
-	the_app.push(AskScreen.choose(UiText.t("join.address"), [
+	var s := AskScreen.choose(UiText.t("join.address"), [
 		[UiText.t("join.address.yes"), Color8(70, 180, 40), func() -> void:
 			UiSettings.put("met", 1)
 			UiSettings.save_file()
 			then.call()],
-		[UiText.t("back"), Color8(90, 90, 100), Callable()]], 0, UiText.t("menu.quick")))
+		[UiText.t("back"), Color8(90, 90, 100), Callable()]], 1, UiText.t("join.address.head"))
+	s.first = 0
+	the_app.push(s)
 
 
 # ---------------------------------------------------------------- what the player chooses
@@ -187,6 +193,7 @@ func _look() -> void:
 	var before := role()
 	seen = link.status().get("visit", {})
 	if on(): seen.friend = _friend()
+	if seen.has("blocked_from"): _blocked_from = str(seen.blocked_from).strip_edges()
 	_game.visit = seen
 	_game.in_company(company())
 	if not on():
@@ -236,8 +243,8 @@ func _happened(e: Dictionary) -> void:
 	var name := name_of(e.name, int(e.get("seat", 0)))
 	match str(e.what):
 		"in", "out", "rival", "back", "won", "lost": _say(UiText.t("join.said." + e.what) % name)
-		"host": _say(UiText.t("join.said.host") % name)
-		"mine": _say(UiText.t("join.said.mine"))
+		"host": _afterwards = [UiText.t("join.said.host") % name, Time.get_ticks_msec() + 900]
+		"mine": _afterwards = [UiText.t("join.said.mine"), Time.get_ticks_msec() + 900]
 		"moved":
 			if _alone_since == 0.0 or Time.get_ticks_msec() / 1000.0 - _alone_since < GOES_BACK: link.command("visit back")
 			else: app.push(AskScreen.ask(UiText.t("join.moved"), func() -> void: if link: link.command("visit back")))
@@ -255,6 +262,9 @@ func _say(text: String) -> void:
 
 ## One line after the other, each long enough to be read.
 func _speak() -> void:
+	if not _afterwards.is_empty() and Time.get_ticks_msec() > int(_afterwards[1]):      # first who left, then who goes on
+		_say(_afterwards[0])
+		_afterwards.clear()
 	if _lines.is_empty() or app._toast_t > 0.4: return
 	app.toast(_lines.pop_front(), 3.4 if _lines.is_empty() else 2.4)
 
@@ -277,10 +287,12 @@ func _friend() -> Dictionary:
 ## Written now and then while others are in the game, so that a program that ended without a goodbye finds them again.
 func _remember() -> void:
 	var now := Time.get_unix_time_from_system()
-	if now - _wrote < 15.0: return
+	var here := code() if company() else ""
+	if now - _wrote < 15.0 and here == _noted: return
 	_wrote = now
+	_noted = here
 	if str(seen.get("known", "")) != "": kept().known = str(seen.known).strip_edges()
-	if company() and code() != "": kept().again = {"code": code(), "at": int(now)}
+	if here != "": kept().again = {"code": code(), "at": int(now)}
 	else: kept().erase("again")
 	write()
 
