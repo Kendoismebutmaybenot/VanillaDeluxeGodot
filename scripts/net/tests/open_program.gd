@@ -3,7 +3,7 @@ extends Node
 ## (core/net/tests/book_server.cpp). Nothing leaves this PC.
 ##   VD_NAME=name of this copy  VD_OUT=its folder  VD_MEET=common folder  VD_BOOK=127.0.0.1:port  VD_ROM=path of the ROM  VD_SAVE=a .sav for file 1
 ##   VD_STEPS="file 0; join 2; company 1 40; play 20; shot a; leave"
-## Steps: home SEAT and block SEAT (0 = first player) | own SECONDS (until he plays his own game) | file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
+## Steps: options SECONDS (into the options and back), walks SECONDS (does the figure move?) | home SEAT and block SEAT (0 = first player) | own SECONDS (until he plays his own game) | file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
 ##   company N SECONDS | play SECONDS | leave | cut SECONDS | kill | menu SECONDS | page (who can join) | shot NAME | wait SECONDS | mark NAME | until NAME SECONDS
 ##   host SECONDS (until this PC keeps the game) | room N | enter | again (as at the start of the program) | closed SECONDS (until no game runs) | bad "30 5 0.02"
 
@@ -142,6 +142,17 @@ func _do(w: PackedStringArray) -> void:
 			app.open_menu()
 			await get_tree().create_timer(n).timeout
 			app.resume()
+		"options":                    # with the buttons, as a player does it: menu, options, something else chosen, back into the game
+			app.open_menu()
+			var p: UiScreen = app.top()
+			p.accept(p.item("options"))
+			await get_tree().create_timer(n).timeout
+			for i in 12:
+				if app.stack.is_empty(): break
+				app.top().nav(&"back", false)
+				await get_tree().create_timer(0.2).timeout
+			check(app.stack.is_empty(), "all menus are closed")
+		"walks": await _walks(n)
 		"page":
 			app.open_menu()
 			var p: UiScreen = app.top()
@@ -201,6 +212,33 @@ func _room(host: bool, pcs: int, own_camera := false) -> void:
 		o.press_room()
 	else: o._toggle()
 	await until("the game runs", 60.0, func() -> bool: return app.view.game != null and (own_camera or app.open_play.on() or not host and app.open_play.link and not app.open_play.link.status().get("game", {}).is_empty()) and (host or own_camera or not app.open_play.on() or visit().get("state", "") == "playing"))
+
+
+## He holds one direction, then the other: the figure must move. On the map he goes into the course first.
+func _walks(seconds: float) -> void:
+	var end := Time.get_ticks_msec() + 40000
+	while Time.get_ticks_msec() < end and (int(app.view.st.keys.get("kind", 0)) != 3 or app.view.st.scene != "level"):
+		_bits = 1 if Time.get_ticks_msec() / 400 % 2 == 0 else 0
+		await get_tree().process_frame
+	_bits = 0
+	await get_tree().create_timer(3.0).timeout
+	var far := 0
+	for way in [0x10, 0x20]:
+		var from := _own_x()
+		_bits = way | 0x800
+		var until_then := Time.get_ticks_msec() + int(seconds * 500)
+		while Time.get_ticks_msec() < until_then: 
+			await get_tree().process_frame
+			far = maxi(far, absi(_own_x() - from))
+	_bits = 0
+	check(far > 20, "he walks when a direction is held: %d dots" % far)
+	check(not app.view.game.player._no_input, "keyboard, adapter and Xbox controller are read, too")      # they are read by the core, this test controller is not
+
+
+func _own_x() -> int:
+	var all: Array = app.view.st.keys.get("players", [])
+	var me: Dictionary = all[app.view.st.character] if app.view.st.character < all.size() else {}
+	return int(me.get("x", 0)) >> 12
 
 
 ## Walks and jumps, on the map into the course under him. The game must go on all the time.

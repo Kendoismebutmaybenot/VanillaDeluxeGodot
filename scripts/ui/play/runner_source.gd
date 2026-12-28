@@ -244,7 +244,7 @@ func stop(keep_save := true) -> void:
 
 
 func set_paused(on: bool) -> void:
-	if player and player.paused != on:
+	if player and (player.paused != on or player.common()):      # a common game is never paused, but its buttons are let go and must come back
 		player.paused = on
 
 
