@@ -197,7 +197,7 @@ class Shapes extends HdShapes:
 			var s := rng.randf_range(-7.0, 7.0)
 			var k := i % 4
 			var d := [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT][k] as Vector3
-			m.tint = _c(tone).lerp(Color.WHITE, rng.randf() * 0.3)
+			m.tint = _toned(tone).lerp(Color.WHITE, rng.randf() * 0.3)
 			var at := d * 7.6 + (Vector3.RIGHT if k < 2 else Vector3.UP) * s + Vector3(0, 0, rng.randf_range(4.5, 7.5))
 			load("res://scripts/core/hd/world/style_L_wool.gd").hair(m, at, (d + Vector3(rng.randfn(), rng.randfn(), 0.8) * 0.45).normalized(), rng.randf_range(0.7, 1.6), rng, 0.11)
 		return m.build(mesh, look.material("hair"))

@@ -1,21 +1,27 @@
 extends Node3D
-## The Blockhopper: two blocks one above the other that get up when somebody comes near. Until then nobody should tell it from the blocks of the
-## level, so its two blocks are the level's own ones here. Its eyes and feet stay those of its model. Called by hd_scene.gd like hd_doors.gd:
-##   step(feed, world) -> void       after every game step, before the pieces are read
+## Things the game has a model of, but one of a few flat pictures, although they belong to the level. Here they have its look. Called by hd_scene.gd like hd_doors.gd:
+##   step(feed, world, better) -> void       after every game step, before the pieces are read. better: names somebody else draws
 ##   show_moment(feed, t)
 
 const MODEL := 12                   # numbers per row of d3_model
 const B := HdFeed.Batch
 const FACE := 2                     # kind of the batches with the fronts of its blocks; its eyes and feet have another
 const LEFT_OUT := 4                 # a kind that HdPieces leaves out
-## name of the model -> which block, how it hangs on the first bone (that one lies on its side in two of them, and is 16 times as large in one)
-const PARTS := {"new_body": ["question", -PI / 2, 1.0, Vector3.ZERO], "new_head": ["brick", -PI / 2, 1.0, Vector3(14, 0, 0)], "head1": ["brick", 0.0, 1.0 / 16.03491, Vector3(0, 8, 0)]}
+## The Blockhopper: two blocks one above the other that get up when somebody comes near. Until then nobody should tell it from the level. Its eyes
+## and feet stay those of its model. The red ? block with wings, also after somebody has hit it. The seesaw.
+## name of the model -> which shape, how it hangs on the first bone (that one lies on its side in two of them, and is 16 times as large in others):
+## turn, size, middle
+const PARTS := {"new_body": ["question", -PI / 2, Vector3.ONE, Vector3.ZERO], "new_head": ["brick", -PI / 2, Vector3.ONE, Vector3(14, 0, 0)], "head1": ["brick", 0.0, Vector3(0.062364, 0.062364, 0.062364), Vector3(0, 8, 0)],
+	"pata_block": ["question@red", 0.0, Vector3.ONE, Vector3.ZERO], "I_hatena_pata": ["question@red", 0.0, Vector3.ONE, Vector3.ZERO],
+	"seesaw_lift": ["seesaw", 0.0, Vector3(0.0625, 1, 1), Vector3.ZERO]}
+const WHOLE := ["pata_block", "I_hatena_pata", "seesaw_lift"]     # nothing of these stays
+const WINGS := {"pata_block": 2}    # which bone is its right wing: it beats around z
 
 var _nodes := {}                    # object and name -> [node, now, last, step, seen, turn]
 var _of: HdWorld
 
 
-func step(feed: HdFeed, world: HdWorld) -> void:
+func step(feed: HdFeed, world: HdWorld, better: Callable) -> void:
 	if world != _of:
 		_of = world
 		for n: Array in _nodes.values(): n[0].queue_free()
@@ -23,18 +29,18 @@ func step(feed: HdFeed, world: HdWorld) -> void:
 	for n: Array in _nodes.values(): n[4] = false
 	var names := String(feed.lists.get("d3_names", ""))
 	var m: PackedInt32Array = feed.lists.get("d3_model", PackedInt32Array())
-	if world and world.things and not m.is_empty() and names.contains("new_body"):
+	if world and world.things and not m.is_empty() and (names.contains("new_body") or names.contains("pata") or names.contains("seesaw")):
 		var list := names.split("\n")
 		var rows := {}
 		for i in mini(m.size() / MODEL, list.size()):
 			var n := list[i].get_slice("\t", 0)
-			if PARTS.has(n):
+			if PARTS.has(n) and not better.call(n):
 				_show(feed, n, i, m)
-				rows[i] = true
+				rows[i] = n
 		var b: PackedInt32Array = feed.lists.d3_batch
 		for o in range(0, b.size(), B.SIZE):
 			if not rows.has(b[o + B.MODEL]): continue
-			if b[o + B.KIND] == FACE: b[o + B.KIND] = LEFT_OUT
+			if b[o + B.KIND] == FACE or rows[b[o + B.MODEL]] in WHOLE: b[o + B.KIND] = LEFT_OUT
 			else: _without_sides(feed.lists, b, o, m[b[o + B.MODEL] * MODEL + 6] * 24)
 		feed.lists.d3_batch = b
 	for k in _nodes.keys():
@@ -67,7 +73,7 @@ func _show(feed: HdFeed, name: String, row: int, m: PackedInt32Array) -> void:
 	var f: PackedFloat32Array = feed.lists.d3_bone_f
 	var part: Array = PARTS[name]
 	var o := m[row * MODEL + 6] * 24
-	var at := Transform3D(Basis(Vector3.BACK, part[1]).scaled(Vector3.ONE * float(part[2])), part[3] * float(part[2]))
+	var at := Transform3D(Basis(Vector3.BACK, part[1]).scaled(part[2]), (part[3] as Vector3) * (part[2] as Vector3))
 	var now := HdDoors._bone(f, o, feed.piece_offset(false)) * at
 	var last := HdDoors._bone(f, o + 12, feed.piece_offset(true)) * at
 	now.origin.z = 0.0                        # in the row of the blocks around it
@@ -76,6 +82,15 @@ func _show(feed: HdFeed, name: String, row: int, m: PackedInt32Array) -> void:
 	if not _nodes.has(k):
 		_nodes[k] = [_block(part[0]), now, last, 0, true]
 		add_child(_nodes[k][0])
+		if WINGS.has(name):
+			var wings := FeatherWings.new()
+			wings.name = "wings"
+			wings.position = Vector3(0, 3.0, -4.5)
+			wings.scale = Vector3.ONE * 1.5
+			_nodes[k][0].add_child(wings)
+	if WINGS.has(name):
+		var w := f[o + int(WINGS[name]) * 24 + 1]
+		_nodes[k][0].get_node("wings").beat(atan2(w, f[o + int(WINGS[name]) * 24]))
 	var n: Array = _nodes[k]
 	n[1] = now
 	n[2] = now if m[row * MODEL + 5] != 0 else last
@@ -87,6 +102,10 @@ func _show(feed: HdFeed, name: String, row: int, m: PackedInt32Array) -> void:
 # in some styles it is only a picture where its front would be.
 func _block(shape: String) -> Node3D:
 	var out := Node3D.new()
+	if shape == "seesaw":
+		out.add_child(_of.things._one(shape))
+		(out.get_child(0) as MeshInstance3D).layers = HdLight.SCENERY
+		return out
 	for turn: float in [0.0, -PI / 2, PI / 2]:
 		var face: MeshInstance3D = _of.things._one(shape)
 		face.layers = HdLight.SCENERY         # the light of the blocks around it
@@ -102,7 +121,9 @@ func show_moment(_feed: HdFeed, t: float) -> void:
 		if not n[4]: continue
 		n[0].transform = n[2].interpolate_with(n[1], t)
 		var turned := absf(n[0].transform.basis.x.normalized().z)
-		for i in [1, 2]: n[0].get_child(i).visible = turned > 0.05
+		if n[0].get_child_count() > 2:
+			for i in [1, 2]: n[0].get_child(i).visible = turned > 0.05
 
 
 const HdDoors := preload("hd_doors.gd")
+const FeatherWings := preload("../wii/feather_wings.gd")

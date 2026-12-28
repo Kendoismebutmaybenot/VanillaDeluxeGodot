@@ -26,7 +26,10 @@ func _init() -> void:
 
 
 func pose(_name: String, frame: float) -> void:
-	var lift := 0.35 + 0.62 * cos(frame / 23.0 * TAU)
+	beat(0.35 + 0.62 * cos(frame / 23.0 * TAU))
+
+
+func beat(lift: float) -> void:           # angle, up is positive
 	for k in 2:
 		var side := -1.0 if k else 1.0
 		# out to the side, a little back, beating up and down
