@@ -2322,14 +2322,31 @@ func _online_paste() -> void:
 ## The option pages show a few rows, and all with the last one.
 func _options_few() -> void:
 	if app == null: await _make(Vector2i(1280, 720))
-	GfxHdr.test_screen = 2                 # the longest page: a screen in HDR mode
+	# A screen in HDR mode: the game asks once, in a 3D style only
+	var style_before := UiStyles.now()
+	GfxHdr.test_screen = 2
+	CoreOptions.reset()
+	app._greeted = false
+	UiStyles.use(UiStyles.ORIGINAL)
+	_open("game")
+	ok(app.top() is MainMenu, "HDR screen, original graphics: nothing is asked")
+	UiStyles.use(UiStyles.DELUXE)
+	_open("game")
+	app._greet()
+	if ok(app.top() is AskScreen and app.top().text == UiText.t("opt.hdr.ask"), "in a 3D style the game asks for HDR"):
+		_check_screen(app.top(), "HDR question")
+		app.top().accept(app.top().items[1])
+	ok(CoreOptions.hdr_asked() and not CoreOptions.hdr(), "No is kept")
+	app._greeted = false
+	_open("game")
+	ok(app.top() is MainMenu, "and it does not ask again")
 	for look: int in UiStyles.ORDER:
 		UiStyles.use(look); UiSettings.put("more", 0)
 		var page := _open("options") as MainMenu
 		ok(page._rows_of(0).size() <= MainMenu.ROWS + 1, "%s: the video page is short: %d" % [UiStyles.IDS[look], page._rows_of(0).size()])
 		ok(page._rows_of(0).any(func(r: Dictionary) -> bool: return r.id == "render") == (UiSettings.num("graphics") == 1), "the resolution is on it in the 3D styles")
 	GfxHdr.test_screen = -1
-	UiStyles.use(UiStyles.ORIGINAL)
+	UiStyles.use(style_before)
 	UiSettings.put("more", 0)
 	var m := _open("options") as MainMenu
 	for c in MainMenu.CATS.size():
@@ -2844,6 +2861,7 @@ func _one_menu() -> void:
 
 ## The menu over the game in every shape of window: its buttons stay above the help bar.
 func _pause_shapes() -> void:
+	var before := UiStyles.now()
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1200), Vector2i(1024, 768), Vector2i(2560, 1080)]:
 		for look: int in [UiStyles.ORIGINAL, UiStyles.WIIU, UiStyles.DELUXE]:
 			await _make(size, "level")
@@ -2856,7 +2874,7 @@ func _pause_shapes() -> void:
 			ok(s.items[-1].rect.end.y <= s.V.y - s.y0() - 80.0 + 20.0 and s.items[0].rect.position.y >= 60.0, "%s, %s: %s to %s" % [size, UiStyles.IDS[look], s.items[0].rect.position.y, s.items[-1].rect.end.y])
 			app.resume()
 			await frames(1)
-	UiStyles.use(UiStyles.ORIGINAL)
+	UiStyles.use(before)
 
 
 ## Save states: the page with the eight places, F5 and F7, and what is said when it does not work.
