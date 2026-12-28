@@ -13,6 +13,7 @@ uniform vec4 wrap = vec4(0.0);        // x y: 0 stop at the edge, 1 repeat, 2 mi
 uniform vec4 flash = vec4(0.0);       // the game colours what was hit (Bosses, a Bob-omb before it blows up). a = how much
 uniform float lit = 1.0;              // 0: the game chose the final colour itself (effects)
 uniform float soft = 0.0;             // 1: a Toad of core/coop/coop_toad.cpp. In place of a place in a picture his corners have their shadow, 0..255 / 16
+uniform float sand = 0.0;             // 1: orange quicksand in a light desert, see HdPieces.SAND
 uniform float rough = 0.62;
 global uniform float hd_dots;         // 1: pictures of the DS keep their square dots (CoreOptions.dots)
 uniform float shine = 0.06;           // little, or the sky colours the clean reds and blues
@@ -106,6 +107,7 @@ void shade(inout vec3 albedo, inout float alpha, vec2 uv, vec4 color) {
 	vec4 t = wrap.z > 0.5 ? smooth_picture(uv) : vec4(1.0);
 	albedo = mix(t.rgb * color.rgb, to_linear(flash.rgb), flash.a);
 	alpha = t.a * color.a;
+	if (sand > 0.5) albedo = mix(vec3(0.48, 0.20, 0.035), vec3(1.0, 0.87, 0.50), smoothstep(0.03, 0.62, dot(albedo, vec3(0.3, 0.55, 0.15))));
 	if (soft > 0.5) {
 		float s = pow(1.0 - 0.62 * clamp(uv.x * float(textureSize(picture, 0).x) * 16.0 / 255.0, 0.0, 1.0), 2.2);
 		albedo *= vec3(s, pow(s, 1.12), pow(s, 1.14));
