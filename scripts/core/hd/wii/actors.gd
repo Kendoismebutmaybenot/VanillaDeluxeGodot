@@ -18,7 +18,6 @@ const FeatherWings := preload("feather_wings.gd")
 const SmallThings := preload("small_things.gd")
 
 ## Items: number of the DS picture -> [model, height in pixels]. Number 3 (lightning) and 4 (shell of the versus game) keep it.
-const RED_COIN := Color(1.0, 0.13, 0.55)      # what makes the golden coin of the newer game a red one
 const ITEMS := {0: ["x:mushroom", 16.0], 1: ["x:star", 16.0], 2: ["x:flower", 16.0], 20: ["x:mushroom_mini", 9.0]}
 ## Deluxe mode: what a flower really is, by ExtraPower (core/deluxe/deluxe.h).
 const EXTRAS := {1: ["x:flower_ice", 16.0], 2: ["x:propeller", 21.0], 3: ["x:acorn", 16.0]}
@@ -65,7 +64,7 @@ func open(rom: PackedByteArray) -> void:
 		players.face_keys = _face_keys
 		add_child(players)
 		add_child(frozen)
-		if library.available("wiiu") or library.available("wii"): _first = PLAYERS + FIRST + ["x:wing", "x:mushroom", "x:mushroom_1up", "x:mushroom_mini", "x:flower", "x:star", "x:coin", "x:piece", "coin", "blie_coin"] + Library.Table.SAME_BONES.keys() + Library.Table.BY_CLIPS.keys()
+		if library.available("wiiu") or library.available("wii"): _first = PLAYERS + FIRST + ["x:wing", "x:mushroom", "x:mushroom_1up", "x:mushroom_mini", "x:flower", "x:star", "x:piece", "coin", "blie_coin"] + Library.Table.SAME_BONES.keys() + Library.Table.BY_CLIPS.keys()
 		_reader.open(r.get_file, Library.Packs.unpack)
 
 
@@ -327,10 +326,7 @@ func _pose(r: Dictionary) -> bool:
 			r.up = -tall * 0.5
 			r.phase = fposmod(_step / 60.0, 1.0)
 			r.clip = "hide" if n else "wait"
-		"coin":
-			figure = "x:coin"; tall = 15.0
-			r.faces = false; r.up = -7.5
-			r.spin = r.spin_last + TAU / 64.0 * _gone    # half around while the DS shows its 4 pictures of 8 steps
+		"coin": return false              # SmallThings draws it, as the coins that lie in the level: the one out of the files was dark beside them, and pale with ray tracing
 		"piece":
 			var c: Color = r.color                           # only bricks: other blocks have pieces in their own colours
 			if c.r < c.g * 1.25 or c.g < c.b * 1.1 or c.r < c.g * 1.6 and c.b > c.r * 0.25: return false      # the last: sand-coloured stone
@@ -357,7 +353,6 @@ func _pose(r: Dictionary) -> bool:
 		r.size = tall / maxf(Library._tall(r.character.model.data), 1.0)
 		if figure in ["nokonoko", "x:koopa_red", "x:koopa_fly"] and r.character.model.data.source == "ds": r.size = 1.12      # its rest pose is far taller than it walks
 	if r.character == null: return false
-	if r.name == "coin": r.character.tint(RED_COIN if r.shade == "red" else Color.WHITE)
 	if r.get("dressed", "") != figure:
 		r.dressed = figure
 		var look: Dictionary = Library.entry(figure).get("picture", {})
