@@ -3,7 +3,7 @@ extends Node
 ## (core/net/tests/book_server.cpp). Nothing leaves this PC.
 ##   VD_NAME=name of this copy  VD_OUT=its folder  VD_MEET=common folder  VD_BOOK=127.0.0.1:port  VD_ROM=path of the ROM  VD_SAVE=a .sav for file 1
 ##   VD_STEPS="file 0; join 2; company 1 40; play 20; shot a; leave"
-## Steps: file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
+## Steps: home SEAT and block SEAT (0 = first player) | own SECONDS (until he plays his own game) | file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
 ##   company N SECONDS | play SECONDS | leave | cut SECONDS | kill | menu SECONDS | page (who can join) | shot NAME | wait SECONDS | mark NAME | until NAME SECONDS
 ##   host SECONDS (until this PC keeps the game) | room N | enter | again (as at the start of the program) | closed SECONDS (until no game runs) | bad "30 5 0.02"
 
@@ -148,6 +148,8 @@ func _do(w: PackedStringArray) -> void:
 			if p.item("join"): p.accept(p.item("join"))
 			check(app.top() is JoinScreen, "the page is open")
 		"shut": app.resume()
+		"home", "block": app.open_play.send_home(int(n), w[0] == "block")
+		"own": await until("he plays his own game", n, func() -> bool: return app.view.game != null and app.online_with == null and app.view.st.scene in ["map", "level"])
 		"leave":
 			app.leave_game()
 			await get_tree().create_timer(1.0).timeout

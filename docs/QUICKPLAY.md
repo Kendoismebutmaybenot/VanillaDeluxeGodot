@@ -60,14 +60,16 @@ with Argon2 and leads to the same kind of note, so a guess costs time and the li
 
 **Joining a running level.** The memory of another PC is never loaded. An open game starts anew, unseen, whenever the map or the card "World
 1-1" begins, from a description of about 950 bytes (file, lives, power-ups, random numbers) that each PC makes itself and that is checked number by
-number when it comes from outside. Who joins starts from that description, plays the buttons since then as fast as his PC can, unseen, and is
+number when it comes from outside: every number has a limit, and a level has to belong to a place of the map. Who joins starts from that description, plays the buttons since then as fast as his PC can, unseen, and is
 in the game. A level that has been running for too long (`WAY_BACK_LONGEST`) is joined at its end.
 
 **The host never waits.** His game runs at 60 steps a second whatever the others do. Buttons of others count when they arrive within ten steps, else
 from the next open step on. What counted is the record, and everybody else plays exactly that, and guesses ahead of it.
 
 **Handing over.** The guests know each other and keep a way to each other open. When the host says goodbye, or is silent for 1.5 seconds, they tell
-each other how far their records go. The one who came first goes on with the longest one.
+each other how far their records go. The one who came first goes on with the longest one. With only two players the one who is left plays on alone after
+less than three seconds. When a cut line is back and both sides have a game, whoever is alone goes back to the other one; when both are alone, the one
+who took over later goes back to the first host, so his file goes on.
 
 ## Limits
 
@@ -85,5 +87,8 @@ each other how far their records go. The one who came first goes on with the lon
 * `VD_MUTE=1` without a list of its own never touches the public address book.
 * `py -3.12 core/net/build.py open_test book_server` and `core/build/net/open_test.exe`: list, letters, codes with a made-up address book.
 * `core/build/visit_test.exe` (rules, restart, joining, going back in time) and `visit_net_test.exe` (several programs, `--space`, `--book`).
+* Wrong data on purpose: `py -3.12 core/net/build.py read_test`, then `core/build/net/checked/read_test.exe SEED ROUNDS` (packets, letters, lines, address
+  cards, answers of the address book; built with the address checker, needs `clang_rt.asan_dynamic-x86_64.dll` beside it) and
+  `visit_test.exe ROM --save FILE --starts starts.bin`, `py -3.12 core/coop/tests/fuzz_visit.py ROM starts.bin FIRST COUNT PROGRAMS` (start descriptions).
 * `scripts/net/tests/open_program.tscn`: whole programs, driven by `VD_STEPS`. Needs `book_server.exe PORT SECONDS`.
 * `core/build/net/open_tool.exe`: the real address book, always in a list whose name begins with `vd-test-`.
