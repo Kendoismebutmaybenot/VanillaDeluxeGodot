@@ -24,7 +24,7 @@ func build() -> void:
 		if app.view.st.may & 1: list.insert(1, ["map", Color8(40, 120, 220), func(): _sure(UiText.t("pause.map.sure"), _ask.bind(CoreDsOptions.Wish.TO_MAP))])
 		if app.view.st.may & 2: list.insert(1, ["save", Color8(40, 120, 220), _ask.bind(CoreDsOptions.Wish.SAVE)])
 	if app.can_states(): list.insert(1, ["states", Color8(200, 150, 20), func(): app.push(StateScreen.new())])
-	row = minf(ROW, (MenuDraw.H - 106.0 - 110.0) / list.size())      # the line of the buttons below stays free, also in a 16:10 window
+	row = minf(ROW, (MenuDraw.H - 106.0 - 136.0) / list.size())      # the line of the buttons below stays free, also in a 16:10 window
 	for e in list:
 		add(UiItem.make(e[0], UiText.t("pause." + e[0]), e[1], e[2]))
 	prompts = [["updown", "select"], ["accept", "ok"], ["back", "pause.resume"]]

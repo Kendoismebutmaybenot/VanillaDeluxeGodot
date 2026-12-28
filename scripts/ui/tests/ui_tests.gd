@@ -2871,7 +2871,7 @@ func _pause_shapes() -> void:
 			app.open_menu()
 			await frames(2)
 			var s: PauseScreen = app.top()
-			ok(s.items[-1].rect.end.y <= s.V.y - s.y0() - 80.0 + 20.0 and s.items[0].rect.position.y >= 60.0, "%s, %s: %s to %s" % [size, UiStyles.IDS[look], s.items[0].rect.position.y, s.items[-1].rect.end.y])
+			ok(s._top() + s.items.size() * s.row + 106.0 <= s.V.y - s.y0() - 78.0 and s.items[0].rect.position.y >= 60.0, "%s, %s: %s to %s" % [size, UiStyles.IDS[look], s.items[0].rect.position.y, s.items[-1].rect.end.y])
 			app.resume()
 			await frames(1)
 	UiStyles.use(before)
