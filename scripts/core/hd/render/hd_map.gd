@@ -35,12 +35,14 @@ var wiiu: Node3D        # the map out of the player's Wii U files (wii/wiiu_map.
 class Pieces extends HdPieces:
 	const MAP_SHADERS := [preload("shaders/hd_map_solid.gdshader"), preload("shaders/hd_map_cut.gdshader"), preload("shaders/hd_map_soft.gdshader")]
 	var trees := {}     # texture key -> it is a tree
-	var skip := {}      # pieces that are drawn as real plants
+	var skip := {}      # pieces that are drawn as real plants -> the faces of them that are none (fences, flowers), as numbers of corners
 	var again := false  # look at the whole list again
 	var unseen := {}    # translucent batches the DS never shows, see _find_unseen
 	var instead := Callable()   # a DS model by name: true when something else is drawn for it, see HdMap.choose_wiiu
 	var _names := PackedStringArray()
 	var rank := {}      # translucent batch -> its place in the order of the game: water lies in several sheets
+
+	func part_of(o: int) -> PackedByteArray: return skip.get(o, PackedByteArray())
 
 	func _prepare_map(node: MeshInstance3D) -> void: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
@@ -51,7 +53,7 @@ class Pieces extends HdPieces:
 			var m := b[o + HdFeed.Batch.MODEL]
 			return m >= 0 and m < _names.size() and instead.call(_names[m].get_slice("\t", 0))
 		var t := b[o + HdFeed.Batch.TEXTURE]
-		if t >= 0 and skip.has(o): return true
+		if t >= 0 and skip.has(o) and (skip[o] as PackedByteArray).is_empty(): return true
 
 		var place: PackedByteArray = feed.lists.d3_place
 		var low := Vector3.ONE * 1e9
@@ -517,7 +519,9 @@ func _grow(feed: HdFeed) -> void:
 		var t := b[o + HdFeed.Batch.TEXTURE]
 		if b[o + HdFeed.Batch.KIND] != HdPieces.Kind.CUTOUT or t < 0: continue
 		var key: int = l.d3_tex[t * 3]
-		if not pieces.trees.has(key): pieces.trees[key] = _is_leafy(pieces._pictures.get(key))
+		if not pieces.trees.has(key):
+			pieces.trees[key] = _is_leafy(pieces._pictures.get(key))
+			if pieces.trees[key]: _leaf_pictures[key] = (pieces._pictures[key] as ImageTexture).get_image()
 		if not pieces.trees[key]: continue
 		var at := b[o]
 		var n := b[o + HdFeed.Batch.VERTICES]
@@ -525,15 +529,16 @@ func _grow(feed: HdFeed) -> void:
 		seen[name] = true
 		if _plants.has(name):
 			_plants[name].visible = wiiu == null or not wiiu.visible
-			pieces.skip[o] = true
-		elif not _growing.has(name): _growing[name] = [l, b, o]
+			pieces.skip[o] = _plants[name].get_meta("rest", PackedByteArray())
+		elif not _growing.has(name): _growing[name] = [l, b, o, _leaf_pictures.get(key)]
 	if _grower < 0: _grow_one()
 	for name in _plants.keys():
 		if not seen.has(name): _plants[name].visible = false      # it will come back
 
 
 ## One group of bushes after the other on a thread. Until then the flat picture is shown. The first ones are waited for, see step().
-var _growing := {}     # name -> [lists, pieces, place in the list]
+var _growing := {}     # name -> [lists, pieces, place in the list, picture]
+var _leaf_pictures := {}      # number of a picture with leaves -> its dots
 var _grower := -1
 var _grown_once := false
 
@@ -545,7 +550,7 @@ func _grow_one() -> void:
 	var x: Array = _growing[name]
 	var number := _number
 	_grower = WorkerThreadPool.add_task(func() -> void:
-		var node := _bushes(x[0], x[1], x[2], null)
+		var node := _bushes(x[0], x[1], x[2], x[3])
 		_grown.call_deferred(name, node, number), true)      # true: before the shaders the engine makes. Its slow queue can be full of them for 15 s, and the picture waits for this.
 
 
@@ -581,8 +586,9 @@ static func _is_leafy(picture: ImageTexture) -> bool:
 	return all > 24 and green > all * 0.66
 
 
-# One real bush for every separate tree on the picture's faces, as wide and as high as the flat one.
-func _bushes(l: Dictionary, b: PackedInt32Array, o: int, _picture: ImageTexture) -> Node3D:
+# One real bush for every separate tree on the picture's faces, as wide and as high as the flat one. Fences and flowers are on the same picture:
+# they stay what they are (28 Dec: there stood bushes in their place).
+func _bushes(l: Dictionary, b: PackedInt32Array, o: int, picture: Image) -> Node3D:
 	var out := Node3D.new()
 	var pos := PackedVector3Array()
 	var place: PackedByteArray = l.d3_place
@@ -599,9 +605,33 @@ func _bushes(l: Dictionary, b: PackedInt32Array, o: int, _picture: ImageTexture)
 	for i in b[o + HdFeed.Batch.INDICES] / 3:
 		var a: int = find.call(index.decode_u16(first + i * 6))
 		for k in [1, 2]: group[find.call(index.decode_u16(first + i * 6 + k * 2))] = a
+	var rest := PackedByteArray(); var flat := {}      # groups that are no trees
+	if picture != null:
+		var green := {}              # group -> dots with colour, green ones
+		var look: PackedByteArray = l.d3_look
+		var wrap := Vector2i(b[o + HdFeed.Batch.WRAP_S], b[o + HdFeed.Batch.WRAP_T])
+		for i in b[o + HdFeed.Batch.INDICES] / 3:
+			var uv: Array[Vector2] = []
+			for k in 3:
+				var at := b[o + HdFeed.Batch.LOOK] + index.decode_u16(first + i * 6 + k * 2) * 24 + 4
+				uv.append(Vector2(look.decode_float(at), look.decode_float(at + 4)))
+			var g: int = find.call(index.decode_u16(first + i * 6))
+			if not green.has(g): green[g] = Vector2i.ZERO
+			for p in 10:
+				for q in 10 - p:
+					var c := _dot(picture, uv[0] + (uv[1] - uv[0]) * ((p + 0.33) / 10.0) + (uv[2] - uv[0]) * ((q + 0.33) / 10.0), wrap)
+					if c.a >= 0.5: green[g] += Vector2i(1, int(c.g > c.r * 1.08 and c.g > c.b * 1.08))
+		if OS.get_environment("VD_LEAD") != "" and OS.get_environment("VD_GREEN") != "": print("GREEN ", o, " ", picture.get_size(), " ", green)
+		for i in b[o + HdFeed.Batch.INDICES] / 3:
+			var g: int = find.call(index.decode_u16(first + i * 6))
+			if green[g].y * 2 >= green[g].x: continue
+			flat[g] = true
+			rest.append_array(index.slice(first + i * 6, first + i * 6 + 6))
+		out.set_meta("rest", rest)
 	var boxes := {}
 	for i in pos.size():
 		var g: int = find.call(i)
+		if flat.has(g): continue
 		boxes[g] = (boxes[g] as AABB).expand(pos[i]) if boxes.has(g) else AABB(pos[i], Vector3.ZERO)
 	for g in boxes:
 		var box: AABB = boxes[g]
@@ -621,6 +651,16 @@ func _bushes(l: Dictionary, b: PackedInt32Array, o: int, _picture: ImageTexture)
 		node.position = foot
 		out.add_child(node)
 	return out
+
+
+static func _dot(img: Image, uv: Vector2, wrap: Vector2i) -> Color:
+	var out := Vector2i()
+	for a in 2:
+		var x := uv[a]
+		if wrap[a] == 0: x = clampf(x, 0.0, 0.9999)
+		else: x = fposmod(x, 1.0) if wrap[a] == 1 or int(floorf(x)) % 2 == 0 else 0.9999 - fposmod(x, 1.0)
+		out[a] = clampi(int(x * img.get_size()[a]), 0, img.get_size()[a] - 1)
+	return img.get_pixelv(out)
 
 
 ## Another map, or another game: nothing of the old one is kept.

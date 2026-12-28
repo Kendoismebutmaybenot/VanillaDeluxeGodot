@@ -124,6 +124,8 @@ func update(feed: HdFeed) -> void:
 		var look := b[o + HdFeed.Batch.LOOK]
 		var index := b[o + HdFeed.Batch.INDEX]
 		var indices := b[o + HdFeed.Batch.INDICES]
+		var part := part_of(o)          # only some of its faces
+		if not part.is_empty(): indices = part.size() / 2
 		var turn := 0
 		if b[o + HdFeed.Batch.OBJECT_KIND] == PARTICLES and kind == Kind.SOFT:
 			row = mini(row + 1, 18)     # liquids have 20
@@ -135,7 +137,7 @@ func update(feed: HdFeed) -> void:
 			"primitive": Mesh.PRIMITIVE_TRIANGLES, "format": _format, "vertex_count": vertices, "index_count": indices,
 			"vertex_data": l.d3_place.slice(place, place + vertices * 16),
 			"attribute_data": l.d3_look.slice(look, look + vertices * 24),
-			"index_data": l.d3_index.slice(index, index + indices * 2),
+			"index_data": l.d3_index.slice(index, index + indices * 2) if part.is_empty() else part,
 			"aabb": custom_aabb, "material": _material(l, b, o, turn).get_rid()})
 		pieces += 1
 	var rows := HdRow.of(feed)
@@ -255,6 +257,10 @@ func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderM
 	if key == 0 or _pictures.has(key):      # else its picture may still come
 		_materials[name] = m
 	return m
+
+
+## Faces of a piece that are drawn when it is not all of them, two bytes for each corner. Empty: all
+func part_of(_o: int) -> PackedByteArray: return PackedByteArray()
 
 
 func forget() -> void:
