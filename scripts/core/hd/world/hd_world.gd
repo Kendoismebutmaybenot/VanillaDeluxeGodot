@@ -248,7 +248,7 @@ func light_for_tests(parent: Node) -> void:
 
 
 ## The DS shows 256 dots, so beside a room of that width (towers, bonus rooms) its level has nothing. A wide window shows more: there the
-## rock of the room's edge goes on, up to whatever lies next to it. An open edge stays open.
+## rock of the room's edge goes on, or the wall that stands just outside, up to whatever lies next to it. An open edge stays open.
 const WIDEST_ZONE := 352         # dots a wide window shows
 const SIDE := 8                  # tiles
 ## Walls of single stones: how wide and high each is, and its tiles. Everywhere else the tile of the edge is earth like the rest.
@@ -262,13 +262,16 @@ func _with_sides(is_ground: Callable) -> Dictionary:
 		var ends := [[floori(z.position.x / 16.0), -1], [ceili(z.end.x / 16.0) - 1, 1]]
 		for y in range(floori(z.position.y / 16.0) - 1, ceili(z.end.y / 16.0) + 1):
 			for e: Array in ends:
-				var from := Vector2i(e[0], y)
-				var id: int = course.cells.get(from, -1)
-				if id < 0 or not is_ground.call(id): continue
-				for n in range(1, SIDE + 1):
-					var at := from + Vector2i(e[1] * n, 0)
-					if course.cells.has(at): break
-					out[at] = id
+				var id := -1
+				for n in SIDE + 1:
+					var at := Vector2i(e[0] + e[1] * n, y)
+					var there: int = course.cells.get(at, -1)
+					if there < 0:
+						if id >= 0: out[at] = id
+						continue
+					# The room's own edge, or a thin wall right behind it (2-3): it goes on. Behind an open edge anything else ends it.
+					if id >= 0 and out.has(at - Vector2i(e[1], 0)) and not course.cells.has(at - Vector2i(e[1], 0)): break
+					id = there if is_ground.call(there) else -1
 	if STONES.has(course.tileset): _lay_stones(out, STONES[course.tileset])
 	return out
 

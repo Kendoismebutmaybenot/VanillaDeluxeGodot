@@ -84,6 +84,7 @@ func open(from: HdCourse, style := "N_wiiu") -> void:
 	shapes.files = course.files
 	_others = HdProps.not_ground(course.behaviour, course.tileset, look)
 	_values = _soil()
+	course.cells = _with_sides(is_ground)
 	for c: Vector2i in course.cells: _learn(c)
 	_ground_again()
 	things = HdThings.new()
