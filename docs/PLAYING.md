@@ -30,7 +30,11 @@ In Original and Original Widescreen, Esc (or Select on a controller) opens the m
 
 **Exactly like on a DS, 4:3?** In the style Original: Options, Video, set **Screens** to *Large and Small* and **Classic Picture** to *DS (4:3)*.
 
-**Language:** the menus are in English and Simplified Chinese. The game takes the language of Windows. Options, Game, **Language** changes it.
+**Language:** the menus are in English, Spanish and Simplified Chinese. The game takes the language of Windows. Options, Game, **Language** changes it.
+
+**Alone as somebody else:** on the page after the file, choose Mario, Luigi, the Yellow Toad or the Blue Toad. On the map, Menu, **Change Character** takes another one.
+
+**Worlds on the map:** Q shows all worlds. The three small stars of each one stand for: every course finished, every Star Coin, every path open.
 
 The option pages show what most players look for. **More Options** at the end shows the rest: DLSS, ray tracing, screen settings and so on.
 
@@ -80,6 +84,8 @@ Deluxe also has a **spin** on R: on the ground it is a spin jump, in the air one
   | 2 | Luigi |
   | 3 | Yellow Toad |
   | 4 | Blue Toad |
+
+  **Names:** Options, Game, **Your Name**. Online it stands in the room, in the messages and over your figure. **Names Over Players** switches that off.
 
   All play in one picture and share lives and coins, and everybody has a stored item of his own. Somebody else shall have another controller? Options, Controls, Players.
 - **The flag:** when one of you takes it, the others have a moment to reach it, too. **Pipes:** when one goes into a pipe, the others can come after. Whoever does not is taken along.
@@ -141,6 +147,7 @@ Options, **Save Data**, **Import**, or drop the file on the window. It reads `.s
 | F5 / F7 | Quick save state: keep / load |
 | F8 | The next style: Original, Original Widescreen, Original + New UI, Wii U, Deluxe |
 | F1 | Report a bug: type what happened, press Enter |
+| F2 | In the main menu, when it says that a new version is out: its page |
 | F11 or Alt + Enter | Full screen and back |
 | Mouse | The stylus |
 
@@ -163,6 +170,7 @@ A new version of the game uses the same folder, so your progress stays. Delete t
 - The game starts in the style Original, F8 goes to the others. Deluxe: on a PC without a graphics card of its own it can still be slow.
 - Controllers were tested with simulated devices only.
 - **Discord:** while you play, your friends there see the world, the level and who plays, and can join your room. Options, Game, **Discord Status** switches it off.
+- **New versions:** at the start the game asks GitHub once which version is the newest, and the main menu says so. Nothing else is sent, nothing is downloaded. Options, Game, **New Versions** switches it off.
 - The first use of Deluxe graphics takes longer, because the graphics driver prepares everything once.
 
 ## When something goes wrong
