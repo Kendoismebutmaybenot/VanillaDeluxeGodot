@@ -38,6 +38,12 @@
 		{ "shape": "fort", "z": -29, "ids": [[1328, 1329, 1330, 1331, 1332, 1333], [1344, 1345, 1346, 1347, 1348, 1349],
 			[1360, 1361, 1362, 1363, 1364, 1365], [1376, 1377, 1378, 1379, 1380, 1381], [1392, 1393, 1394, 1395, 1396, 1397], [1408, 1409, 1410, 1411, 1412, 1413]] }
 	],
+	"blocks": {
+		"blue": { "colours": { "gold": "#58a6ee", "gold_dark": "#2c62ae", "mark_side": "#1d3c78", "brick": "#4f86c6", "mortar": "#1d3356", "used": "#4a6c9e", "used_dark": "#25406e", "ledge": "#4aa6dc", "metal": "#8cc8e0" } },
+		"orange": { "colours": { "gold": "#f79a34", "gold_dark": "#c4501c", "mark_side": "#8a3008", "brick": "#cf6c14", "mortar": "#6a2408", "metal": "#d6b09c" } },
+		"silver": { "colours": { "gold": "#c3c7bb", "gold_dark": "#7c8076", "mark_side": "#474a43", "brick": "#96908f", "mortar": "#403a3c", "used": "#8d9181", "used_dark": "#565a4e", "ledge": "#aca7a9" },
+			"materials": { "gold": { "mirror_sky": "#f6faff", "mirror_ground": "#50565e" } } }
+	},
 	"colours": {
 		"gold": "#ffc21f", "gold_dark": "#d98a0b", "gold_red": "#f02a1e", "gold_dark_red": "#a01210", "mark_side_red": "#6a0a0c", "mark": "#fffdf2", "mark_side": "#a85a08",
 		"coin_blue": "#2fc8c0", "coin_blue_mark": "#c4fff4", "coin_red": "#ff2a1c", "coin_red_mark": "#ffb4a4", "runner": "#12b81e", "runner_edge": "#0a6a12", "runner_eye": "#043a08", "red_block": "#e8261c", "red_block_edge": "#8c0f0c", "used": "#a5532a", "used_dark": "#7a3617",

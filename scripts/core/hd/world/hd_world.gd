@@ -28,7 +28,7 @@ var _fill := {}       # soil without a value in the game
 var _zone := Rect2i()  # camera zone the view is in
 
 
-func theme(style: String) -> HdTheme: return HdTheme.open(places(course), style)
+func theme(style: String) -> HdTheme: return HdTheme.open(places(course), style).with_blocks(course.blocks)
 
 
 func open(from: HdCourse, style := HdTheme.DEFAULT) -> void:

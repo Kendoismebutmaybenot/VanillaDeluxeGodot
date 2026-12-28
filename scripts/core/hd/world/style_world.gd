@@ -50,7 +50,7 @@ func open(from: HdCourse, style := "H_miniature") -> void:
 	_pieces.clear()
 	course = from
 	var names := places(course)
-	look = HdTheme.open(names, style)
+	look = HdTheme.open(names, style).with_blocks(course.blocks)
 	inside = not look.get_at("outdoors", false) or not _meadow()
 	if inside: super.open(from, style)
 	_ink()
