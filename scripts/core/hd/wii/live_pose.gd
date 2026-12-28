@@ -13,6 +13,8 @@ var materials: Array[ShaderMaterial] = []
 var size := 1.0                   # model units per DS model unit
 var own_root := false             # the whole thing sits on the bone as its own file has it: a Toad's head
 var spin := Vector2.ZERO           # turn of the parts that hang on a head (propeller), one step ago and now
+var grip := false                 # he hangs by his hands: those have to be where the DS has them, not his hips
+var _gripped := false             # the same one step ago
 var neck_shift := [Vector3.ZERO, Vector3.ZERO]  # accumulated body offsets, last and now
 var _single := false
 var _partner := PackedInt32Array()  # bone -> bone of the DS model, -1 = none
@@ -76,13 +78,14 @@ func _image() -> Image: return Image.create_from_data(_w, ROWS, false, Image.FOR
 
 ## bones: the list d3_bone_f, at: first float of this model (24 per bone: now, last). Shifts: from the list to the scene.
 func pose(bones: PackedFloat32Array, at: int, last_shift: Vector3, now_shift: Vector3) -> void:
-	_row(LAST, bones, at + 12, last_shift)
-	_row(NOW, bones, at, now_shift)
+	_row(LAST, bones, at + 12, last_shift, _gripped)
+	_row(NOW, bones, at, now_shift, grip)
+	_gripped = grip
 	_table.update_layer(_image(), 0)
 	custom_aabb = AABB(Vector3(bones[at + 9], bones[at + 10], bones[at + 11]) + now_shift - Vector3.ONE * 90.0, Vector3.ONE * 180.0)
 
 
-func _row(row: int, b: PackedFloat32Array, at: int, shift: Vector3) -> void:
+func _row(row: int, b: PackedFloat32Array, at: int, shift: Vector3, holds := false) -> void:
 	var inv := model.data.bind_inv
 	var moved := PackedVector3Array()
 	var neck := model.data.bone("face_1") if not _single else -1
@@ -111,6 +114,17 @@ func _row(row: int, b: PackedFloat32Array, at: int, shift: Vector3) -> void:
 		_data[o] = m.x.x / size; _data[o + 1] = m.y.x / size; _data[o + 2] = m.z.x / size; _data[o + 3] = at3.x
 		_data[o + 4] = m.x.y / size; _data[o + 5] = m.y.y / size; _data[o + 6] = m.z.y / size; _data[o + 7] = at3.y
 		_data[o + 8] = m.x.z / size; _data[o + 9] = m.y.z / size; _data[o + 10] = m.z.z / size; _data[o + 11] = at3.z
+	if not holds or _single: return
+	# Luigi's legs are longer, and the size of the figure is that of his hips: so his arms are shorter than on the DS and ended below the rope
+	var hand := -1
+	for n: String in ["wrist_l1", "wrist_r1"]:
+		var i := model.data.bone(n)
+		if i >= 0 and _partner[i] >= 0 and (hand < 0 or place[i].origin.y > place[hand].origin.y): hand = i
+	if hand < 0: return
+	var up := -moved[hand].y
+	if up > 1.0: up += 1.5              # the hand itself is smaller, too
+	for i in _partner.size(): _data[(row * _w + i * 3) * 4 + 7] += up
+	neck_shift[row - LAST].y += up
 
 
 func moment(t: float) -> void: set_instance_shader_parameter("hd_a", Vector4(LAST, NOW, t, 0.0))

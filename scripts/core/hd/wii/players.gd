@@ -158,7 +158,9 @@ func step(feed) -> void:
 			if a.kind == "J.AC" and b.power == SHELL and b.name.ends_with("_model"): gone = gone or "shell_in" in clip_id.call(a.file, a.index)
 		var now := _shift(feed, b.now.origin.z, false) if flat else Vector3.ZERO; var last := _shift(feed, b.last.origin.z, true) if flat else Vector3.ZERO
 		if feed.inside.has(m[b.row * MODEL + 2]): now += feed.inside[m[b.row * MODEL + 2]]; last += feed.inside[m[b.row * MODEL + 2]]
+		var hangs: bool = b.name.ends_with("_model") and b.anims.any(func(a: Dictionary) -> bool: return a.kind == "J.AC" and _by_hands(clip_id.call(a.file, a.index)))
 		for r in b.group:
+			r.grip = hangs and r.row == b.row
 			if r.name in ["mario_cap", "luigi_cap"] and Library.Table.SUITS.get(r.get("suit", 0), {}).has("mario_head_nocap"):
 				hide[r.row] = true            # he wears a helmet, and keeps it on
 				continue
@@ -389,6 +391,11 @@ func _cover(r: Dictionary, power: int) -> String:
 
 
 # A part that follows the DS bones. Its face, colours and cap are those of the DS model it replaces.
+## Movements in which the hands hold something above the head: a rope, an edge
+static func _by_hands(clip: Array) -> bool:
+	return clip.any(func(n: Variant) -> bool: return n is String and (n.begins_with("monkey_") or n.begins_with("hang_") or n == "jump_hang"))
+
+
 func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: Vector3, last: Vector3, power: int) -> void:
 	if not _parts.has(id):
 		var e := Library.entry(r.name)
@@ -414,6 +421,7 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 	c.visible = true
 	if r.suited and r.suit == 2: _propeller(c, r, l)
 	_tint(c, l, r.row)
+	c.grip = r.get("grip", false)
 	c.pose(l.d3_bone_f, m[r.row * MODEL + 6] * 24, last, now)
 	if r.enemy:
 		var by: Array = Library.Table.SAME_BONES[r.name].get("by_param", [])

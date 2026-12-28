@@ -42,6 +42,12 @@ func _initialize() -> void:
 	pose._row(LivePose.NOW, bones, 0, Vector3.ZERO)
 	check(pose.neck_shift[0], Vector3(2, 1, 3), "previous neck offset")
 	check(pose.neck_shift[1], Vector3(5, 2, 3), "current neck offset")
+	# hanging by the hands: all of it goes up until the wrist is where the DS has it
+	data.bone_name = PackedStringArray(["skl_root", "wrist_l1", "face_1"])
+	pose.neck_shift = [Vector3.ZERO, Vector3.ZERO]
+	pose._row(LivePose.NOW, bones, 0, Vector3.ZERO, true)
+	check(Vector3(pose._data[(LivePose.NOW * 9 + 3) * 4 + 3], pose._data[(LivePose.NOW * 9 + 3) * 4 + 7], pose._data[(LivePose.NOW * 9 + 3) * 4 + 11]), Vector3(1, 0, 3), "the hand that holds on")
+	check(pose.neck_shift[1], Vector3(5, 0, 3), "the head goes with it")
 	pose._single = true
 	pose.neck_shift = [Vector3.ZERO, Vector3.ZERO]
 	pose._row(LivePose.NOW, bones, 0, Vector3.ZERO)
