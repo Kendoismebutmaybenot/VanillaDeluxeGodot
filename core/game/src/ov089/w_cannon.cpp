@@ -123,9 +123,27 @@ void RecordWCannonNearbyPlayer(WCannon *cannon, SlotPlayer *player) {
         offset = -offset;
     }
     if (offset <= 0x8000) {
+        if (coop_campaign()) {  // PORT: coop, all who stand on it, as bits. From the moment it draws one of them in only he counts
+            if (cannon->mClaimStep == W_CANNON_CLAIM_STEP_WAIT_FOR_APPROACH) {
+                return;
+            }
+            slot = 1 << slot | (cannon->mHasNearbyPlayer != 0 ? cannon->mNearbySlot : 0);
+        }
         cannon->mNearbySlot = slot;
         cannon->mHasNearbyPlayer = 1;
     }
+}
+
+// PORT: coop, the first of those on it who presses down
+static SlotPlayer *coop_claims(u8 *slots) {
+    for (s32 i = 0; i < COOP_MAX_PLAYERS; i++) {
+        SlotPlayer *player = *slots >> i & 1 && visit_leads(i) ? GetObjectBySlot(i) : NULL;
+        if (player != NULL && player->TryClaimForApproach() != 0) {
+            *slots = i;
+            return player;
+        }
+    }
+    return NULL;
 }
 
 BOOL WCannon::AdvanceUntilPlayerCarried() {
@@ -134,9 +152,9 @@ BOOL WCannon::AdvanceUntilPlayerCarried() {
         mClaimStep = W_CANNON_CLAIM_STEP_TRY_CLAIM;
     } else if (mCurrentFuncStep != -1) {
         if (mClaimStep == W_CANNON_CLAIM_STEP_TRY_CLAIM) {
-            if (mHasNearbyPlayer != 0 && visit_leads(mNearbySlot)) {  // PORT: open games, a visitor does not lead to another world
-                SlotPlayer *player = GetObjectBySlot(mNearbySlot);
-                if (player->TryClaimForApproach() != 0) {
+            if (mHasNearbyPlayer != 0) {
+                SlotPlayer *player = coop_campaign() ? coop_claims(&mNearbySlot) : GetObjectBySlot(mNearbySlot);  // PORT: coop. Open games: a visitor does not lead to another world
+                if (coop_campaign() ? player != NULL : player->TryClaimForApproach() != 0) {
                     mClaimStep = W_CANNON_CLAIM_STEP_WAIT_FOR_APPROACH;
                     Vector *playerPos = &player->mPos;
                     Vector playerPosAtClaim = *playerPos;
@@ -150,6 +168,12 @@ BOOL WCannon::AdvanceUntilPlayerCarried() {
             }
         } else if (mClaimStep == W_CANNON_CLAIM_STEP_WAIT_FOR_APPROACH) {
             SlotPlayer *nearbyPlayer = GetObjectBySlot(mNearbySlot);
+            if (coop_campaign() && (!coop_player_plays(nearbyPlayer) || nearbyPlayer->mKind != SLOT_PLAYER_KIND_SHOOT_OR_APPROACH)) {  // PORT: coop, he is gone or something took him away: free for the next one
+                mClaimStep = W_CANNON_CLAIM_STEP_TRY_CLAIM;
+                gTimeRemainingGateFlags &= ~0x10;
+                gCourseGateFlags &= ~0x10;
+                return TRUE;
+            }
             if ((nearbyPlayer->mActionFlags & PLAYER_FLAG_APPROACH_DONE) != 0) {
                 mCarriedSlot = mNearbySlot;
                 mIsPlayerCarried = 1;

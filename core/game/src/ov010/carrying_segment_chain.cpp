@@ -1,3 +1,4 @@
+#include "coop.h"  // PORT: coop
 #include "autoload_3/course_tables_rect_entries.h"
 #include "autoload_3/slot_and_material_texture_state.h"
 #include "main/main_oam_entries.h"
@@ -295,6 +296,10 @@ BOOL SegmentChain::AdvanceUntilCarriedBitSet(s32 funcArgument) {
         carriedPos.z = -0x80000;
         carried->StartApproachTargetPosAndFlag(&carriedPos);
     } else if (mCurrentFuncStep != FUNC_STEP_EXIT) {
+        if (coop_campaign() && (!coop_player_plays(mCarried) || mCarried->mKind != SLOT_PLAYER_KIND_SHOOT_OR_APPROACH)) {  // PORT: coop, free for the next one
+            SetCurrentFunc(&SegmentChain::AdvanceUntilCarriedFound, 0);
+            return TRUE;
+        }
         if ((mCarried->mActionFlags & PLAYER_FLAG_APPROACH_DONE) != 0) {
             SetCurrentFunc(&SegmentChain::AdvanceCarryUntilTimer, 0);
         }
