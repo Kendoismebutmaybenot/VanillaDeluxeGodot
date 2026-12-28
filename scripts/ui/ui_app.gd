@@ -115,10 +115,18 @@ func _begin() -> void:
 		SaveVault.folder = "user://test_saves"       # a test core never touches the player's saves
 	first_screen()
 	if RomCheck.remembered(): open_play.ask_again()
+	var asks := NewVersion.new()
+	asks.said = _new_version
+	add_child(asks)
 	var kept := get_node_or_null("/root/VdReport")
 	if kept and kept.unclean:
 		toast(UiText.t("bug.last"))
 	if GfxCard.none(): toast(UiText.t("card.none"), 15.0)
+
+
+func _new_version(v: String) -> void:
+	if view.game == null or at_title(): toast(UiText.t("new.toast") % v, 12.0)
+	if top() is MainMenu: top()._build()
 
 
 ## The mouse pointer is a hand, as a real system pointer, so it has no delay.
@@ -715,6 +723,10 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and top() is MainMenu and egg.click(e.position):
 		UiSound.play("cursor")
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventKey and e.physical_keycode == KEY_F2 and NewVersion.found != "" and (view.game == null or at_title()):
+		if e.pressed and not e.echo: NewVersion.open()
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.physical_keycode == KEY_F1:

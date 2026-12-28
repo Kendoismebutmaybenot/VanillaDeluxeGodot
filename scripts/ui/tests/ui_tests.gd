@@ -55,7 +55,7 @@ func _ready() -> void:
 		print("Set VD_ROM to run these tests")
 		get_tree().quit(2)
 		return
-	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _spanish, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
+	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _spanish, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen, _new_version]:
 		part = t.get_method()
 		t.call()
 	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow]:
@@ -488,6 +488,24 @@ func _cheevos_closed() -> void:
 	eq([c.busy, c.get_child_count()], [false, 0], "and no password leaves this PC")
 	c.free()
 	Cheevos.path = before
+
+
+## What GitHub answers, and which version is newer than which.
+func _new_version() -> void:
+	for c: Array in [["v1.0.94", "1.0.93", true], ["1.0.91", "1.0.9", true], ["1.0.9", "1.0.91", false], ["1.1", "1.0.99", true], ["1.0.93", "1.0.93", false],
+			["1.0", "1.0.93", false], ["nightly", "1.0.93", false], ["", "1.0.93", false], ["2", "1.9.9", true]]:
+		eq(NewVersion.newer(c[0], c[1]), c[2], "%s is newer than %s" % [c[0], c[1]])
+	var own := NewVersion.here()
+	ProjectSettings.set_setting("application/config/version", "1.0.93 (abcdef12)")
+	var n := NewVersion.new(); var got := []
+	n.said = func(v: String) -> void: got.append(v)
+	for text: String in ["", "<html>", "[]", "{}", '{"tag_name": "v0.9"}', '{"tag_name": "v9.9.2", "prerelease": true}', '{"tag_name": "v9.9.2", "draft": true}', '{"tag_name": 5}', '{"tag_name": "v9.9.9.9.9.9.9.9"}']: n.answer(text)
+	eq([NewVersion.found, got], ["", []], "an answer without a newer version says nothing")
+	n.answer('{"tag_name": "v9.9.1"}')
+	eq([NewVersion.found, got], ["9.9.1", ["9.9.1"]], "a newer version is said")
+	NewVersion.found = ""
+	ProjectSettings.set_setting("application/config/version", own)
+	n.free()
 
 
 ## A look that closes the program is taken back at the next start, see LookGuard.

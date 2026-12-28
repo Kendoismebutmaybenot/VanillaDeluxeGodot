@@ -346,6 +346,8 @@ const TABLE := {
 	"bug.what": "Esto llega directo a Hero, con esta imagen, el lugar del juego y su registro. Sin nombres ni carpetas.",
 	"bug.thanks": "¡Gracias! Tu reporte está en camino.",
 	"opt.menuvol": "Sonidos del menú", "opt.menuvol.help": "Volumen de los sonidos de estos menús. El juego se queda como está.",
+	"new.button": "Ya salió la %s", "new.toast": "Ya salió la versión %s. F2 abre la página de descarga.",
+	"opt.newver": "Versiones nuevas", "opt.newver.help": "El menú principal avisa cuando sale una versión nueva. Para eso el juego pregunta a GitHub una vez al empezar.",
 	"opt.discord": "Estado en Discord", "opt.discord.help": "Tus amigos en Discord ven el mundo, el nivel y quién juega. Si estás en una sala, pueden unirse. También se muestran los nombres de tu sala.",
 	"discord.join": "Un amigo de Discord te invita a la sala %s. ¿Salir del juego y unirte?",
 	"guard.wide": "Tu controlador gráfico se detuvo mientras el juego dibujaba la imagen ancha. Ahora el juego muestra la imagen de DS en 4:3 en este PC. Un controlador más nuevo para tu tarjeta gráfica puede ayudar.",

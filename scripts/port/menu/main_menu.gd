@@ -209,6 +209,9 @@ func _fill() -> void:
 	if state == S.TITLE or state == S.GAME:
 		_p(Rect2(M, 662, 250, 44) if state == S.TITLE else Rect2(V.x - M - 510, 636, 290, 60), 0, "", func(d: MenuDraw):
 			d.pill(UiText.t("bug.open") + "  F1", Color8(170, 50, 50), Rect2(0, 0, 250, 44) if state == S.TITLE else Rect2(0, 0, 290, 60), 0.4), func(): app.report_bug()).sig = ["bug", state]
+		if NewVersion.found != "":
+			var at := Rect2(M + 266, 662, 270, 44) if state == S.TITLE else Rect2(V.x - M - 290, 580, 290, 44)
+			_p(at, 0, "", func(d: MenuDraw): d.pill(UiText.t("new.button") % NewVersion.found + "  F2", Color8(30, 120, 70), Rect2(Vector2.ZERO, at.size), 0.4), NewVersion.open).sig = ["new", state, NewVersion.found]
 	if state != S.TITLE:
 		var w := 200.0
 		_p(Rect2(V.x - M - w, 636, w, 60), 0, "", func(d: MenuDraw): d.pill(UiText.t("back"), Color8(50, 50, 55), Rect2(0, 0, w, 60)), back).sig = "back"
@@ -1019,7 +1022,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "render", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["lang", "nick", "join", "powers", "cheevo", "wiiu", "wii", "discord"]}
+const FEW := {"video": ["look", "style", "quality", "render", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["lang", "nick", "join", "cheevo", "wiiu", "wii", "discord"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1131,6 +1134,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("rom", [UiText.t("change")], true, _change_rom)
 			add_row.call("wiiu", [UiText.t("opt.wii.no" if WiiUFiles.root() == "" else "opt.wii.yes")], true, _choose_wiiu)
 			add_row.call("wii", [UiText.t("opt.wii.yes" if PortWiiAssets.available() else "opt.wii.no")], true, _choose_wii)
+			add_row.call("newver", t.call(["off", "on"]))
 			if DiscordStatus.can(): add_row.call("discord", t.call(["off", "on"]))
 		"cheats":
 			for k: String in UiSettings.CHEATS: add_row.call(k, t.call(["off", "on"]), app.online_with == null)
