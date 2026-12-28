@@ -55,7 +55,7 @@ func _ready() -> void:
 		print("Set VD_ROM to run these tests")
 		get_tree().quit(2)
 		return
-	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
+	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _spanish, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
 	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow]:
@@ -664,6 +664,26 @@ func _chinese() -> void:
 	UiText.choose(1)
 	MenuDraw.other_language()
 	eq(UiText.t("yes"), "Yes", "and English again")
+
+
+## The same for Spanish, whose letters all lie in the fonts of the menus.
+func _spanish() -> void:
+	var rx := RegEx.create_from_string("%[sd%]")
+	for k: String in UiText.TABLES.en:
+		ok(UiTextEs.TABLE.has(k), "Spanish for " + k)
+		var a := rx.search_all(UiText.TABLES.en[k]).map(func(m: RegExMatch) -> String: return m.get_string())
+		var s: String = UiTextEs.TABLE.get(k, "")
+		eq(rx.search_all(s).map(func(m: RegExMatch) -> String: return m.get_string()), a, "the same places in " + k)
+		if k == "opt.lang.zh": continue
+		for i in s.length(): ok(s.unicode_at(i) == 10 or MenuDraw.font().has_char(s.unicode_at(i)), "the menu font has '%s' (%s)" % [s[i], k])
+	for k: String in UiTextEs.TABLE: ok(UiText.TABLES.en.has(k), "no Spanish word is left over: " + k)
+	for k: String in UiTextZh.CORE: ok(UiTextEs.CORE.has(k), "Spanish for the line: " + k)
+	UiText.choose(3)
+	MenuDraw.other_language()
+	eq([UiText.t("yes"), UiText.language, tr("Later")], ["Sí", "es", "Más tarde"], "Spanish can be chosen")
+	UiText.choose(1)
+	MenuDraw.other_language()
+	eq([UiText.t("yes"), tr("Later")], ["Yes", "Later"], "and English again")
 
 
 ## What the DS keeps at a fixed place of its screen, in the 3D styles.

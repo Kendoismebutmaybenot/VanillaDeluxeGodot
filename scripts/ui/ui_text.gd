@@ -208,7 +208,7 @@ const TABLES := {"en": {
 	"opt.powers": "New Power-Ups", "opt.powers.help": "In Deluxe files: Ice Flower, Propeller Mushroom, Super Acorn, and a spin with R on the ground and in the air. Off: only the original. Counts from the next start of a file.",
 	"opt.boot": "On Start", "opt.boot.help": "Begin with the title screen, or go straight into the last file.",
 	"opt.boot.last": "Last File", "opt.boot.title": "Title Screen",
-	"opt.lang": "Language", "opt.lang.help": "Language of these menus.", "opt.lang.auto": "Automatic", "opt.lang.en": "English", "opt.lang.zh": "简体中文",
+	"opt.lang": "Language", "opt.lang.help": "Language of these menus.", "opt.lang.auto": "Automatic", "opt.lang.en": "English", "opt.lang.zh": "简体中文", "opt.lang.es": "Español",
 	"opt.cheevo": "RetroAchievements", "opt.cheevo.help": "Earn achievements of retroachievements.org, in casual mode. You need a free account there. Works in Vanilla with one player.",
 	"cheevo.about": "Earn achievements in the original game with your account from retroachievements.org. Casual mode, one player, Vanilla only.",
 	"cheevo.name": "User name", "cheevo.word": "Password", "cheevo.in": "Sign In", "cheevo.out": "Sign Out", "cheevo.busy": "Signing in...",
@@ -357,22 +357,24 @@ const TABLES := {"en": {
 static var language := "en"
 
 
-## The player's choice: 0 the language of Windows, 1 English, 2 Simplified Chinese. The texts of the DS game itself are those of its file.
+## The player's choice: 0 the language of Windows, 1 English, 2 Simplified Chinese, 3 Spanish. The texts of the DS game itself are those of its file.
 static func choose(n: int) -> void:
-	language = "zh" if n == 2 or n == 0 and OS.get_locale_language() == "zh" else "en"
-	if language == "zh" and not _told:
-		_told = true
+	var own := OS.get_locale_language()
+	language = ["en", "en", "zh", "es"][n] if n > 0 else own if own in ["zh", "es"] else "en"
+	if language != "en" and not _told.has(language):
+		_told[language] = true
 		var more := Translation.new()          # what the core player says is in the code, see tr()
-		more.locale = "zh"
-		for line: String in UiTextZh.CORE: more.add_message(line, UiTextZh.CORE[line])
+		more.locale = language
+		var lines: Dictionary = UiTextZh.CORE if language == "zh" else UiTextEs.CORE
+		for line: String in lines: more.add_message(line, lines[line])
 		TranslationServer.add_translation(more)
-	TranslationServer.set_locale("zh" if language == "zh" else "en")
+	TranslationServer.set_locale(language)
 
-static var _told := false
+static var _told := {}
 
 
 static func t(key: String) -> String:
-	var table: Dictionary = UiTextZh.TABLE if language == "zh" else TABLES.en
+	var table: Dictionary = UiTextZh.TABLE if language == "zh" else UiTextEs.TABLE if language == "es" else TABLES.en
 	if table.has(key):
 		return table[key]
 	return TABLES.en.get(key, key)

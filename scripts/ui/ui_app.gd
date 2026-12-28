@@ -112,6 +112,7 @@ func _begin() -> void:
 	var kept := get_node_or_null("/root/VdReport")
 	if kept and kept.unclean:
 		toast(UiText.t("bug.last"))
+	if GfxCard.none(): toast(UiText.t("card.none"), 15.0)
 
 
 ## The mouse pointer is a hand, as a real system pointer, so it has no delay.

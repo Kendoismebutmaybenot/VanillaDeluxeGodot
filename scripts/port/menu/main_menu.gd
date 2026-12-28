@@ -1121,7 +1121,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("join", t.call(["join.0", "join.1", "join.2"]))
 			add_row.call("powers", t.call(["off", "on"]))
 			add_row.call("boot", t.call(["opt.boot.title", "opt.boot.last"]))
-			add_row.call("lang", t.call(["opt.lang.auto", "opt.lang.en", "opt.lang.zh"]))
+			add_row.call("lang", t.call(["opt.lang.auto", "opt.lang.en", "opt.lang.zh", "opt.lang.es"]))
 			add_row.call("cheevo", [UiText.t("on" if app.cheevos.on else "off")], true, func(): app.push(CheevoScreen.make(app.cheevos)))
 			add_row.call("rom", [UiText.t("change")], true, _change_rom)
 			add_row.call("wiiu", [UiText.t("opt.wii.no" if WiiUFiles.root() == "" else "opt.wii.yes")], true, _choose_wiiu)

@@ -207,7 +207,7 @@ const TABLE := {
 	"opt.powers": "新道具", "opt.powers.help": "Deluxe 存档中的冰花、螺旋桨蘑菇、超级橡果，以及用 R 在地面和空中旋转。关闭后只有原版内容。下次开始存档时生效。",
 	"opt.boot": "启动时", "opt.boot.help": "从标题画面开始，或直接进入上次的存档。",
 	"opt.boot.last": "上次的存档", "opt.boot.title": "标题画面",
-	"opt.lang": "语言", "opt.lang.help": "这些菜单的语言。", "opt.lang.auto": "自动", "opt.lang.en": "English", "opt.lang.zh": "简体中文",
+	"opt.lang": "语言", "opt.lang.help": "这些菜单的语言。", "opt.lang.auto": "自动", "opt.lang.en": "English", "opt.lang.zh": "简体中文", "opt.lang.es": "Español",
 	"opt.cheevo": "RetroAchievements", "opt.cheevo.help": "以休闲模式获得 retroachievements.org 的成就。需要在该网站注册免费账号。仅限 Vanilla 单人游戏。",
 	"cheevo.about": "用你的 retroachievements.org 账号，在原版游戏中获得成就。休闲模式，单人，仅限 Vanilla。",
 	"cheevo.name": "用户名", "cheevo.word": "密码", "cheevo.in": "登录", "cheevo.out": "退出登录", "cheevo.busy": "正在登录...",

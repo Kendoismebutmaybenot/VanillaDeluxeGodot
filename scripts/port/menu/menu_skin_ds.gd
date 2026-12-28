@@ -13,7 +13,7 @@ const BLACK := Color8(0, 0, 0)
 const YELLOW := Color8(251, 251, 0)
 const QUIET := Color8(196, 196, 180)               # letters of a plate that is not chosen
 const FIRST := 32
-const LAST := 126
+const LAST := 255
 
 ## A look into a world shows the two backgrounds of its first level, where the game has them.
 const LEVELS := ["A01_1", "B01_1", "C01_1", "D01_1", "E01_1", "F01_1", "G01_1", "H01_1"]
