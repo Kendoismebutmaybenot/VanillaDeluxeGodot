@@ -167,6 +167,7 @@ int main(int argc, char **argv) {
             hw_level_override[i] = (int) strtol(room, (char **) &room, 10);
             if (*room == ',') room++;
         }
+    if (const char *suit = getenv("VD_SUIT")) hw_suit = atoi(suit);  // 1 ice, 2 propeller, 3 acorn: needs power 2 and the Deluxe mode
     // VD_PLACE=x,y,from,to holds Mario at this place of the level (DS pixels) during these steps of it
     if (const char *place = getenv("VD_PLACE"))
         for (int i = 0; i < 5 && *place; i++) {

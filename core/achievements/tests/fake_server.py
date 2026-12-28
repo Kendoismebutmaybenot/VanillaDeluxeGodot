@@ -27,7 +27,8 @@ SET = [(1, "On the Map", "Reach the world map", 1, "0x 03bd34=9"),
        (4, "Not Possible Here", "Needs a variable that has no name", 5, "0xH085ae4=1"),
        (5, "Patience", "Play a level for a long time", 10, "M:0xX088bd8>=100000_0x 03bd34=3"),
        (6, "Little Games", "Look at the minigames for five seconds", 2, "0x 03bd34=385_0xX08b668>=300"),
-       (7, "The Beginning", "Look at the title of the DS game for ten seconds", 1, "0x 03bd34=4_0xX08b668>=600")]
+       # The opening of a new file is the same scene and takes 1660 steps
+       (7, "The Beginning", "Look at the title of the DS game for half a minute", 1, "0x 03bd34=4_0xX08b668>=2000")]
 lock = threading.Lock()
 state = {"tokens": {}, "earned": {}, "count": 0, "requests": 0, "wrong": 0}
 control = {"down": False, "refuse": False}
