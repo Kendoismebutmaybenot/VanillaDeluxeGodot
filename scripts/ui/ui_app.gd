@@ -531,6 +531,8 @@ func _process(delta: float) -> void:
 		if egg.watch(held):
 			UiEgg.walters = not UiEgg.walters
 			toast("Walter!" if UiEgg.walters else "Mushrooms are back")
+	# Without V-Sync, or behind other windows, the menu alone ran at 2000 pictures a second. A game sets its own limit when it starts
+	if view.game == null and Engine.max_fps == 0: Engine.max_fps = maxi(roundi(CoreOptions.monitor_rate() * 1.5), 90)
 	_steps(nav.tick(delta), true)
 	_look_for_friends(delta)
 	if view.game:
