@@ -213,6 +213,18 @@ func over_place(at: Rect2) -> Array:
 	return [Rect2((at.get_center() - size / 2.0).round(), size.round()), 0.0]
 
 
+## Minigames in which something goes from one screen of the DS to the other: Mario jumps up into the upper one, a shot flies there, a ball rolls
+## down. Side by side it seemed to vanish at the top and come back on the left (report of 27 Dec). Numbers of their classes, core/game/src/ov128.
+const ACROSS := [342, 343, 345, 346, 347, 348, 352, 355]
+func across() -> bool: return int(st.keys.get("minigame", 0)) in ACROSS
+
+
+## How the two screens are shown: 1 same size, 2 stacked, 3 large bottom screen
+func touch_now() -> int:
+	var chosen := UiSettings.num("touch")
+	return chosen if chosen > 0 else 2 if across() else 3
+
+
 ## The picture that matters more gets more room.
 func sub_first() -> bool:
 	return st.sub == "touch"
@@ -311,7 +323,11 @@ func arrange() -> void:
 	var over_it := lies_over()
 	var both_wide := layout == BOTH_WIDE
 	if strip(): place = plan_strip(size, sa, CoreView.WIDEST if CoreOptions.classic_wide() else CoreView.DS.x, scaling)
-	else: place = plan(size, sa, sb, 3 if both_wide else layout, scaling, UiSettings.num("touch"), wants_sub() and not over_it, sub_first())
+	else:
+		var above := across() and UiSettings.num("touch") == 0
+		var most := minf(size.x / 256.0, (size.y - 44.0 * UiScreen.scale_for(size)) / 384.0)
+		if above and scaling == 0 and floorf(most) < most * 0.8: scaling = 1      # whole dots, when that does not make it much smaller
+		place = plan(size, sa, sb, 1 if above and layout >= 3 else 3 if both_wide else layout, scaling, touch_now(), wants_sub() and not over_it, sub_first())
 	first_line = 0.0
 	if over_it:
 		var spot := over_place(place.main)
@@ -514,7 +530,7 @@ func refresh() -> void:
 	if lies_over(): _look_below()
 	else: see = 0.0
 	if place.has("strip"): _look_at_strip()
-	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [covered, card(), strip(), wall_behind(), lies_over(), game.draws_itself(), st.sub, st.mic, peek, size, game.main_size(), st.hud_in_picture, game.main_on_top(), side_paper(), st.crew.size()]
+	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [across(), covered, card(), strip(), wall_behind(), lies_over(), game.draws_itself(), st.sub, st.mic, peek, size, game.main_size(), st.hud_in_picture, game.main_on_top(), side_paper(), st.crew.size()]
 	if key != _key:
 		_key = key
 		arrange()

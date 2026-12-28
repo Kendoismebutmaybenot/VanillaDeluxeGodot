@@ -785,7 +785,7 @@ func _devices_changed() -> void:
 ## Shows the original bottom screen on request. In minigames, where it is always there, the button changes its size.
 func _peek() -> void:
 	if view.st.sub == "touch":
-		UiSettings.put("touch", (UiSettings.num("touch") + 1) % 3)
+		UiSettings.put("touch", view.touch_now() % 3 + 1)      # what it looks like now -> the next one
 	else:
 		view.peek = not view.peek
 		view.refresh()

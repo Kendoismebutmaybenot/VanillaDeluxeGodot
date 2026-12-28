@@ -850,7 +850,7 @@ func _plans() -> void:
 	for v: Vector2i in SIZES:
 		for layout in 4:
 			for scaling in 3:
-				for touch in 3:
+				for touch in 4:
 					for both in [false, true]:
 						for main in [Vector2(256, 192), Vector2(342, 192), Vector2(426, 240)]:
 							var p := PlayView.plan(v, main, Vector2(256, 192), layout, scaling, touch, both, both)
@@ -1738,9 +1738,25 @@ func _touch_flow() -> void:
 	fake.down.clear()
 	await frames(3)
 	ok(not game._down, "and lets go")
-	var before := UiSettings.num("touch")
+	UiSettings.put("touch", 0)
+	for next: int in [1, 2, 3, 1]:
+		await extra(7)
+		eq(UiSettings.num("touch"), next, "screen sizes change with one button")
+	UiSettings.put("touch", 0)
+	game.d.minigame = 353                # Wigglers: only the lower screen is for playing
+	await frames(3)
+	ok(app.view.place.sub.position.x > app.view.place.main.end.x and app.view.place.sub.size.y > app.view.place.main.size.y, "beside each other, the lower one larger")
+	game.d.minigame = 346                # Mario jumps from the lower screen into the upper one
+	await frames(3)
+	ok(app.view.place.sub.position.y >= app.view.place.main.end.y and is_equal_approx(app.view.place.sub.get_center().x, app.view.place.main.get_center().x), "one below the other, as on the DS")
+	for layout: int in [3, 4]:
+		UiSettings.put("layout", layout)
+		await frames(3)
+		ok(app.view.place.sub.position.y >= app.view.place.main.end.y, "also with a large and a small screen, layout %d" % layout)
+	UiSettings.put("layout", 0)
 	await extra(7)
-	eq(UiSettings.num("touch"), (before + 1) % 3, "screen sizes change with one button")
+	eq(UiSettings.num("touch"), 3, "and from there the button leads to the large lower screen")
+	game.d.erase("minigame")
 
 
 func _menu_flow() -> void:

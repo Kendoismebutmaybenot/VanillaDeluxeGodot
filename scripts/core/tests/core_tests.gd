@@ -68,6 +68,7 @@ func _ready() -> void:
 	test_corrections()
 	test_fire_clothes()
 	test_walk()
+	test_slabs()
 	test_rooms_turned_over()
 	test_view()
 	test_options()
@@ -1089,6 +1090,37 @@ func test_rooms_turned_over() -> void:
 
 
 ## Goombas and Koopas: 8 or 16 pictures of the DS, each shown for several steps, become an even walk.
+## Slabs and platforms are rebuilt out of the pictures the game draws. It leaves out those that lie outside of the picture.
+func test_slabs() -> void:
+	var Slabs := preload("res://scripts/core/hd/world/hd_slabs.gd")
+	check(Slabs.shape_of(0xa8, 0x10173127) == [Vector2(128, 48), []], "slab of 8 x 3 tiles")
+	check(Slabs.shape_of(0xa8, 0x0253e185) == [Vector2(96, 128), ["down"]], "slab with spikes below: they take one row")
+	check(Slabs.shape_of(0xa8, 0x14001312) == [Vector2(32, 32), ["right"]], "slab with spikes on the right")
+	check(Slabs.shape_of(0xa7, 0x2003) == [Vector2(64, 64), []], "lift of 4 x 4 tiles")
+	var size := Vector2(128, 48); var at := Vector2(200, -300)
+	var all := []
+	for x: Array in [[0, 16], [16, 96], [112, 16]]:
+		for y: Array in [[0, 8], [8, 32], [40, 8]]: all.append(Rect2(at + Vector2(x[0], y[0]), Vector2(x[1], y[1])))
+	check(Slabs.whole(size, all, Vector2.ZERO) == Rect2(at, size), "a whole slab")
+	check(Slabs.whole(size, [all[6], all[7], all[8]], Vector2(400, -280)) == Rect2(at, size), "only its right column, at the left edge")
+	check(Slabs.whole(size, [all[0], all[1], all[2]], Vector2(100, -280)) == Rect2(at, size), "only its left column, at the right edge")
+	check(Slabs.whole(size, [all[2], all[5], all[8]], Vector2(260, -200)) == Rect2(at, size), "only its upper row, at the lower edge")
+	check(Slabs.whole(size, [all[3], all[4], all[5]], Vector2(260, -280)) == Rect2(at, size), "only its middle: wider than the picture")
+	check(Slabs.whole(size, [Rect2(0, 0, 128, 16)], Vector2.ZERO) == Rect2(), "only spikes: not known")
+	var quad := func(x: float, w: float, turn: float, k: float) -> PackedVector2Array:
+		var t := Transform2D(turn, Vector2.ONE * k, 0.0, Vector2(500, -80))
+		return PackedVector2Array([t * Vector2(x, 8), t * Vector2(x, -8), t * Vector2(x + w, -8), t * Vector2(x + w, 8)])
+	for turn: float in [0.0, 0.3, -0.25]:
+		for k: float in [1.0, 0.4, 1.3]:
+			var parts := [quad.call(-48.0, 16.0, turn, k), quad.call(-32.0, 64.0, turn, k), quad.call(32.0, 16.0, turn, k)]
+			var b: Array = Slabs.board(96.0, parts, Vector2(500, -80))
+			check((b[0] as Vector2).distance_to(Vector2(500, -80)) < 0.05 and absf(b[1] - turn) < 0.001 and absf(b[2] - k) < 0.001, "a platform turned by %s, size %s" % [turn, k])
+			b = Slabs.board(96.0, [parts[0]], Vector2(300, -80))
+			check((b[0] as Vector2).distance_to(Vector2(500, -80)) < 0.05, "its left end at the right edge, %s %s" % [turn, k])
+			b = Slabs.board(96.0, [parts[1], parts[2]], Vector2(700, -80))
+			check((b[0] as Vector2).distance_to(Vector2(500, -80)) < 0.05, "its right part at the left edge, %s %s" % [turn, k])
+
+
 func test_walk() -> void:
 	var a = load("res://scripts/core/hd/wii/actors.gd").new()
 	for long: int in [3, 5, 8]:
