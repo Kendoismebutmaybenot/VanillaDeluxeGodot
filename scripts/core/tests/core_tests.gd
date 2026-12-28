@@ -63,6 +63,7 @@ func _ready() -> void:
 	test_clock()
 	test_sprites_when_the_camera_steps_back()
 	test_every_style_at_low_quality()
+	test_cards_without_msaa()
 	test_what_mega_mario_leaves()
 	test_dots_of_the_ds()
 	test_blocks_under_run_ahead()
@@ -153,6 +154,19 @@ func test_sprites_when_the_camera_steps_back() -> void:
 
 ## Low quality takes things away from a style, but it must not put a number where the style keeps a table: Storybook and Anime Sky then
 ## had no grass at all.
+func test_cards_without_msaa() -> void:
+	var v := SubViewport.new()
+	for card in ["Radeon RX 570 Series", "AMD Radeon RX 580 2048SP", "Radeon (TM) RX 480 Graphics", "Radeon RX 560X", "AMD Radeon R7 200 Series", "AMD Radeon HD 7800 Series"]:
+		GfxCard.test_name = card
+		GfxCard.set_edges(v, Viewport.MSAA_4X)
+		check(v.msaa_3d == Viewport.MSAA_DISABLED and v.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA, card + ": the other smoothing")
+	for card in ["AMD Radeon RX 5700 XT", "Radeon RX 5500", "AMD Radeon RX 6600", "AMD Radeon RX 9070 XT", "AMD Radeon(TM) Vega 8 Graphics", "NVIDIA GeForce RTX 4070", "Intel(R) UHD Graphics 630"]:
+		GfxCard.test_name = card
+		check(not GfxCard.msaa_breaks(), card + ": MSAA")
+	GfxCard.test_name = ""
+	v.free()
+
+
 func test_every_style_at_low_quality() -> void:
 	var was := HdTheme.low_detail
 	for style in HdTheme.styles():

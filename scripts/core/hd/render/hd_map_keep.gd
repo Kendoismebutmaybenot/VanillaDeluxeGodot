@@ -254,7 +254,7 @@ func _process(_delta: float) -> void:
 			_cards.show_all()
 			_all_cards.append(_cards)
 			_cards = null
-			_world.msaa_3d = Viewport.MSAA_DISABLED
+			GfxCard.set_edges(_world, Viewport.MSAA_DISABLED)
 			_end()
 		return
 	if _todo.is_empty(): return
@@ -423,7 +423,7 @@ func _take_cards() -> void:
 	if found.is_empty() and _behind: return
 	_cards = HdMapCards.new()
 	add_child(_cards)
-	_world.msaa_3d = Viewport.MSAA_4X
+	GfxCard.set_edges(_world, Viewport.MSAA_4X)
 	_cards.open(_world, _map, _height * 0.5 * _map._now[21] * DENSE, found, not _behind, _measurer)
 	_behind = true
 

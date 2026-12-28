@@ -96,7 +96,7 @@ func open(theme: HdTheme, maker: StyleWorld = null, slots := 100, fine := 1.0) -
 	_world.transparent_bg = true
 	_world.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_world.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
-	_world.msaa_3d = Viewport.MSAA_4X
+	GfxCard.set_edges(_world, Viewport.MSAA_4X)
 	_world.positional_shadow_atlas_size = 0
 	add_child(_world)
 	light = HdLight.new()

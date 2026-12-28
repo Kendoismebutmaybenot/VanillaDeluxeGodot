@@ -8,7 +8,7 @@ class_name ClassicGuard
 const FILE := "user://graphics_guard.json"
 const LOG := "user://reports/log-before.txt"
 const LOST := "device was lost"
-const NOT_ON := ["Iris(R) Xe"]           # until a player has seen it work there: start the program with -- --try-wide
+const NOT_ON := ["Iris(R) Xe", "GeForce GT 730"]           # the second: five reports in a row on 28 Dec. Until a player has seen it work there: start the program with -- --try-wide
 const TRY := "--try-wide"
 
 static var file := FILE                  # for tests
