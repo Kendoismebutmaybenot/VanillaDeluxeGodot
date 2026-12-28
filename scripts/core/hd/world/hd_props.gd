@@ -25,8 +25,8 @@ const KINDS := {
 	"kaigan3": {"log": [[320, 323], 325, 327, 341, 343, 356, 357, 359]},
 	"mame_bonus": {"stones": [[449, 463]]},
 	"nohara": {"stones": [[1473, 1476]], "track": [[768, 774], [783, 789]], "tower": [[1450, 1452], [1485, 1487], [1501, 1503], [1517, 1519]]},
-	"obakeyasiki": {"post": [340, 356, 372], "turned": [[344, 345], [360, 361], [376, 377], [392, 393]],
-		"stones": [[324, 326], 330, 331, 362, 363, [388, 390], [404, 406], 342], "steps": [436, 447], "board": [421, 430, 437, 446, 455, 456, 459, 471, 472, 475], "strip": [452]},
+	"obakeyasiki": {"post": [356, 372], "turned": [[344, 345], [360, 361], [376, 377], [392, 393]],
+		"stones": [[324, 326], 330, 331, 340, 342, 346, 362, 363, 379, [388, 391], [404, 407]], "steps": [436, 438, 440, 443, 445, 447], "board": [421, 423, 425, 426, 428, 430, 437, 439, 441, 442, 444, 446, 453, 455, 456, 459, 460, 462, 471, 472, 475, 476], "strip": [452]},
 	"obake_soto": {"house": [[768, 879]]},
 	"suichu": {"hole": [[292, 305]]},
 	"chika": {"toadstool": [[320, 325], [336, 341], [384, 389], [400, 405]], "turned": [[791, 794]]},
@@ -53,6 +53,19 @@ static func kind_of_value(v: int) -> String:
 
 var values := {}     # tile id -> the game's value
 var turned := false   # a switch of the castle turned the belts around
+
+## The hidden stairs of a haunted house: three sets of tiles, each with a switch of its own (level_tiles in core/platform/sys_tiles.cpp).
+## The numbers of the tiles never change, the game only shows and hides the steps in their pictures.
+const STAIRS := {421: 1, 430: 1, 436: 1, 437: 1, 446: 1, 447: 1, 423: 2, 428: 2, 438: 2, 439: 2, 444: 2, 445: 2, 425: 4, 426: 4, 440: 4, 441: 4, 442: 4, 443: 4}
+var stairs := 0:      # which of them are there: 1, 2, 4
+	set(now):
+		var other := now ^ stairs
+		stairs = now
+		if other == 0 or not _kind.get(421, "") == "board": return
+		for c: Vector2i in _thing.keys():
+			if STAIRS.get(_tiles.get(c, 0), 0) & other: set_tile(c, _tiles[c])
+
+func _out(id: int) -> bool: return STAIRS.get(id, 0) & stairs != 0
 var _run := 0.0       # seconds the belts have run forward
 var _last := 0.0
 var _belts := []     # [node with the links, pixels per second]
@@ -483,7 +496,11 @@ func _snow(group: Dictionary, box: Rect2i) -> void:
 
 
 # ---------------------------------------------------------------- stones: every light part of the picture is one block, the dark lines are the gaps
-func _stones(group: Dictionary, box: Rect2i) -> void: _blocks(group, box, 0.36, 7.0, 12.0, true)
+func _stones(group: Dictionary, box: Rect2i) -> void:
+	if 340 in group.values() and _kind.get(340, "") == "stones":      # boards with the upper end of a post, which _post builds
+		group = group.duplicate()
+		for c: Vector2i in group: if group[c] == 340: group[c] = 325
+	_blocks(group, box, 0.36, 7.0, 12.0, true)
 # A wall of bricks behind the level, 16 x 8 each, every second course moved. Where they are and how bright comes from the picture.
 var _parts_of := {}   # tile id -> colour of its four quarters, null = empty
 
@@ -576,20 +593,19 @@ func _grate(_group: Dictionary, box: Rect2i) -> void:
 		_bar(middle + Vector2(x, -h), middle + Vector2(x, h), -3.6, 1.3, 1.3, Color("#3aa066"), 10)
 
 
-func _is_step(c: Vector2i) -> bool: return _tiles.get(c, 0) in [436, 447]
+const STEP := Color("#8f8b80")
 
-
-# Stones of a hidden stair. A single one next to a beam cannot be seen in the game: the stair is out when there is a row of them.
+# Stones of a hidden stair
 func _steps(group: Dictionary, box: Rect2i) -> void:
-	if box.size.x > 1: _blocks(group, box, 0.36, 7.0, 12.0, true)
+	_each(group, box, _step)
 
 
 # Slanted beams of a stair, two rows down for one tile to the side. Where they lie comes from the dark part of the picture. The light part
-# is a step: like in the game it is only there while the switch is pressed, then the game also lays the stones 436 or 447 beside it.
+# is a step: like in the game it is only there while its switch is pressed.
 func _board(group: Dictionary, box: Rect2i) -> void:
 	var img := _picture(group, box)
 	var lean := 0.5
-	for id in [430, 446, 459, 475]: if group.values().has(id): lean = -0.5
+	for id in [426, 428, 430, 442, 444, 446, 459, 460, 462, 475, 476]: if group.values().has(id): lean = -0.5
 	var w := img.get_width()
 	var h := img.get_height()
 	var lines := {}   # place across the beams -> [number of pixels, first and last row]
@@ -628,17 +644,18 @@ func _board(group: Dictionary, box: Rect2i) -> void:
 			_m.add_plate(PackedVector2Array([Vector2(a - low * lean, -low), Vector2(b - low * lean, -low), Vector2(b - top * lean, -top), Vector2(a - top * lean, -top)]), 6.0, 0.8, 2)
 			_m.xf = Transform3D.IDENTITY
 		from = to + 1
-	_each(group, box, func(x: float, y: float, id: int, cell: Vector2i) -> void:
-		var steps := false
-		for k in range(-4, 4):
-			for row in 2: steps = steps or _is_step(cell + Vector2i(k, row)) and _is_step(cell + Vector2i(k + 1, row))
-		if not steps: return
-		var one := Image.create_empty(CELL, CELL, false, Image.FORMAT_RGBA8)
-		pictures.paint(id, one, Vector2i.ZERO)
-		_with("block")
-		for a in _light_areas(one, 0.55):
-			var r: Rect2i = a[0]
-			if a[2] > 12: _box(x + r.position.x, y + r.position.y, r.size.x, r.size.y, 5, 12, 1.2, a[1]))
+	_each(group, box, _step)
+
+
+# What a tile has of a step: the light part of its picture
+func _step(x: float, y: float, id: int, _cell: Vector2i) -> void:
+	if not _out(id): return
+	var one := Image.create_empty(CELL, CELL, false, Image.FORMAT_RGBA8)
+	pictures.paint(id, one, Vector2i.ZERO)
+	_with("block")
+	for a in _light_areas(one, 0.55):
+		var r: Rect2i = a[0]
+		if a[2] > 12: _box(x + r.position.x, y + r.position.y, r.size.x, r.size.y, 5, 12, 1.2, STEP)
 
 
 # A free standing wall of large blocks, 32 x 16 each
@@ -934,8 +951,13 @@ func _post(group: Dictionary, box: Rect2i) -> void:
 			var n := 1
 			while group.has(c + Vector2i(0, n)): n += 1
 			var o := Vector2(x * 16 + 8, y * 16)
+			if _tiles.get(c + Vector2i.UP, 0) == 340:      # its upper end is under the boards there
+				o.y -= 7.0
+				_bar(o, o + Vector2(0, 12), -8, 3.2, 3.2, Color("#4a4a78"))
+				o.y += 7.0
+				_box(o.x - 6.5, o.y - 7.5, 13.0, 4.0, -3.0, 11.0, 1.0, Color("#5c5c90"))
 			_bar(o + Vector2(0, 1), o + Vector2(0, n * 16 - 2), -8, 3.2, 3.2, Color("#4a4a78"))
-			_bar(o, o + Vector2(0, 5), -8, 5.6, 3.6, Color("#5c5c90"))
+			if _tiles.get(c + Vector2i.UP, 0) != 340: _bar(o, o + Vector2(0, 5), -8, 5.6, 3.6, Color("#5c5c90"))
 			_box(o.x - 5.4, o.y + n * 16 - 4, 10.8, 4, -2.6, 10.8, 1.0, Color("#5c5c90"))
 			y += n
 

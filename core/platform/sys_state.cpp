@@ -37,7 +37,10 @@ extern "C" int snprintf(char *out, __SIZE_TYPE__ size, const char *format, ...);
 extern "C" void state_place(void) {
     if (hw_place[3] == 0 || gCurrentKind != 3 || (s32) gCourseFrames < hw_place[2] || (s32) gCourseFrames > hw_place[3] || GetObjectBySlot(0) == NULL) return;
     SlotPlayer *p = GetObjectBySlot(0);
-    p->mPos.x = hw_place[0] << 12, p->mPos.y = -hw_place[1] << 12, p->mVelocity.x = p->mVelocity.y = 0, p->mInvulnerableTimer = 60;
+    // Flies there, 7 pixels per step: what the camera passes in one jump is never created
+    s32 dx = (hw_place[0] << 12) - p->mPos.x, dy = (-hw_place[1] << 12) - p->mPos.y;
+    dx = dx > 0x7000 ? 0x7000 : dx < -0x7000 ? -0x7000 : dx, dy = dy > 0x7000 ? 0x7000 : dy < -0x7000 ? -0x7000 : dy;
+    p->mPos.x += dx, p->mPos.y += dy, p->mVelocity.x = p->mVelocity.y = 0, p->mInvulnerableTimer = 60;
 }
 
 static SlotPlayer *player_of(u32 slot) {

@@ -497,7 +497,9 @@ func step(core: RefCounted) -> void:
 	if actors and "small" in actors:
 		actors.small.world = world
 		if world and not feed.changes.is_empty(): actors.small.tiles_change(feed.changes, world)
-	if world and world.props: world.props.turned = feed.switches & 8 != 0
+	if world and world.props:
+		world.props.turned = feed.switches & 8 != 0
+		world.props.stairs = feed.switches >> 4 & 7
 	if not feed.changes.is_empty():
 		world.set_tiles(feed.changes)
 	house.step(feed, world, sprites)                  # before the actors: a prize belongs on the front of its block
