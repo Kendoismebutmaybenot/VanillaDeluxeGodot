@@ -9,6 +9,7 @@ namespace fast {
 namespace {
 
 const float SECTOR = 0.3827f;      // sin(22.5 degrees), see core_device.gd
+const float DOWN_SECTOR = 0.6428f; // sin(40 degrees)
 const float TRIGGER_ON = 0.3f;
 const float STICK_FULL = 100.0f, TRIGGER_FULL = 180.0f;
 const DWORD LOOK_FOR_PADS_MS = 1500;  // asking for a controller that is not there takes long
@@ -66,7 +67,7 @@ bool pressed(const Device &d, const State &s, int code) {
     if (n > 3) return value_of(s, code) >= TRIGGER_ON;
     // A stick direction needs the stick outside the deadzone and within 67.5 degrees of that direction.
     const float x = s.axis[n & ~1], y = s.axis[n | 1], length = sqrtf(x * x + y * y);
-    return length >= (float) d.deadzone / 1000.0f && value_of(s, code) >= length * SECTOR;
+    return length >= (float) d.deadzone / 1000.0f && value_of(s, code) >= length * (kind == 2 && (n & 1) ? DOWN_SECTOR : SECTOR);
 }
 
 uint32_t keyboard(const Device &d) {

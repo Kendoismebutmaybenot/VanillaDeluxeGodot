@@ -4,6 +4,7 @@ extends RefCounted
 
 const TRIGGER_ON := 0.3
 const SECTOR := 0.3827   # sin(22.5 degrees): splits the stick into 8 equal directions
+const DOWN_SECTOR := 0.6428   # sin(40 degrees): down has to be meant. A thumb that runs to the side sinks easily, and Mario ducks or stomps instead of jumping
 const STICK_FULL := 100.0    # what a GameCube stick reaches from its neutral position, about
 const TRIGGER_FULL := 180.0
 
@@ -46,7 +47,7 @@ func axis(n: int) -> float:
 
 
 ## Whether this counts as pressed. A stick direction needs the stick outside the deadzone and within 67.5 degrees of
-## that direction, so diagonals work and a slightly crooked push to the right does not duck.
+## that direction, down within 50, so diagonals work and a crooked push to the right does not duck.
 func pressed(code: String) -> bool:
 	if code == "":
 		return false
@@ -64,7 +65,7 @@ func _down(p: Vector3i) -> bool:
 			if p.y > 3:
 				return v >= TRIGGER_ON
 			var length := Vector2(axis(p.y & ~1), axis(p.y | 1)).length()
-			return length >= profile.deadzone and v >= length * SECTOR
+			return length >= profile.deadzone and v >= length * (DOWN_SECTOR if p.y % 2 == 1 and p.z > 0 else SECTOR)
 	return false
 
 

@@ -583,6 +583,7 @@ func test_device() -> void:
 		var v := Vector2.from_angle(TAU * (i + 0.5) / 32.0) * 0.9
 		engine.axes = {Vector2i(0, 0): v.x, Vector2i(0, 1): v.y}
 		var want: Array = directions[roundi((i + 0.5) / 4.0) % 8]
+		if v.y < 0.9 * CoreDevice.DOWN_SECTOR: want = want.filter(func(d: String) -> bool: return d != "down")      # down has to be meant
 		check(pad.read_actions() == _bits(want), "stick direction %d is %s" % [i, want])
 	engine.axes = {Vector2i(0, 0): 0.3, Vector2i(0, 1): 0.1}
 	check(pad.read_actions() == 0, "inside the deadzone")
