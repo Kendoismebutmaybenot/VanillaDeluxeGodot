@@ -44,12 +44,14 @@ extern "C" void state_place(void) {
         SetSlotPower(0, 2);
     }
     if (hw_suit != 0 && deluxe_on && gCurrentKind == 3 && gCourseFrames == 20 && GetObjectBySlot(0) != NULL) deluxe_wear(0, hw_suit);
-    if (hw_place[3] == 0 || gCurrentKind != 3 || (s32) gCourseFrames < hw_place[2] || (s32) gCourseFrames > hw_place[3] || GetObjectBySlot(0) == NULL) return;
+    const int *place = hw_place;
+    if (hw_place[8] != 0 && (s32) gCourseFrames >= hw_place[7]) place += 5;  // a second place after the first one
+    if (place[3] == 0 || gCurrentKind != 3 || (s32) gCourseFrames < place[2] || (s32) gCourseFrames > place[3] || GetObjectBySlot(0) == NULL) return;
     SlotPlayer *p = GetObjectBySlot(0);
     // Flies there, 7 pixels per step: what the camera passes in one jump is never created. Faster ways jump over pipes and walls,
     // and the last 320 pixels are slow again, but not with 60 to 99. From 100 on: 60, and slow at the end
-    s32 dx = (hw_place[0] << 12) - p->mPos.x, dy = (-hw_place[1] << 12) - p->mPos.y;
-    const s32 far = dx > 320 << 12 || dx < -(320 << 12), fast = hw_place[4];
+    s32 dx = (place[0] << 12) - p->mPos.x, dy = (-place[1] << 12) - p->mPos.y;
+    const s32 far = dx > 320 << 12 || dx < -(320 << 12), fast = place[4];
     const s32 most = (fast <= 0 ? 7 : fast >= 100 ? (far ? 60 : 7) : far || fast >= 60 ? fast : 7) << 12;
     dx = dx > most ? most : dx < -most ? -most : dx, dy = dy > most ? most : dy < -most ? -most : dy;
     p->mPos.x += dx, p->mPos.y += dy, p->mVelocity.x = p->mVelocity.y = 0, p->mInvulnerableTimer = 60;
@@ -63,7 +65,7 @@ static SlotPlayer *player_of(u32 slot) {
 extern "C" {
 
 int hw_level_override[5] = {-1, 0, 0, -1, -1};
-int hw_place[5];
+int hw_place[10];
 
 int state_scene(void) { return gCurrentKind; }
 int state_turn(void) { return gElapsedFrames; }

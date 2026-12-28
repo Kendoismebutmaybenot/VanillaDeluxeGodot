@@ -168,9 +168,9 @@ int main(int argc, char **argv) {
             if (*room == ',') room++;
         }
     if (const char *suit = getenv("VD_SUIT")) hw_suit = atoi(suit);  // 1 ice, 2 propeller, 3 acorn: needs power 2 and the Deluxe mode
-    // VD_PLACE=x,y,from,to holds Mario at this place of the level (DS pixels) during these steps of it
+    // VD_PLACE=x,y,from,to,speed holds Mario at this place of the level (DS pixels) during these steps of it. Five more numbers: a second place
     if (const char *place = getenv("VD_PLACE"))
-        for (int i = 0; i < 5 && *place; i++) {
+        for (int i = 0; i < 10 && *place; i++) {
             hw_place[i] = (int) strtol(place, (char **) &place, 10);
             if (*place == ',') place++;
         }
