@@ -1,6 +1,6 @@
 shader_type spatial;
 // Storybook: painted things. kind 0: vertex or instance colour, 1: striped round hill, 2: meadow with a path.
-render_mode specular_disabled;
+render_mode specular_disabled, diffuse_lambert_wrap;
 #include "style_kit.gdshaderinc"
 #include "style_K_wash.gdshaderinc"
 uniform int kind = 0;
@@ -62,7 +62,9 @@ void fragment() {
 	}
 	float border;
 	c = wash(c, p, turned, border);
+#if CURRENT_RENDERER != RENDERER_MOBILE
 	BACKLIGHT = vec3(border);
+#endif
 	if (light_side > 0.0) {
 		float x = dot(NORMAL, (VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz) + border * 0.10;
 		c = mix(c, paper.rgb, light_side * smoothstep(0.10, 0.04, abs(x + 0.55)) * step(a.y, 0.6));

@@ -19,6 +19,9 @@ vec3 wash(vec3 c, vec2 p, float turned, out float border) {
 	return mix(c, paper.rgb, haze);
 }
 
+// Storybook closed the program on Intel UHD and on the Steam Deck, all of them with the simpler renderer. This light of its own is what no
+// other look has, so there it takes the usual one.
+#if CURRENT_RENDERER != RENDERER_MOBILE
 void light() {
 	float lit = dot(NORMAL, LIGHT) * mix(1.0, ATTENUATION, 0.9) + BACKLIGHT.x * 0.30;
 	float half_ = smoothstep(0.20, 0.30, lit);
@@ -28,3 +31,4 @@ void light() {
 	tint = mix(tint, vec3(1.05, 1.02, 0.96), full) * (1.0 - 0.10 * tide);
 	DIFFUSE_LIGHT += mix(tint, vec3(1.0), haze * 0.5) * LIGHT_COLOR / PI;
 }
+#endif

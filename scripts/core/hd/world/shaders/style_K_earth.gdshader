@@ -1,7 +1,7 @@
 shader_type spatial;
 // Storybook: earth as layered washes with scalloped borders, a few drawn stones and pencil hatching. UV = level position,
 // COLOR as in StyleGround.
-render_mode specular_disabled;
+render_mode specular_disabled, diffuse_lambert_wrap;
 #include "style_kit.gdshaderinc"
 #include "style_K_wash.gdshaderinc"
 uniform vec4 light_tone : source_color = vec4(0.93, 0.70, 0.36, 1.0);
@@ -39,7 +39,9 @@ void fragment() {
 	c = mix(c, paper.rgb * mix(vec3(0.86, 0.74, 0.58), vec3(0.72, 0.68, 0.66), s.y), smoothstep(0.3, -0.3, s.x) * 0.85);
 	float border;
 	c = wash(c, UV, 0.0, border);
+#if CURRENT_RENDERER != RENDERER_MOBILE
 	BACKLIGHT = vec3(border);
+#endif
 	float lead = texture(noise, UV / 24.0).b;
 	c = mix(c, pencil.rgb, smoothstep(0.42, 0.10, abs(s.x)) * 0.75 * smoothstep(0.25, 0.5, lead));
 	float hatch = abs(fract((UV.x + UV.y * 0.9 + wob.x * 5.0) / 1.9) - 0.5);
