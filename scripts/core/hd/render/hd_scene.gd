@@ -150,6 +150,30 @@ static func begin_early(host: Node, style: String) -> void:
 	early.start()
 
 
+## How far that is, 0..1. 1 = there is nothing to wait for.
+static func early_part() -> float:
+	if warmed or early == null or not is_instance_valid(early): return 1.0
+	return clampf(0.05 + 0.95 * early._scenery_warm_up.progress, 0.05, 0.99) if early._scenery_warm_up else 0.05
+
+
+## Were these shaders made on this PC before? Then the driver has them on the disk and it takes a second or two.
+const KNOWN := "user://core/shaders_made.txt"
+static func _this_card(style: String) -> String:
+	return "%s | %s | %s | %s | %s" % [ProjectSettings.get_setting("application/config/version", ""), RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(),
+		RenderingServer.get_current_rendering_method(), style]
+
+static func known() -> bool:
+	return early != null and is_instance_valid(early) and FileAccess.file_exists(KNOWN) and _this_card(early.style_name) in FileAccess.get_file_as_string(KNOWN).split("\n")
+
+static func _note_made(style: String) -> void:
+	var lines := FileAccess.get_file_as_string(KNOWN).split("\n", false) if FileAccess.file_exists(KNOWN) else PackedStringArray()
+	if _this_card(style) in lines: return
+	lines.append(_this_card(style))
+	DirAccess.make_dir_recursive_absolute(KNOWN.get_base_dir())
+	var f := FileAccess.open(KNOWN, FileAccess.WRITE)
+	if f: f.store_string("\n".join(lines.slice(-40)))
+
+
 static func take_early(style: String) -> HdScene:
 	var scene := early
 	early = null
@@ -207,7 +231,8 @@ func warm_up() -> bool:
 			_scenery_warm_up.finished.connect(func() -> void:
 				_warm_ended = not _scenery_warm_up._rest.gave_up if _scenery_warm_up._rest else false
 				_scenery_warm_up = null
-				warmed = true)
+				warmed = true
+				_note_made(style_name))
 			_samples.add_child(_scenery_warm_up)
 	if _warm_mark:
 		if _warm < 10 or not _warm_mark.is_there(): return true

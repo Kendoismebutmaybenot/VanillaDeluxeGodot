@@ -284,6 +284,7 @@ const TABLE := {
 	# Menu over the game
 	"pad.gone": "手柄已断开：%s",
 	"pause.title": "菜单", "pause.online": "朋友那边的游戏会继续。", "pause.leave.online": "离开游戏？朋友的游戏也会结束，上次保存之后的进度会丢失。",
+	"ready.title": "正在准备画面", "ready.info": "仅在第一次使用此风格时需要。之后游戏会立即开始。", "ready.now": "直接开始",
 	"pause.map": "返回地图", "pause.save": "保存", "pause.saved": "已保存。", "pause.map.sure": "要返回地图吗？",
 	"pause.resume": "继续", "pause.look": "风格", "pause.modes": "更多模式", "pause.front": "标题画面", "pause.options": "选项", "pause.controls": "操作", "pause.bug": "报告问题", "pause.menu": "主菜单", "pause.quit": "退出游戏",
 	"pause.leave": "上次保存之后的进度会丢失。离开游戏？",

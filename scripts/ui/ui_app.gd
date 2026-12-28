@@ -291,6 +291,13 @@ func game_running() -> bool:
 ## Starts file 0 to 2 of a game with Mario (0), Luigi (1) or 2 to 4 players, straight to the world map when the core can do that.
 ## places: who each player chose, 0 Mario, 1 Luigi, 2 Yellow Toad, 3 Blue Toad. Empty: in this order.
 func start_file(mode: String, file: int, player: int, places: Array[int] = []) -> void:
+	if view.game == null and not (top() is ReadyScreen) and ReadyScreen.needed():
+		push(ReadyScreen.make(func() -> void: _start_file(mode, file, player, places)))
+		return
+	_start_file(mode, file, player, places)
+
+
+func _start_file(mode: String, file: int, player: int, places: Array[int]) -> void:
 	UiSettings.put("file", file)
 	UiSettings.put("who", player)
 	play_mode(mode)
