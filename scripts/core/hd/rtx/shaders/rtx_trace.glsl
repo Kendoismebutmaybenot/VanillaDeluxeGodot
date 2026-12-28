@@ -163,6 +163,9 @@ void main() {
 	vec3 seen = view_place(uv, depth);
 	vec3 at = (s.camera * vec4(seen, 1.0)).xyz, eye = s.camera[3].xyz, look = normalize(at - eye);
 	Hit me = find(eye, look, 10.0, FAR, EVERYTHING);
+	// Flat pieces have holes in their picture, the rays only know their whole square. What is on the screen there lies farther away: on through the hole.
+	float shown = length(at - eye);
+	for (int i = 0; i < 6 && me.any && me.far < shown - 3.0; i++) me = find(eye, look, me.far + 0.05, FAR, EVERYTHING);
 	vec2 motion = texelFetch(motion_picture, px, 0).rg;
 	if (depth <= 0.0 || !me.any) {           // sky and clouds
 		imageStore(light_out, px, vec4(1.0, 1.0, 1.0, 0.0));
