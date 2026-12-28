@@ -62,6 +62,7 @@ public:
     const uint8_t *key() const { return key_; }
     void set(const OpenGame &game) { mine_ = game; }        // places and wishes. key, at and work are filled in here
     void listed(bool on);                                   // on the list for everybody
+    void renew_code(Micros now);                            // another one has kept the game for a while and wrote his key there
     void under_code(const std::string &code);               // friends find the game with it, "" = no more
     bool on_list() const;                                   // the line lies in the book
     bool code_known() const { return code_shelf_ && book_.stored(code_shelf_) >= 3; }
@@ -112,6 +113,7 @@ private:
     uint8_t code_key_[32] = {};                             // what the note under the code is closed with
     bool code_found_ = false;
     int64_t code_number_ = 0;
+    Micros code_at_ = 0;
     uint8_t code_game_[32] = {};
     std::vector<Asked> asked_;
     std::vector<Answer> answers_;

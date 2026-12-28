@@ -283,6 +283,14 @@ void OpenList::under_code(const std::string &code) {
     std::vector<uint8_t> note;
     seal(note, code_key_, key_, 32);
     book_.write(code_shelf_, note);
+    book_.watch(code_shelf_, 20000000);
+}
+void OpenList::renew_code(Micros now) {
+    if (!host_ || !code_shelf_ || now - code_at_ < 4000000) return;
+    code_at_ = now;
+    std::vector<uint8_t> note;
+    seal(note, code_key_, key_, 32);         // other bytes every time: it counts as a new one
+    book_.write(code_shelf_, note);
 }
 
 std::vector<std::vector<uint8_t>> OpenList::letters_of(const std::vector<uint8_t> &note) {
@@ -448,6 +456,7 @@ void OpenList::tick(Micros now) {
                 if (r.bad || version != 1 || rival > 1 || asks_.size() > 8) continue;
                 asks_.push_back(a);
             }
+        if (n.shelf == code_shelf_ && host_ && n.number >= book_.written(code_shelf_)) renew_code(now);
         // The newest one counts: after a change of the host some places still have the note of the old one
         uint8_t game[32];
         if (n.shelf == code_shelf_ && !host_ && n.note.size() == 40 + 32 && (!code_found_ || n.number >= code_number_) && unseal(game, 32, code_key_, n.note.data()))

@@ -496,6 +496,7 @@ void take_from_guest(int peer, Reader &r, Micros at) {
         if (free_seats() < g.count) return;
         g.lost = false, g.here = true, g.since = at;
         note("a player is back");
+        sList.renew_code(at);
         event("back", g.name, g.old_seat);
         sHost.members++;
     }
