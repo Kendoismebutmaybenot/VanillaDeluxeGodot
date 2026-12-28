@@ -73,13 +73,18 @@ func update(feed: HdFeed) -> void:
 		var id := b[o + HdFeed.Batch.OBJECT] * 8 + int(KINDS[kind])
 		if seen.has(id): continue
 		seen[id] = true
-		var top := -1e9
-		for v in b[o + HdFeed.Batch.VERTICES]: top = maxf(top, place.decode_float(b[o] + v * 12 + 4))
+		# The upper row of the waves, its middle is the surface. Where somebody dives in the game lifts a few corners of it: that is no tide.
+		var tops := {}                 # place sideways -> highest corner there
+		for v in b[o + HdFeed.Batch.VERTICES]:
+			var x := place.decode_float(b[o] + v * 12); var y := place.decode_float(b[o] + v * 12 + 4)
+			if y > tops.get(x, -1e9): tops[x] = y
+		var row := PackedFloat32Array(tops.values())
+		row.sort()
+		var middle := row[row.size() / 2]
 		var sum := 0.0
 		var n := 0
-		for v in b[o + HdFeed.Batch.VERTICES]:   # the upper row of the waves, its middle is the surface
-			var y := place.decode_float(b[o] + v * 12 + 4)
-			if y > top - 9.0:
+		for y in row:
+			if absf(y - middle) < 5.0:
 				sum += y
 				n += 1
 		var height: float = sum / n + feed.piece_offset(false).y - DROP[KINDS[kind]]
