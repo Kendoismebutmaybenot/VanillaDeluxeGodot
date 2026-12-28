@@ -66,6 +66,7 @@ func _ready() -> void:
 	test_dots_of_the_ds()
 	test_blocks_under_run_ahead()
 	test_corrections()
+	test_fire_clothes()
 	test_view()
 	test_options()
 	test_profile()
@@ -1032,3 +1033,27 @@ func test_native() -> void:
 	player.queue_free()
 	await _frames(2)
 	CoreOptions.reset()
+
+
+## Better models: which palette of the DS means the fire clothes (report of 27 Dec: big Mario kept them).
+func test_fire_clothes() -> void:
+	var w = load("res://scripts/core/hd/wii/players.gd").new()
+	var body := {"name": "mario_model", "row": 0, "power": 1}
+	var look := func(palette: int, power: int) -> bool:
+		var q := PackedInt32Array(); q.resize(20)
+		body.power = power
+		return w._skins_of({"d3_batch": q, "d3_tex": PackedInt64Array([0, 0, palette])}, [body])[0]
+	for i in 100: look.call(5, 1)
+	var right := true
+	for i in 40: right = right and not look.call(5, 2) and look.call(6, 2)      # he turns into Fire Mario: both by turns
+	check(right, "while the form changes each palette keeps its meaning")
+	for i in 100: right = right and look.call(6, 2)
+	for i in 40: right = right and look.call(6, 1) and not look.call(5, 1)
+	check(right, "and back again")
+	for i in 5: look.call(7, 2)          # a new place: the first palette is seen while the form is still the old one
+	var after := []
+	for i in 100: after.append(look.call(7, 1))
+	check(not after[-1] and after.count(true) == 0, "a palette seen in the middle of a change is not fire for good")
+	for i in 100: look.call(7, 2)        # the game put another one into the same place
+	check(look.call(7, 2), "and it can mean something else later")
+	w.free()

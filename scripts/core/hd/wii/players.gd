@@ -173,15 +173,24 @@ func _call_toads(suits: bool) -> void:
 
 
 # Body row -> true if it is drawn in the fire colours. While the form changes, the game flickers between both, so its
-# form alone is not enough: every palette of the DS is remembered with the form it was first seen in.
+# form alone is not enough: every palette of the DS is remembered with the form it belongs to. Only a form that has stayed for a while
+# says so, and it says it again and again: a palette that was learned in the middle of a change would be wrong for good (big Mario kept
+# the fire clothes, report of 27 Dec), and the game puts others into the same place later.
+const CALM := 90                  # steps
+var _forms := {}                  # DS body -> [form, steps it has stayed]
 func _skins_of(l: Dictionary, bodies: Array) -> Dictionary:
 	var out := {}
+	for b in bodies:
+		var f: Array = _forms.get(b.name, [-1, 0])
+		_forms[b.name] = [b.power, f[1] + 1 if f[0] == b.power else 0]
 	var q: PackedInt32Array = l.d3_batch
 	var tex: PackedInt64Array = l.get("d3_tex", PackedInt64Array())
 	for b in bodies:
 		for i in range(0, q.size(), 20):
 			if q[i + 10] != b.row or q[i + 5] < 0 or q[i + 5] * 3 + 2 >= tex.size(): continue
-			out[b.row] = _palettes.get_or_add("%s|%d" % [b.name, tex[q[i + 5] * 3 + 2]], b.power == FIRE)
+			var key := "%s|%d" % [b.name, tex[q[i + 5] * 3 + 2]]
+			if _forms[b.name][1] >= CALM: _palettes[key] = b.power == FIRE
+			out[b.row] = _palettes.get(key, b.power == FIRE)
 			break
 	return out
 
