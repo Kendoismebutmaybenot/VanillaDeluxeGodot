@@ -101,7 +101,7 @@ func draw_with(d: MenuDraw) -> void:
 			_friend(d, area.size / d.k, 5.0 * p / d.k)      # the items are on the strip below
 		return
 	if UiStyles.is_wide() and MenuDsParts.usable() and d.ci:      # the DS game's own pictures
-		var dot := area.size.y / 192.0
+		var dot := HudDs.whole(area.size.y / 192.0)
 		if st.scene == "map": HudDs.map(d, area, dot, self)
 		else: HudDs.level(d, area, dot, self)
 		if not friend.is_empty():

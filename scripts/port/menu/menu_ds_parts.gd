@@ -35,7 +35,7 @@ const HOLE := Color8(173, 165, 140)
 const SIZES := [[Vector2i(8, 8), Vector2i(16, 16), Vector2i(32, 32), Vector2i(64, 64)], [Vector2i(16, 8), Vector2i(32, 8), Vector2i(32, 16), Vector2i(64, 32)],
 	[Vector2i(8, 16), Vector2i(8, 32), Vector2i(16, 32), Vector2i(32, 64)]]
 ## Names of menu_icons.gd that the DS game has a picture for.
-const ICONS := {"im_marioIcon_01": "head0", "im_luijiIcon_01": "head1", "im_toadIcon_01": "head_toad1", "im_toadIcon_02": "head_toad2", "im_coin_01": "coin", "im_timer_00": "clock", "im_collectionCoin_01": "star",
+const ICONS := {"im_marioIcon_01": "head0", "im_luijiIcon_01": "head1", "im_toadIcon_01": "head_toad1", "im_toadIcon_02": "head_toad2", "im_coin_01": "coin", "im_timer_00": "clock", "im_collectionCoin_01": "star", "im_star_02": "superstar", "block": "tile64", "brick": "tile80",
 	"im_kinoko_02": "item1", "im_fireFlower_02": "item2", "im_shell_DS": "item3", "im_mameKinoko_02": "item4", "im_mega_DS": "item5",
 	"im_iceFlower_02": "item2x1", "im_propeller_02": "item2x2", "im_acorn_02": "item2x3", "flag": "flag", "castle": "castle"}
 
@@ -109,6 +109,19 @@ static func _list(list: Array, sheet := LOW) -> Array:
 	return [img, -all.position]
 
 
+## A picture of 16 x 16 dots out of the sheet of the items. first: its first tile, 128 bytes each. row: which 256 colours of the common tiles.
+static func _item_picture(first: int, row: int) -> Array:
+	var d := NdsRom.lz77(RomStore.get_file("/obj/I_item_ncg.bin"))
+	var c := NdsRom.lz77(RomStore.get_file(HdPictures.COMMON[1]))
+	if d.size() < first * 128 + 256 or c.size() < (row + 1) * 512: return [null, Vector2i.ZERO]
+	var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	for i in 256:
+		var v := d[first * 128 + i]
+		var q := c.decode_u16((row * 256 + v) * 2)
+		if v: img.set_pixel((i >> 6 & 1) * 8 + (i & 7), (i >> 7) * 8 + (i >> 3 & 7), Color8((q & 31) * 255 / 31, (q >> 5 & 31) * 255 / 31, (q >> 10 & 31) * 255 / 31))
+	return [img, Vector2i(8, 8)]
+
+
 static func _make(name: String) -> Array:
 	if name.begins_with("head_toad"): return _toad(name.trim_prefix("head_toad").to_int() - 1)
 	if name.begins_with("item2x"):
@@ -119,6 +132,11 @@ static func _make(name: String) -> Array:
 		var a2: int = NODES.get(kind, 0)
 		if a2 == 0: return [null, Vector2i.ZERO]
 		return _list([[0x41f700f7, a2], [0x41f800f8, a2 + (4 if kind in [16, 22] else 0)]])
+	if name.begins_with("tile"):                                     # of the level: 64 the ? block, 80 the brick
+		var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+		HdPictures.new(RomStore.get_file, HdPictures.COMMON).paint(name.trim_prefix("tile").to_int(), img, Vector2i.ZERO)
+		return [img, Vector2i(8, 8)]
+	if name == "superstar": return _item_picture(8, 1)
 	if name.begins_with("up"): return _one(UP, name.trim_prefix("up").to_int() * 4, Vector2i(8, 16), 0)
 	if name.begins_with("low"): return _list([[0x000080f8, name.trim_prefix("low").to_int() * 2], [0x000180f9, name.trim_prefix("low").to_int() * 2]])
 	if name.begins_with("course"): return _course(name.trim_prefix("course").to_int())

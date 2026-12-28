@@ -205,10 +205,10 @@ func in_strip() -> bool: return place.has("strip") and st.sub in ["panel", "map"
 func over_place(at: Rect2) -> Array:
 	var dot := at.size.y / 192.0
 	if pipes:
-		var high := (192.0 - PIPES) * dot * 0.487
+		var high := (192.0 - PIPES) * (HudDs.whole(dot * 0.487) if UiStyles.is_wide() else dot * 0.487)
 		var wide := high / (192.0 - PIPES) * 256.0
 		return [Rect2(at.end - Vector2(wide, high), Vector2(wide, high)), PIPES]
-	var k := 0.8 * dot
+	var k := maxf(1.0, floorf(0.8 * dot)) if UiStyles.is_wide() else 0.8 * dot      # whole dots, not soft ones
 	var size := Vector2(256, 192) * k
 	return [Rect2((at.get_center() - size / 2.0).round(), size.round()), 0.0]
 

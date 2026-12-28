@@ -11,7 +11,12 @@ const COINS := Vector2(42, 0)
 const CLOCK := 54.0                     # from the right edge
 const TIME := 38.0
 const HALF := 0.5                       # the things of the lower screen are as large as half of it
+const FACE := 0.75                      # but a face beside a number: the DS has larger numbers there, and it is 1.3 times as high as they are
 const SECOND := 17.0                    # line below the counters
+
+
+## Whole screen pixels for every dot: with 5.6 of them, as in a window of 1080 lines, each edge was soft beside the sharp menus.
+static func whole(p: float) -> float: return maxf(1.0, roundf(p))
 
 
 ## Coins and time. The wide picture comes without them.
@@ -77,7 +82,7 @@ static func free_place(view: Vector2, main: Rect2, sub: Rect2, n: int) -> Rect2:
 	return best if size >= 30.0 else Rect2()
 
 
-static func _face_step(area: Rect2, p: float, n: int) -> float: return 13.0 if n > 2 and area.size.x / p < 300.0 else 18.0
+static func _face_step(area: Rect2, p: float, n: int) -> float: return 12.0 if n > 2 and area.size.x / p < 300.0 else 15.0
 
 
 ## A face with the left upper corner of its 24 x 24 dots at a place.
@@ -85,12 +90,14 @@ static func _face(d: MenuDraw, who: int, corner: Vector2, p: float, look := 0, m
 	MenuDsParts.put(d, PlayerLook.name_of("head", who, look), corner + MenuDsParts.middle("head0") * p, p, mod)
 
 
-## at: the corner of the line. Cross and number stand below those of the coins.
-static func _lives(d: MenuDraw, at: Vector2, p: float, hud: HudView, each := 18.0) -> void:
+## at: the corner of the line. A face stands in the middle of 24 x 24 dots around (7, 9). Cross and number stand below those of the coins.
+static func _lives(d: MenuDraw, at: Vector2, p: float, hud: HudView, each := 15.0) -> void:
 	var st := hud.st
+	var q := whole(p * FACE)
+	var corner := at + Vector2(7.0, 9.0) * p - Vector2(12.0, 12.0) * q
 	var step := each * maxi(0, st.crew.size() - 1)
-	if st.crew.is_empty(): _face(d, st.character, at + Vector2(-5.0, -3.0) * p, p, st.look)
-	for i in st.crew.size(): _face(d, st.crew[i].character, at + Vector2(-5.0 + i * each, -3.0) * p, p, st.crew[i].look, hud._dim(i))
+	if st.crew.is_empty(): _face(d, st.character, corner, q, st.look)
+	for i in st.crew.size(): _face(d, st.crew[i].character, corner + Vector2(i * each, 0) * p, q, st.crew[i].look, hud._dim(i))
 	MenuDsParts.put(d, "times", at + Vector2(TIMES.x - COIN.x + step, 0) * p, p)
 	MenuDsParts.number(d, st.lives, 2, at + Vector2(COINS.x - COIN.x + step, 0) * p, p)
 
@@ -101,16 +108,16 @@ static func _stars(d: MenuDraw, at: Vector2, p: float, hud: HudView) -> void:
 	for i in 3:
 		var spot := at + Vector2(-8.0 - (2 - i) * 18.0, 0) * p
 		var got: bool = hud.st.star_coins[i]
-		MenuDsParts.put(d, "hole", spot, p * HALF)
+		MenuDsParts.put(d, "hole", spot, whole(p * HALF))
 		if not got: continue
 		var g := float(hud.st.panel[i]) / 4096.0 if not hud.st.panel.is_empty() else hud._star_scale(i)
-		if g > 0.0: MenuDsParts.put(d, "star", spot, p * HALF * g)
+		if g > 0.0: MenuDsParts.put(d, "star", spot, whole(p * HALF) * g)
 
 
 static func _battle(d: MenuDraw, at: Vector2, p: float, st: GameState) -> void:
 	for who in 2:
 		var y := who * 19.0
-		_face(d, st.character ^ who, at + Vector2(-48.0, y - 11.0) * p, p)
+		_face(d, st.character ^ who, at + Vector2(-36.0, y + 1.0) * p - Vector2(12.0, 12.0) * whole(p * FACE), whole(p * FACE))
 		MenuDsParts.number(d, int(st.battle[who]), 1, at + Vector2(-18.0, y - 8.0) * p, p)
 
 
@@ -125,7 +132,7 @@ static func _name(d: MenuDraw, at: Vector2, p: float, st: GameState) -> void:
 ## The road of the course with the face on it, half as large as on the lower screen.
 static func _road(d: MenuDraw, at: Vector2, p: float, hud: HudView) -> void:
 	var st := hud.st
-	var q := p * HALF
+	var q := whole(p * HALF)
 	MenuDsParts.put(d, "course0", at, q)
 	if st.checkpoint >= 0.0: MenuDsParts.put(d, "flag", at + Vector2(4.0 + 212.0 * st.checkpoint, 24.0) * q, q)
 	if st.alive or fmod(hud.now, 8 * HudView.FRAME) >= 4 * HudView.FRAME:
@@ -137,7 +144,7 @@ static func _road(d: MenuDraw, at: Vector2, p: float, hud: HudView) -> void:
 ## The ring with the item that is kept. It grows, wobbles and flies up exactly as the game moves it.
 static func _item(d: MenuDraw, m: Vector2, p: float, hud: HudView, who: int, size := 1.0) -> void:
 	var st := hud.st
-	var q := p * HALF * size
+	var q := whole(p * HALF * size)
 	var what: int = st.reserve if st.crew.is_empty() else st.crew[who].reserve
 	var kind: int = st.reserve_kind if st.crew.is_empty() else st.crew[who].kind
 	var pic := "item%d" % what + ("x%d" % kind if kind > 0 else "")
