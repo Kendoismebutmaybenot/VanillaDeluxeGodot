@@ -339,6 +339,13 @@ func poly(points: Array, col: Color) -> void:
 	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
 
 
+## A star with five points and a dark edge.
+func star(at: Vector2, size: float, col: Color, edge := Color(0, 0, 0, 0)) -> void:
+	var shape := func(r: float) -> Array: return range(10).map(func(i: int) -> Vector2: return at + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * r * (1.0 if i % 2 == 0 else 0.52))
+	if edge.a > 0.0: poly(shape.call(size * 1.38), edge)
+	poly(shape.call(size), col)
+
+
 ## Arrow head with round corners.
 func triangle(at: Vector2, size: float, dir: Vector2, col: Color, edge := Color(0, 0, 0, 0)) -> void:
 	var n := Vector2(-dir.y, dir.x)

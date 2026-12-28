@@ -201,6 +201,23 @@ static BOOL box_ready(u32 slot) {
 extern "C" u16 hw_star_size[3];
 u16 hw_star_size[3] = {0x1000, 0x1000, 0x1000};  // 4096 = at rest, 0 = the coin is not there yet
 
+// What is done in a world: 1 = every course of it, 2 = every Star Coin, 4 = every path is open, also behind signs and secret exits. In the save
+// each course has a byte (0x80 done, 0 to 2 the coins) and each path. Bits of kCourses: the places of a world that are courses, 80 in all.
+static u32 world_done(u32 world) {
+    static const u32 kCourses[8] = {0x10fe, 0x16be, 0xadb4, 0x4f5e, 0x52daa, 0x83df4, 0x305fe, 0x1ffe};
+    static const u8 kPaths[8] = {22, 23, 22, 22, 29, 25, 23, 21};
+    const u8 *place = (const u8 *) &gSaveCache.mFirstEntryFlags + world * 25, *path = (const u8 *) &gSaveCache.mSecondEntryFlags + world * 30;
+    u32 done = 7;
+    for (u32 i = 0; i < 25; i++) {
+        if ((kCourses[world] >> i & 1) == 0) continue;
+        if ((place[i] & 0x80) == 0) done &= ~1;
+        if ((place[i] & 7) != 7) done &= ~2;
+    }
+    for (u32 i = 1; i <= kPaths[world]; i++)
+        if ((path[i] & 0x80) == 0) done &= ~4;
+    return done;
+}
+
 // Values for that screen. The conditions are those of the game's own drawing (ov000/sub_screen_panel.cpp).
 static s32 write_panel(char *out, u32 size) {
     BOOL level = gCurrentKind == 3;
@@ -267,6 +284,11 @@ extern "C" const char *hw_state_json(void) {
                      gSaveCache.mCourseIndex, GetSlotLivesRemaining(own), GetCoinCount(own), GetScore(own), gTimeRemaining, core_left(), gCharacterIndex);
     n += snprintf(text + n, sizeof text - n, "\"ds_sound\":%u,\"ds_buttons\":%u,", gSaveCache.mSlotIndexBlock.mCaptureOutputLevel, gSaveCache.mSlotIndexBlock.mButtonLayout);
     if (gElapsedFrames - coop_search_turn >= 0 && gElapsedFrames - coop_search_turn < 3) n += snprintf(text + n, sizeof text - n, "\"search\":true,");
+    if (gCurrentKind == 9) {  // the map
+        n += snprintf(text + n, sizeof text - n, "\"done\":[");
+        for (u32 w = 0; w < 8; w++) n += snprintf(text + n, sizeof text - n, "%s%u", w ? "," : "", world_done(w));
+        n += snprintf(text + n, sizeof text - n, "],");
+    }
     if (solo_look != 0 && gLinkSessionKind == 0 && !coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"look\":%d,", solo_look);  // alone as a Toad
     if (gCurrentKind == 385 && gMicState.mIsSampling != 0) n += snprintf(text + n, sizeof text - n, "\"blow\":true,");  // a minigame listens to the microphone
     if (gCurrentKind == 385) n += snprintf(text + n, sizeof text - n, "\"minigame\":%d,", running_minigame());

@@ -1,4 +1,5 @@
 {
 	"from": "clean",
-	"world": "style_N_wiiu"
+	"world": "style_N_wiiu",
+	"materials": { "sinking_sand": { "body": "#cf6f38", "deep": "#8f3f20", "light": "#f6b877" } }
 }

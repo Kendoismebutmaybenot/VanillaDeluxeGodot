@@ -477,7 +477,10 @@ func _worlds(d: MenuDraw, v: Vector2) -> void:
 		if st.worlds[i]:
 			MenuBack.view(d, r, i, now)
 			d.line(r.grow(4), 14, 4.5, Color.WHITE, Color8(222, 234, 248))
-			d.text(str(i + 1), r.get_center(), 0.7, MenuDraw.GOLD if on else MenuDraw.WHITE2, 1, 1)
+			for q in 3:                    # every course, every Star Coin, every path
+				var there: bool = st.done[i] >> q & 1
+				d.star(Vector2(r.get_center().x + (q - 1) * size.x * 0.27, r.end.y - size.y * 0.13), size.x * 0.115, MenuDraw.YELLOW if there else Color(0.1, 0.13, 0.26, 0.75), MenuDraw.LINE if there else Color(0, 0, 0, 0))
+			d.text(str(i + 1), r.get_center() - Vector2(0, size.y * 0.1), 0.62, MenuDraw.GOLD if on else MenuDraw.WHITE2, 1, 1)
 			if i == st.world - 1:
 				d.triangle(Vector2(r.get_center().x, r.position.y - 12 - 3.0 * absf(sin(now * 4.0))), 9, Vector2.DOWN, MenuDraw.YELLOW, MenuDraw.LINE)
 		else:

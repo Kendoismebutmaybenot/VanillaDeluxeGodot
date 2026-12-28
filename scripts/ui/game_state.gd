@@ -30,6 +30,7 @@ var reserve := 0               # 0 none, 1 mushroom, 2 fire flower, 3 shell, 4 m
 var battle: Array = []         # Mario vs. Luigi: own Big Stars, those of the other one, how many win
 var reserve_kind := 0          # Deluxe mode, which flower: 0 fire, 1 ice, 2 propeller, 3 acorn
 var reserve_ready := false     # extra: a touch would use the item now
+var done: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]      # of each world: 1 every course, 2 every Star Coin, 4 every path
 var worlds: Array[bool] = [true, false, false, false, false, false, false, false]   # extra: worlds that can be touched
 var panel: Array = []          # how the game draws them now: size of the three Star Coins, of the item, its turn, its height. Empty = not known
 var alive := true
@@ -125,6 +126,9 @@ func update(d: Dictionary) -> Array[String]:
 	panel = p if p is Array and p.size() == 6 else []
 	if not panel.is_empty():                    # a coin that was just taken appears when the game puts it there
 		for i in 3: star_coins[i] = star_coins[i] and int(panel[i]) > 0
+	var ready_worlds = d.get("done")
+	if ready_worlds is Array and ready_worlds.size() == 8:
+		for i in 8: done[i] = int(ready_worlds[i])
 	var w = d.get("worlds")
 	if w is Array:
 		for i in 8:
