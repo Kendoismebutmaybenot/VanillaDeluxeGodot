@@ -62,6 +62,7 @@ func _ready() -> void:
 	CorePlayer.save_file = folder + "/save.bin"
 	test_clock()
 	test_sprites_when_the_camera_steps_back()
+	test_every_style_at_low_quality()
 	test_what_mega_mario_leaves()
 	test_dots_of_the_ds()
 	test_blocks_under_run_ahead()
