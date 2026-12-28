@@ -476,6 +476,8 @@ func _poly_pipe(soft: bool, flags: int, id: int) -> RID:
 			ds.set(side + "_op_compare", RenderingDevice.COMPARE_OP_NOT_EQUAL); ds.set(side + "_op_reference", id + 1)
 			ds.set(side + "_op_compare_mask", 255); ds.set(side + "_op_write_mask", 255)
 			ds.set(side + "_op_pass", RenderingDevice.STENCIL_OP_REPLACE)
+			# without these two the engine puts 0 there when a piece was refused, and the third one was drawn again: a white sheet over the bridge of 1-A
+			ds.set(side + "_op_fail", RenderingDevice.STENCIL_OP_KEEP); ds.set(side + "_op_depth_fail", RenderingDevice.STENCIL_OP_KEEP)
 	elif flags & 1:
 		ms.enable_alpha_to_coverage = _poly.samples != RenderingDevice.TEXTURE_SAMPLES_1
 	bs.attachments.append(a)
