@@ -56,6 +56,8 @@ extern u8 hw_begin_data_own[], hw_end_data_own[], hw_begin_bss_own[], hw_end_bss
 s32 wide_cull_left, wide_cull_right;  // fx, 0 outside the extra pass
 }
 
+extern s32 gClampedCameraHorizontal;  // ov008/world_map_scene.h
+s32 GetTargetMinHorizontal(s32 worldIndex);
 enum { LEVEL_SCENE = 3, TITLE_SCENE = 4, MAP_SCENE = 9, COLS = 36, ROWS = 26, MAP_WORDS = 0x1000, AROUND = 2048 };
 
 // ---------------------------------------------------------------- one prepared frame
@@ -656,6 +658,15 @@ extern "C" void wide_draw_pass(void) {  // hook: right before the game draws
     } else {
         sKept.hadLevel = FALSE;
         if (gCurrentKind == TITLE_SCENE || gCurrentKind == MAP_SCENE) side->flags |= WIDE_WIDEN, side->camera.room_left = side->camera.room_right = 128;
+        if (gCurrentKind == MAP_SCENE) {
+            // The model of a map ends on the left, a little beyond what the DS can see. So many dots are there when the camera
+            // stands at that end, measured in every world, and with each unit to the right there are at least 9/16 more.
+            static const u8 kRoom[8] = {118, 30, 59, 30, 29, 18, 47, 49};
+            const s32 world = gSaveCache.mWorldIndex & 7, along = gClampedCameraHorizontal - GetTargetMinHorizontal(world);
+            const s32 left = imin(128 << 12, (kRoom[world] << 12) + (along > 0 ? along / 16 * 9 : 0));
+            side->flags |= WIDE_MAP;
+            side->camera.free_left = left, side->camera.free_right = 128 << 12, side->camera.room_left = left >> 12;
+        }
     }
 
     sNoted = 0;

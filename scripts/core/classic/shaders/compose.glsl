@@ -14,7 +14,7 @@ layout(set = 0, binding = 1, std140) uniform View {
 	ivec4 layer_size[4]; // stored w, h, picture w, h
 	vec4 slide;          // per layer: scenery that follows the camera only in part moves less at the end of a zone
 	vec4 edge;           // first and last DS column that shows something, black cover of a screen change, exact DS picture
-	uvec4 have;          // bits: which sprite pictures exist (priority | see-through << 2), bit 8 mask
+	uvec4 have;          // bits: which sprite pictures exist (priority | see-through << 2), bit 8 mask; fine dots; z, as float: names and boxes on the map stand so far beside the ground
 } v;
 layout(set = 0, binding = 2) uniform sampler2D drawn[4];
 layout(set = 0, binding = 3) uniform sampler2D source[4];
@@ -82,7 +82,7 @@ void main() {
 	uint shown = b[line] & 0xffu, windows = b[line] >> 8, targets = b[line + 6], weights = b[line + 7], allowed = 0x3fu;
 	if (windows != 0u) {
 		uint al = b[line + 1];
-		float x = clamp(ds.x, 0., 255.99);  // windows that reach the border go on outside
+		float x = clamp(ds.x + uintBitsToFloat(v.have.z), 0., 255.99);  // windows that reach the border go on outside
 		allowed = al >> 24;
 		if ((windows & 4u) != 0u && (v.have.x & 256u) != 0u && texelFetch(sprites[8], q, 0).a > .5) allowed = al >> 16;
 		if ((windows & 2u) != 0u && in_window(b[line + 4], b[line + 5], x)) allowed = al >> 8;

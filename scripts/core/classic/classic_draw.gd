@@ -17,6 +17,7 @@ enum Look { PIXELS, SMOOTH, REDRAWN }
 const DIR := "res://scripts/core/classic/shaders/"
 const LAYER_WORDS := 32
 const SPRITE_WORDS := 24
+const MAP := 128              # flag of a frame: the world map
 const MASK := 256
 const POINT := 0
 const LINEAR := 1
@@ -382,7 +383,7 @@ func draw(t: float, to: Vector2i) -> void:
 		var at := (cam - Vector2(origin, 0)) * k
 		snap = at - (at + (Vector2(0.001, 0.001) if look == Look.PIXELS else Vector2(0.5, 0.5))).floor()   # the DS cuts the fraction off
 	var drew_poly := _draw_poly(t, k, origin, Vector2.ZERO if look == Look.PIXELS else snap)
-	_draw_sprites(t, k, origin, snap, cam, zoom)
+	_draw_sprites(t, k, (size.x / k - 256.0) / 2.0 if _head[3] & MAP else origin, snap, cam, zoom)
 	_compose(t, k, origin, snap, level, drew_poly)
 
 
@@ -421,7 +422,7 @@ func _draw_poly(t: float, k: float, origin: float, snap: Vector2) -> bool:
 		var atlas = _pic[4]
 		_sets.poly = _uniforms("poly", [[0, _block], [1, _poly_view, -2], [2, atlas.out if atlas.scale > 0 else atlas.src, LINEAR], [3, atlas.src, LINEAR]])
 	rd.buffer_update(_poly_view, 0, 32, PackedFloat32Array([256.0 * k / size.x, 192.0 * k / size.y, ((128.0 + origin) * k + snap.x) * 2.0 / size.x - 1.0, (96.0 * k + snap.y) * 2.0 / size.y - 1.0,
-		t, 1.0 if look == Look.PIXELS else 0.0, 0, 0]).to_byte_array())
+		t, 1.0 if look == Look.PIXELS else 0.0, ((size.x / k - 256.0) / 2.0 - origin) * k * 2.0 / size.x if _head[3] & MAP else 0.0, 0]).to_byte_array())
 	var l := rd.draw_list_begin(_poly.fb, RenderingDevice.DRAW_CLEAR_ALL, [Color(_clear.r * _clear.a, _clear.g * _clear.a, _clear.b * _clear.a, 1.0 - _clear.a)], 1.0, 0)
 	var last := RID()
 	var clipped := false
@@ -516,14 +517,15 @@ func _compose(t: float, k: float, origin: float, snap: Vector2, level: bool, has
 	for i in f.size(): u[i] = f[i]
 	u.encode_s32(32, _head[11] >> 2); u.encode_u32(36, _head[4] & 0xffffffff)
 	var aside := origin - (size.x / k - 256.0) / 2.0
-	var exact := _far_bits == 0 and _has_exact and look == Look.PIXELS and absf(aside) < 0.01
+	# On a wide map the picture of the DS does not lie in the middle: ground and trees are drawn anew beside it, and its border would be seen
+	var exact := _far_bits == 0 and _has_exact and look == Look.PIXELS and absf(aside) < 0.01 and (_head[3] & MAP == 0 or size.x / k <= 257.0)
 	for i in 4: u.encode_float(320 + i * 4, [_edge.x, _edge.y, _head[48], 1.0 if exact else 0.0][i])
 	for n in 4:
 		var o := n * LAYER_WORDS
 		var kind := 0
 		if _layers[o]: kind = 2 if _layers[o + 1] != 1 else (1 if has_poly else 0)
 		if kind == 2:
-			var slide := (1.0 - _layers[o + 29] / 4096.0) * aside if _head[3] & 1 else 0.0
+			var slide := (1.0 - _layers[o + 29] / 4096.0) * aside if _head[3] & 1 else aside if _head[3] & MAP else 0.0
 			var far := _far_bits >> n & 1 != 0
 			if look == Look.PIXELS and not far: slide = roundf(slide)
 			elif _layers[o + 4]: slide = roundf(slide * k) / k
@@ -538,7 +540,7 @@ func _compose(t: float, k: float, origin: float, snap: Vector2, level: bool, has
 			for m in 4: u.encode_float(112 + n * 16 + m * 4, lerpf(_layers[o + 24 + m], _layers[o + 20 + m], t) / 256.0)
 		u.encode_s32(176 + n * 16, kind); u.encode_s32(180 + n * 16, _layers[o + 2]); u.encode_s32(184 + n * 16, _layers[o + 13] >> 2); u.encode_s32(188 + n * 16, _layers[o + 5])
 		u.encode_s32(240 + n * 16, _layers[o + 8]); u.encode_s32(244 + n * 16, _layers[o + 9]); u.encode_s32(248 + n * 16, _layers[o + 14]); u.encode_s32(252 + n * 16, _layers[o + 15])
-	u.encode_u32(336, _sprite_kinds); u.encode_u32(340, _fine)
+	u.encode_u32(336, _sprite_kinds); u.encode_u32(340, _fine); u.encode_float(344, aside if _head[3] & MAP else 0.0)
 	rd.buffer_update(_view, 0, u.size(), u)
 	if not _sets.has("compose"):
 		var drawn := []; var source := []; var spr := []

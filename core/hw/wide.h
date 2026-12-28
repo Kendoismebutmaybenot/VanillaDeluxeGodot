@@ -41,6 +41,7 @@ enum {
 // Flags of a frame
 enum {
     WIDE_LEVEL = 1,     // a level is shown: camera, tiles and level positions are filled
+    WIDE_MAP = 128,     // the world map: names, counters and boxes stay in the middle when the ground lies further to one side
     WIDE_WIDEN = 2,     // there is something to show outside the original picture
     WIDE_CUT = 4,       // another place than one frame ago (also in every prev_*)
     WIDE_PLAIN = 8,     // no layers this time (picture from memory, blank): show the plain DS picture

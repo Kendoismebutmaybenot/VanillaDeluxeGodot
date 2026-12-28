@@ -18,6 +18,8 @@ void main() {
 	color = mix(unpackUnorm4x8(b[a + 13u]), unpackUnorm4x8(b[a + 12u]), t);
 	rect = vec4(b[a + 14u] & 0xffffu, b[a + 14u] >> 16, b[a + 15u] & 0xffffu, b[a + 15u] >> 16);
 	depth = v.fog_range.w > 0. ? clip.w / 4096. : clip.z / clip.w;
+	// A box of a menu on the map hangs right before the camera (16), the ground begins at 280. It stays with its words when the ground lies further to one side
+	if (clip.w < 64.) clip.x += clip.w * v.time.z / v.place.x;
 	// place: scale and shift of the picture on the screen
 	gl_Position = vec4(clip.x * v.place.x + clip.w * v.place.z, -clip.y * v.place.y + clip.w * v.place.w, clip.z, clip.w);
 }
