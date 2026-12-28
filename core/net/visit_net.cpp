@@ -192,6 +192,8 @@ struct Host {                                 // the host's game, written by the
     uint8_t secret[32] = {};                  // the keys for the ways between the others come from it
     int moved = -1;                           // our line was cut, and the others have gone on: this one keeps their game
     uint8_t moved_generation = 0;
+    int goes_to = -1;
+    Micros goes_since = 0;
     uint32_t mask() const { return ((1u << count) - 1) << seat; }
 } sHost;
 struct Mate {                                 // visitor: another one in this game
@@ -201,7 +203,7 @@ struct Mate {                                 // visitor: another one in this ga
     std::string name;
     // when the host is gone
     Micros heard = 0;
-    bool lost = false, first_host = false, keyed = false, tried = false;       // keyed: his way uses this key and not that of the room
+    bool lost = false, first_host = false, keyed = false, tried = false, was_up = false;       // keyed: his way uses this key and not that of the room
     uint8_t key[32] = {};
     std::vector<Address> to;
     Micros since = 0;
@@ -683,7 +685,7 @@ void take_members(Reader &r) {
         for (auto &a : to) a = get_address(r);
         if (r.bad) return;
         memcpy(m.key, key, 32), m.to = to, m.since = now_us();
-        for (auto &old : v.mates) if (old.id == m.id) m.peer = old.peer, m.keyed = old.keyed && !memcmp(old.key, key, 32), m.since = old.since, m.tried = old.tried && !memcmp(old.key, key, 32) && (old.seat >= 0 || m.seat < 0);
+        for (auto &old : v.mates) if (old.id == m.id) m.peer = old.peer, m.keyed = old.keyed && !memcmp(old.key, key, 32), m.since = old.since, m.tried = old.tried && !memcmp(old.key, key, 32) && (old.seat >= 0 || m.seat < 0), m.was_up = old.was_up;
         all.push_back(m);
     }
     // Not more often than once a second. The host says it again and again until it was taken
@@ -887,13 +889,13 @@ bool lost_host(Micros now) {                  // true: this PC keeps the game fr
     auto &v = sVisit;
     if (now - v.mate_sent > 40000) send_to_mates(now, true);
     if (!v.follows || !v.was_in) return false;
-    int mates = 0, agreed = 0;
+    int mates = 0, agreed = 0, ways = 0;
     uint32_t longest = v.have;
     uint8_t first = v.id;
     bool heard = false;
     for (auto &m : v.mates) {
         if (m.seat < 0) continue;
-        mates++;
+        mates++, ways += m.was_up;
         if (!m.heard || now - m.heard > 700000) continue;
         if (!m.lost) { heard = true; continue; }
         agreed++;
@@ -902,7 +904,12 @@ bool lost_host(Micros now) {                  // true: this PC keeps the game fr
     }
     const Micros gone = now - v.gone;
     if (heard && !v.said_bye && !v.alone) return false;                       // the others still have him: it is our own line that is broken
-    if (!agreed && !v.said_bye && !v.alone) return gone > AGAIN_ALONE && !mates;       // nobody left to ask
+    if (!agreed && !v.said_bye && !v.alone) {
+        // Others with whom we have talked are silent, too: it is our own line. Else nobody is left to ask, or there is no way to him (yet)
+        bool others = mates > 0;
+        for (int p = 0; p < SEATS; p++) others |= p != v.host_seat && !(v.mask() >> p & 1) && !v.names[p].empty();
+        return !ways && gone > (others ? 4000000 : AGAIN_ALONE);
+    }
     if (agreed < mates && gone < 600000 && !v.alone) return false;            // the rest may still say something
     if (v.have != longest) return false;                                      // the missing steps are on their way
     return first == v.id;
@@ -919,7 +926,7 @@ void guest_tick(Micros now) {
     }
     if (now - v.link.sent > 20000) send_to_host(now);
     for (auto &m : v.mates) {                 // a way to another guest that does not come about: with the key that the host has given to both of us
-        if (m.peer < 0 || m.keyed || sHub.up(m.peer)) { if (m.peer >= 0 && sHub.up(m.peer)) m.since = now; continue; }
+        if (m.peer < 0 || m.keyed || sHub.up(m.peer)) { if (m.peer >= 0 && sHub.up(m.peer)) m.since = now, m.was_up = true; continue; }
         if (now - m.since < 2500000) continue;
         m.keyed = true, m.since = now;
         sHub.remove_player(m.peer);
@@ -1062,12 +1069,15 @@ void receive(Micros now) {
         const uint8_t generation = (uint8_t) r.u8();
         if (sRole == Role::Host) {
             if (kind == FROM_GUEST && sGuest[peer].on && !sGuest[peer].leaves && generation <= sGeneration) take_from_guest(peer, r, at);
-            else if (kind == FROM_HOST && sGuest[peer].on && sGuest[peer].lost && sHost.moved != peer && n > 18) {
+            else if (kind == FROM_HOST && sGuest[peer].on && sGuest[peer].lost && sHost.moved != peer && n > 20) {
                 // The line is back, and both keep a game. Whoever took over later goes back when he is alone, else the first one comes to him
                 const bool alone_here = sHost.remote == 0, alone_there = d[18] & H_ALONE;
                 const int8_t later = (int8_t) (generation - sGeneration);
-                const bool goes = later > 0 ? !alone_there : later < 0 ? alone_here : alone_here != alone_there ? alone_here : sGuest[peer].old_seat < sHost.seat;
-                if (!goes) continue;
+                const bool goes = later > 0 ? !alone_there : later < 0 ? alone_here : alone_here != alone_there ? alone_here : d[20] < sHost.seat;
+                if (!goes) { if (sHost.goes_to == peer) sHost.goes_to = -1; continue; }
+                // Both have to see it the same way, or each would go to the other one: only when it stays like this for a moment
+                if (sHost.goes_to != peer) sHost.goes_to = peer, sHost.goes_since = at;
+                if (at - sHost.goes_since < 700000) continue;
                 sHost.moved = peer, sHost.moved_generation = generation;           // the display does it, or asks first
                 event("moved", sGuest[peer].name, sGuest[peer].old_seat);
             }
