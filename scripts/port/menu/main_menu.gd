@@ -825,9 +825,12 @@ func _draw_file(d: MenuDraw, i: int) -> void:
 		d.plate(Rect2(20, 256, 316, 58), MenuDraw.DARK, 0.5, 16)
 		d.icon("im_marioIcon_01", Vector2(52, 285), 34)
 		d.text("x%02d" % f.lives, Vector2(80, 285), 0.42, MenuDraw.WHITE2, 0, 1)
-		d.icon("im_collectionCoin_01", Vector2(174, 285), 38)
-		d.text(str(f.stars), Vector2(200, 285), 0.42, MenuDraw.WHITE2, 0, 1)
-		d.text("%d%%" % roundi(f.found / 2.4), Vector2(322, 285), 0.42, MenuDraw.GOLD, 2, 1)
+		var part := "%d%%" % roundi(f.found / 2.4)
+		var tight := MenuDraw.text_w(str(f.stars), 0.42) + MenuDraw.text_w(part, 0.42) > 112.0      # 240 and 100% were one word
+		var from := 160.0 if tight else 174.0
+		d.icon("im_collectionCoin_01", Vector2(from, 285), 32 if tight else 38)
+		d.text(str(f.stars), Vector2(from + (21.0 if tight else 26.0), 285), 0.35 if tight else 0.42, MenuDraw.WHITE2, 0, 1)
+		d.text(part, Vector2(324 if tight else 322, 285), 0.35 if tight else 0.42, MenuDraw.GOLD, 2, 1)
 	else:
 		d.fill(Rect2(26, 70, 304, 172), 14, [[0.0, Color(0, 0.1, 0.3, 0.2)], [1.0, Color(0, 0.1, 0.3, 0.12)]])
 		d.line(Rect2(26, 70, 304, 172), 14, 3, Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.3))

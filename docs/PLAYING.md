@@ -51,6 +51,11 @@ The three extra power-ups also get their original sounds. The dump needs its `CA
 
 It has to be an unpacked dump: a folder, or a zip of it, with the three folders `code`, `content` and `meta` in it. A dump made with Dumpling on the Wii U looks like that. Packed or encrypted files (`.wua`, `.wux`, `.wud`, `.app`) cannot be read. Online, each player sees their own look: it does not matter if only one of you has the files.
 
+## Render Resolution and HDR
+**Render Resolution** (Options, Video) is the size in which the 3D styles are drawn, from 40 to 200 % of your window. Below 100 % is faster, above it the edges are finer. Automatic finds what your PC can do.
+
+**HDR** (Options, Video, More) makes the sun, lava and coins brighter than white in the Wii U and Deluxe styles. The game asks once when Windows runs your screen in HDR mode, and has to start again for it. It uses Direct3D 12, so ray tracing and DLSS are not there with it. We could not look at it on a real HDR screen yet.
+
 ## NVIDIA DLSS and DLSS 5 (optional)
 There are two downloads. They hold the same game and play together online.
 
@@ -95,6 +100,16 @@ Deluxe also has a **spin** on R: on the ground it is a spin jump, in the air one
 ## Cheats
 Options, **Cheats**: Infinite Lives, No Damage (falling, lava and being crushed still count), No Time Limit, and Early Jump (jump also counts when you press it a moment before you land). They work at once, alone or together on one PC, never online. All are off at first, and then the game is the original, step for step.
 
+## Save states
+The menu over the game, **Save States**: eight places, each with a small picture, for the adventure alone or together on one PC. **F5** puts the game into the first place, **F7** takes it back from there. The Vanilla and the Deluxe game have eight places each.
+
+A state is this exact moment, with everything in it. That is why it only works in the same version of the program and on the PC that made it, and not online. What you saved in the game itself stays as it is when you load one. So save in the game, too.
+
+## RetroAchievements
+Options, Game, **RetroAchievements**: sign in with your account from retroachievements.org. They count in Vanilla, for one player, in casual mode, and not with cheats. The achievements were made for the European version of the game. The RetroAchievements team allowed us to use them, and the game translates them. A few that need something nobody has found yet are marked as not possible.
+
+Nobody had earned one with a real account when 1.0.92 came out. If one does not come, press F1 and tell us which.
+
 ## Saves from an emulator
 Options, **Save Data**, **Import**, or drop the file on the window. It reads `.sav` (DS cards, melonDS), `.dsv` (DeSmuME, DraStic), `.srm` (RetroArch) and `.duc` (Action Replay). Your save so far is kept: **Undo** brings it back.
 
@@ -110,6 +125,7 @@ Options, **Save Data**, **Import**, or drop the file on the window. It reads `.s
 | Esc | Menu over the game: options, back to the title, quit |
 | Q | Use the stored item |
 | Tab | Show the other DS screen |
+| F5 / F7 | Quick save state: keep / load |
 | F8 | The next style: Original, Original Widescreen, Original + New UI, Wii U, Deluxe |
 | F1 | Report a bug: type what happened, press Enter |
 | F11 or Alt + Enter | Full screen and back |
@@ -133,6 +149,7 @@ A new version of the game uses the same folder, so your progress stays. Delete t
 - Online was tested between several copies on one PC, with made-up delay and loss. Room codes were tested over the real internet. We have not played between two homes ourselves yet.
 - The game starts in the style Original, F8 goes to the others. Deluxe: on a PC without a graphics card of its own it can still be slow.
 - Controllers were tested with simulated devices only.
+- **Discord:** while you play, your friends there see the world, the level and who plays, and can join your room. Options, Game, **Discord Status** switches it off.
 - The first use of Deluxe graphics takes longer, because the graphics driver prepares everything once.
 
 ## When something goes wrong

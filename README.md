@@ -37,7 +37,7 @@ You do not need a big one. Video memory the game used in World 1-1 at 1080p, mea
 
 Windows and the driver need some on top. Ray tracing and DLSS are optional extras and off by default.
 
-**Runs slowly?** In **Options, Video**, set Deluxe Quality to Low, lower Deluxe Resolution and turn Ray Tracing off. Or choose the style Original, which needs the least.
+**Runs slowly?** In **Options, Video**, set Deluxe Quality to Low, lower Render Resolution and turn Ray Tracing off. Or choose the style Original, which needs the least.
 
 | Key | Does |
 |---|---|
@@ -45,6 +45,7 @@ Windows and the driver need some on top. Ray tracing and DLSS are optional extra
 | Space or Z | Jump |
 | Shift or X | Run, throw fireballs |
 | Esc | Menu: options, back to the title, quit |
+| F5 / F7 | Save state: keep / load |
 | F8 | The next style |
 | F1 | Report a bug |
 

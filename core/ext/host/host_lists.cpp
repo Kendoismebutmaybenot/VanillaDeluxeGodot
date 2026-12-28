@@ -65,6 +65,7 @@ extern "C" int level_colours(uint16_t *);
 #pragma comment(linker, "/alternatename:_wide_layer_pixels=_link_no_layer")
 #pragma comment(linker, "/alternatename:_wide_sprite_pixels=_link_no_sprite")
 #pragma comment(linker, "/alternatename:_wide_wanted=_link_zero_width")
+#pragma comment(linker, "/alternatename:_wide_only_lists=_link_zero_width")
 extern "C" const void *link_no_classic(int, uint32_t *) { return nullptr; }
 #pragma comment(linker, "/alternatename:_classic_feed=_link_no_classic")
 extern "C" const ClassicPicture *link_no_picture(int) { static const ClassicPicture none = {}; return &none; }
@@ -563,6 +564,7 @@ void host_lists_want(const LinkCommand *c) {
         memset(&sprite_pictures, 0, sizeof sprite_pictures);
     }
     wide_wanted = c->want & (LINK_LIST_WIDE | LINK_CLASSIC) ? c->wide_width : 0;
+    wide_only_lists = (c->want & (LINK_LIST_3D | LINK_CLASSIC)) == LINK_LIST_3D;
 }
 
 // coop_carry: who lifts whom. Per player his object and the numbers of coop_carry_list. Missing = nobody does.

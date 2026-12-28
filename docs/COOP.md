@@ -37,7 +37,7 @@ In the minigames for several players every DS also sends what only it knows: its
 - One goes into a pipe: the world does not stop, the others have 90 steps to come after, then they are taken along. With a camera each, pipes work as before.
 - A door takes everybody.
 - `CoopRules.alone` = the flag and the pipes as up to 1.0.5. Only for recordings made with it.
-- Both views of a match with a camera each are the same game: compared after every step in 80 of 80 levels (`coop_test --own-camera --view 0` and `1`). What lies around a view (snow, haze, sparks) and whose star music plays is not compared.
+- Both views of a match with a camera each are the same game: compared after every step in 80 of 80 levels (`coop_test --own-camera --view 0` and `1`). What lies around a view (snow, haze, sparks) is not compared. The music of a Super Star or of Mega Mario is the same for everybody, because the enemies hop to its beat (`core/coop/coop_music.cpp`).
 - Things written for one player (enemies that look at him, platforms, doors) take the nearest one who plays.
 
 ## Picking each other up

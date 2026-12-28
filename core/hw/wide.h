@@ -261,6 +261,7 @@ int wide_is_still(void);
 
 // Width in DS pixels that the game side prepares, 0 = off (then the game runs without any extra work).
 extern int wide_wanted;
+extern int wide_only_lists;   // 1: a 3D style draws everything from the lists. 0: the middle is the picture of the DS, and the sides have to fit to it
 // 1: the picture of the next step will not be shown, so nothing is prepared for it (steps that only run ahead).
 // hw_step(k) prepares what hw_step(k + 1) shows. Without it a shown picture is only 256 wide and has no objects.
 extern int wide_skip_pass;
