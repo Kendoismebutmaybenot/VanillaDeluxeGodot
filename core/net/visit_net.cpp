@@ -755,6 +755,8 @@ void take_from_host(int peer, uint8_t generation, Reader &r, Micros at) {
         bool mate = false;
         for (auto &m : v.mates) mate |= m.peer == peer;
         if (!mate || (int8_t) (generation - sGeneration) <= 0) return;
+        // Our host is still there: it is one whose own line was cut and who has played on alone. He goes back to the host by himself
+        if (!v.gone && !v.said_bye && at - v.link.heard < 500000) return;
         new_host(peer, generation);
     } else sGeneration = generation;
     bool newest;
