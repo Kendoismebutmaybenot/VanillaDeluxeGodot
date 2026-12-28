@@ -450,7 +450,7 @@ void OpenList::tick(Micros now) {
             }
         // The newest one counts: after a change of the host some places still have the note of the old one
         uint8_t game[32];
-        if (n.shelf == code_shelf_ && !host_ && n.note.size() == 40 + 32 && (!code_found_ || n.number > code_number_) && unseal(game, 32, code_key_, n.note.data()))
+        if (n.shelf == code_shelf_ && !host_ && n.note.size() == 40 + 32 && (!code_found_ || n.number >= code_number_) && unseal(game, 32, code_key_, n.note.data()))
             memcpy(code_game_, game, 32), code_number_ = n.number, code_found_ = true;
         for (auto &a : asked_) {
             if (n.shelf != a.answer || n.note.size() != ANSWER) continue;
