@@ -22,7 +22,8 @@ public address book that file sharing programs keep together (Mainline DHT, BEP 
 * Also when it was the first player. The one who joined first keeps the game from then on, under the same code. What is reached from there on is
   not saved: the file belongs to the first player, and nobody else writes into it.
 * A free place can be taken at any time: by a friend with the code, with Join on Discord, by Quick Play when Anyone may join.
-* A lost connection is made again by itself ("Connecting again..."). The place is kept for two minutes. "Play On Alone" and "Leave" are always there.
+* A lost connection is made again by itself ("Connecting again..."). The place is kept for two minutes. "Play On Alone" and "Leave" are always there,
+  and after ten seconds he plays on alone by himself. As soon as the line is back he is with the others again; what he did alone is gone then.
 * After a crash the next start asks once "Join the game again?", up to ten minutes later. What is kept for that: the code and the time, in
   `user://online.json`. It is deleted when it was asked or when the game was left as usual.
 
@@ -68,7 +69,7 @@ from the next open step on. What counted is the record, and everybody else plays
 
 **Handing over.** The guests know each other and keep a way to each other open. When the host says goodbye, or is silent for 1.5 seconds, they tell
 each other how far their records go. The one who came first goes on with the longest one. With only two players the one who is left plays on alone after
-less than three seconds. When a cut line is back and both sides have a game, whoever is alone goes back to the other one; when both are alone, the one
+less than three seconds, with more after ten when all of them are silent (it can be his own line). When a cut line is back and both sides have a game, whoever is alone goes back to the other one; when both are alone, the one
 who took over later goes back to the first host, so his file goes on.
 
 ## Limits
