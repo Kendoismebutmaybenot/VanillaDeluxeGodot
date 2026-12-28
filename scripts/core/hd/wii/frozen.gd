@@ -12,6 +12,7 @@ var _places := {}                 # object id -> [last, now, steps left]
 var _ice: Material
 
 
+const ON_MAP := 5         # figure of the world map -> form + 256 * suit
 static func rows(lists: Dictionary, what: int) -> Dictionary:
 	var out := {}
 	var l: PackedInt32Array = lists.get("deluxe", PackedInt32Array())

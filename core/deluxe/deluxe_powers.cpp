@@ -9,6 +9,8 @@
 #include "main/slot_players.h"
 #include "main/remembered_game_state.h"
 #include "main/common.h"
+#include "main/display_and_geometry_init.h"
+#include "autoload_3/course_and_remembered_game_state.h"
 #include "main/sound_ids.h"
 #include "main/sound_requests.h"
 #include "autoload_2/process_kinds.h"
@@ -377,6 +379,12 @@ int deluxe_list(int32_t *out, int max) {
         SlotPlayer *p = GetObjectBySlot(slot);
         if (p != NULL && s.player[slot].move != MOVE_NONE) row(3, (s32) p->mId, s.player[slot].move | slot << 4 | (s32) (s.steps - (u32) s.player[slot].since) << 8);
     }
+    // On the world map: 0 Mario's figure, 1 Luigi's, 2 and 3 the Toads'. The form he has there, and + 256 * the suit
+    if (gCurrentKind == 9)
+        for (s32 figure = 0; figure < players_now(); figure++) {
+            const s32 slot = !coop_campaign() ? 0 : figure < 2 ? figure ^ (s32) (gCharacterIndex & 1) : figure, form = GetSlotPower(slot);
+            row(5, figure, form | (form == SLOT_PLAYER_STATE_POWER_PROJECTILE ? s.player[slot].power << 8 : 0));
+        }
     for (s32 i = 0; i < SOUNDS; i++)
         if (s.sound[i].what != 0 && s.steps - s.sound[i].step < 30) row(4, s.sound[i].what, (s32) (s.steps - s.sound[i].step));
     for (s32 i = 0; i < THINGS; i++)

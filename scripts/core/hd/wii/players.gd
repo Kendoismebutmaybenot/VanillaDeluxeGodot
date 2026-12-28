@@ -31,7 +31,8 @@ var face_keys := Callable()       # (file, number) -> [[frame, face number], ...
 var clip_id := Callable()         # (file, number) -> [path, clip name], empty = unknown
 var from_ds := OS.get_environment("HD_SWAP_TEST") != ""
 var flat := true                  # a level: depth is pressed together. The world map is a real place
-var map_power := 0                # on the world map the state list says nothing about the power, see wiiu_map.gd
+var map_power := 0                # on the world map the state list says nothing about the power, see step_on_map
+var _fire := {}                   # DS picture of a cap -> it is that of a player with a Fire Flower
 var swapped := 0                  # models swapped in the last step, for tests
 var left := {}                    # why something was not swapped -> how often, for tests
 var _palettes := {}               # DS body and palette -> true = fire colours
@@ -40,6 +41,39 @@ var _parts := {}                  # "key|n" -> {character, ...}
 
 static func is_player(n: String) -> bool:
 	return Library.entry(n).get("class", "") in ["SlotPlayer", "CapModel"] or Library.entry(n).get("solo", 0) == 1 or Library.Table.SAME_BONES.has(n) or Library.Table.BY_CLIPS.has(n)
+
+
+## The same on a world map. pictures: the DS pictures by key, see HdPieces
+func step_on_map(feed: HdFeed, pictures: Dictionary) -> void:
+	map_power = FIRE if _has_fire(feed, pictures) else 0
+	step(feed)
+
+
+## The cap of a player with a Fire Flower is white, else it is red or green.
+func _has_fire(feed: HdFeed, pictures: Dictionary) -> bool:
+	var l := feed.lists
+	var b: PackedInt32Array = l.d3_batch
+	var names := String(l.get("d3_names", "")).split("\n")
+	for i in range(0, b.size(), HdFeed.Batch.SIZE):
+		var row := b[i + HdFeed.Batch.MODEL]
+		if row < 0 or row >= names.size() or b[i + HdFeed.Batch.TEXTURE] < 0 or l.d3_model[row * 12 + PAINT] != 0: continue      # players 3 and 4 wear what the first one does
+		if not names[row].get_slice("\t", 0) in ["mario_head_cap", "luigi_head_cap"]: continue
+		var key: int = l.d3_tex[b[i + HdFeed.Batch.TEXTURE] * 3]
+		if not _fire.has(key):
+			var t: ImageTexture = pictures.get(key)
+			if t == null: return false
+			var img := t.get_image()
+			var white := 0; var strong := 0; var all := 0
+			for y in range(0, img.get_height(), 2):
+				for x in range(0, img.get_width(), 2):
+					var c := img.get_pixel(x, y)
+					if c.a < 0.5: continue
+					all += 1
+					if minf(c.r, minf(c.g, c.b)) > 0.72: white += 1
+					elif c.r > 0.55 and c.g < 0.25 or c.g > 0.45 and c.r < 0.3: strong += 1
+			_fire[key] = white > strong and white * 8 > all      # not the white of an eye: that is on the same model, and it blinks
+		if _fire[key]: return true
+	return false
 
 
 func step(feed) -> void:
@@ -83,6 +117,11 @@ func step(feed) -> void:
 	var together: PackedInt32Array = l.get("coop_who", PackedInt32Array()) if flat else PackedInt32Array()
 	for i in range(0, together.size() - 3, 4): powers[together[i]] = together[i + 2]
 	for b in bodies: b.power = powers.get(m[b.row * MODEL + 2], power)
+	var on_map := Frozen.rows(l, Frozen.ON_MAP) if not flat else {}      # Deluxe game mode: the map's own figure is white with every suit
+	for b in bodies:
+		var paint := m[b.row * MODEL + PAINT]
+		b.worn = on_map.get(paint + 1 if paint > 0 else int(b.name.contains("luigi")), -1)
+		if b.worn >= 0: b.power = b.worn & 255
 	for b in bodies:
 		if Library.entry(b.name).get("player", 0) == 1: _call_spare("luigi" if b.name.contains("luigi") else "mario")
 	if together.size() > 8: _call_toads(l.has("deluxe") and l.deluxe.size() > 0)
@@ -108,7 +147,7 @@ func step(feed) -> void:
 	for b in bodies:
 		var ok := true
 		for r in b.group:
-			r.suit = suits.get(m[b.row * MODEL + 2], 0) if b.power == FIRE else 0
+			r.suit = (b.worn >> 8 if b.worn >= 0 else suits.get(m[b.row * MODEL + 2], 0)) if b.power == FIRE else 0
 			r.paint = m[b.row * MODEL + PAINT]
 			var why := _cover(r, b.power)
 			if why != "": left[why] = left.get(why, 0) + 1; ok = false; break

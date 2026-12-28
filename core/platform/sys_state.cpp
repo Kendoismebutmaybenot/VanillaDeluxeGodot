@@ -37,6 +37,11 @@ extern "C" int snprintf(char *out, __SIZE_TYPE__ size, const char *format, ...);
 int hw_suit;
 
 extern "C" void state_place(void) {
+    if (hw_suit != 0 && deluxe_on && gCurrentKind != 3) {  // the map
+        uint32_t worn[9];
+        deluxe_keep(worn), worn[1] = hw_suit, deluxe_put(worn);
+        SetSlotPower(0, 2);
+    }
     if (hw_suit != 0 && deluxe_on && gCurrentKind == 3 && gCourseFrames == 20 && GetObjectBySlot(0) != NULL) deluxe_wear(0, hw_suit);
     if (hw_place[3] == 0 || gCurrentKind != 3 || (s32) gCourseFrames < hw_place[2] || (s32) gCourseFrames > hw_place[3] || GetObjectBySlot(0) == NULL) return;
     SlotPlayer *p = GetObjectBySlot(0);

@@ -326,6 +326,7 @@ func step(feed: HdFeed) -> void:
 		_grown_once = false
 		_back.build(number, _look, _shapes)
 	if wiiu: _step_wiiu(feed)
+	_step_people(feed)
 	pieces.update(feed)
 	if ends.waits: ends.update(pieces, feed, _number)
 	keep.watch(self)
@@ -345,6 +346,7 @@ func is_told(feed: HdFeed) -> bool:
 func look_again(feed: HdFeed) -> void:
 	if not is_told(feed): return
 	if wiiu: _step_wiiu(feed)
+	_step_people(feed)
 	if pieces.again:                      # else the pieces of the other map would lie over the new one in its first picture
 		pieces.update(feed)
 		keep.watch(self)
@@ -352,6 +354,8 @@ func look_again(feed: HdFeed) -> void:
 
 
 const WIIU := preload("../wii/wiiu_map.gd")
+const PEOPLE := preload("../wii/players.gd")
+var people: Node3D       # the players' figures out of the player's own files, on the usual map as in the levels
 var figures: Node3D      # wii/actors.gd, which has read the models of the players
 var _clean: Environment
 
@@ -379,6 +383,23 @@ func _step_wiiu(feed: HdFeed) -> void:
 	if wiiu.shown == _number: wiiu.step(feed)
 	_lay_out(wiiu.shown == _number and wiiu.complete)
 	if wiiu.visible: wiiu.before(feed)
+
+
+## Before the pieces of the DS are taken: a player with a better figure leaves the list.
+func _step_people(feed: HdFeed) -> void:
+	if wiiu and wiiu.visible:
+		if people: people.visible = false        # that map has its own
+		return
+	if people == null:
+		if figures == null or not "players" in figures or figures.library == null or not (figures.library.available("wiiu") or figures.library.available("wii")): return
+		people = PEOPLE.new()
+		people.flat = false
+		people.library = figures.library
+		people.face_keys = figures.players.face_keys
+		people.clip_id = figures.players.clip_id
+		add_child(people)
+	people.visible = true
+	people.step_on_map(feed, pieces._pictures)
 
 
 ## Which of the two maps is seen.
@@ -481,6 +502,7 @@ func show_moment(_feed: HdFeed, t: float) -> void:
 	camera.fov = rad_to_deg(2.0 * atan(1.0 / maxf(lerpf(_last[21], _now[21], t), 0.1)))
 	pieces.show_map(t)
 	if wiiu and wiiu.visible: wiiu.show_moment(_feed, t)
+	elif people: people.show_moment(_feed, t)
 
 
 # ---------------------------------------------------------------- plants instead of flat pictures of trees
