@@ -166,6 +166,8 @@ func show_moment(feed, t: float) -> void:
 
 # ---------------------------------------------------------------- flat pictures of the DS
 
+const BOWSER_JR := 0x71         # the shell that he holds up is his own picture: he himself stays
+
 func _pictures(feed, done: Dictionary) -> void:
 	hidden_sprites.clear()
 	var s: PackedInt32Array = feed.lists.get("w_sprite", PackedInt32Array())
@@ -211,7 +213,7 @@ func _pictures(feed, done: Dictionary) -> void:
 			hidden_sprites[i] = true
 		elif _pose(r):
 			hidden_sprites[i] = true
-			if s[k + 1] != 0 and r.name != "coin": done[s[k + 1]] = true   # a coin can come with a bubble around it
+			if s[k + 1] != 0 and r.name != "coin" and s[k + 2] != BOWSER_JR: done[s[k + 1]] = true   # a coin can come with a bubble around it
 		else: _drop(r)                                   # the DS picture is shown, so nothing else at the same place
 	for e in extra:                                       # loose parts belong to the figure they touch
 		var p := Vector2(s[e[1] + 5], -s[e[1] + 6]) / 4096.0
