@@ -1120,6 +1120,14 @@ func test_slabs() -> void:
 			b = Slabs.board(96.0, [parts[1], parts[2]], Vector2(700, -80))
 			check((b[0] as Vector2).distance_to(Vector2(500, -80)) < 0.05, "its right part at the left edge, %s %s" % [turn, k])
 
+	var Clouds := preload("res://scripts/core/hd/world/hd_soft_clouds.gd")
+	check(Clouds.extent(0.0, 0xd, Vector2(36, 428), 0.0) == Vector2(0, 480), "a cloud of 480 dots, both ends outside of the picture")
+	check(Clouds.extent(416.0, 1, Vector2(416, 476), 0.0) == Vector2(416, 512), "its right end outside")
+	check(Clouds.extent(16.0, 0, Vector2(1040, 1104), 1024.0) == Vector2(1040, 1104), "once around a level without ends")
+	check(Clouds.extent(16.0, 0, Vector2(300, 500), 0.0) == Vector2(300, 500), "somewhere else: as it is seen")
+	var high := Clouds.heights(PackedVector2Array([Vector2(30, 0), Vector2(60, 0), Vector2(72, -8), Vector2(84, 0), Vector2(100, 0)]), Vector2(0, 120))
+	check(high.size() == 21 and high[0] == 0.0 and high[20] == 0.0 and high[12] == -8.0 and high[11] == -4.0, "heights: level outside, deepest under him")
+
 
 func test_walk() -> void:
 	var a = load("res://scripts/core/hd/wii/actors.gd").new()

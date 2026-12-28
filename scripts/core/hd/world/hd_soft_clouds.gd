@@ -46,13 +46,20 @@ func step(feed: HdFeed, world: HdWorld) -> Array:
 				line[x] = maxf(line.get(x, -INF), y)
 	var out := []
 	var move := feed.piece_offset(false)
+	var whole := {}
+	if not lines.is_empty():
+		for row in feed.object_count():
+			var id := feed.object(row, HdFeed.Obj.ID)
+			if lines.has(id): whole[id] = [feed.object(row, HdFeed.Obj.X) / 4096.0, feed.object(row, HdFeed.Obj.PARAM)]
 	for id: int in lines:
 		var line := PackedVector2Array()
 		var at: Array = lines[id].keys()
 		at.sort()
 		for x: float in at: line.append(Vector2(x + move.x, lines[id][x] + move.y))
 		if line.size() < 2 or line[-1].x - line[0].x < 8.0: continue
-		_show(feed, id, line)
+		var ends := Vector2(line[0].x, line[-1].x)
+		if whole.has(id): ends = extent(whole[id][0], whole[id][1], ends, feed.ring * 16.0)
+		_show(feed, id, line, ends)
 		out.append(id)
 	for id: int in _clouds.keys():
 		var c: Dictionary = _clouds[id]
@@ -63,7 +70,15 @@ func step(feed: HdFeed, world: HdWorld) -> Array:
 	return out
 
 
-func _show(feed: HdFeed, id: int, line: PackedVector2Array) -> void:
+## The game cuts the strip off at the edge of the picture. How long the cloud really is follows from its first word. ring: width of a level without ends
+static func extent(x: float, word: int, seen: Vector2, ring: float) -> Vector2:
+	var long := ((word & 15) + 1) * 32.0 + 32.0
+	if ring > 0.0: x += roundf((seen.x + seen.y - 2.0 * x - long) / 2.0 / ring) * ring
+	if seen.x < x - 2.0 or seen.y > x + long + 2.0: return seen      # not what we think it is
+	return Vector2(x, x + long)
+
+
+func _show(feed: HdFeed, id: int, line: PackedVector2Array, ends: Vector2) -> void:
 	var c: Dictionary = _clouds.get(id, {})
 	if c.is_empty():
 		c = {"node": Node3D.new(), "body": MeshInstance3D.new(), "puffs": [], "line": PackedVector2Array(), "ends": Vector2.ZERO}
@@ -75,10 +90,9 @@ func _show(feed: HdFeed, id: int, line: PackedVector2Array) -> void:
 	c.step = feed.step
 	if c.line == line: return
 	c.line = line
-	var ends := Vector2(line[0].x, line[-1].x)
-	var high := heights(line)
+	var high := heights(line, ends)
 	_body(c, high, ends)
-	if c.ends != ends:                  # it comes into the picture, or there is more of it now
+	if c.ends != ends:
 		c.ends = ends
 		for p: Array in c.puffs: p[0].queue_free()
 		c.puffs = _puffs(ends)
@@ -91,13 +105,13 @@ func show_moment(feed: HdFeed, _t: float) -> void:
 
 
 ## How high the edge is at every STEP from its left end on.
-static func heights(line: PackedVector2Array) -> PackedFloat32Array:
+static func heights(line: PackedVector2Array, ends: Vector2) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	var count := ceili((line[-1].x - line[0].x) / STEP) + 1
+	var count := ceili((ends.y - ends.x) / STEP) + 1
 	out.resize(count)
 	var i := 0
 	for k in count:
-		var x := line[0].x + k * STEP
+		var x := ends.x + k * STEP
 		while i < line.size() - 2 and line[i + 1].x < x: i += 1
 		out[k] = lerpf(line[i].y, line[i + 1].y, clampf((x - line[i].x) / maxf(line[i + 1].x - line[i].x, 0.001), 0.0, 1.0))
 	return out
