@@ -5,11 +5,13 @@ extends Node
 ##   user://reports/log.txt            this session
 ##   user://reports/log-before.txt     the session before
 ##   user://reports/crash-*.txt        crash notes, the newest 10
+##   user://reports/crash_sent.txt     names of those that went along with a report
 
 const FOLDER := "user://reports/"
 const LOG := FOLDER + "log.txt"
 const BEFORE := FOLDER + "log-before.txt"
 const OPEN := FOLDER + "running.txt"
+const SENT := FOLDER + "crash_sent.txt"
 const CORE_LOG := "user://core/core.log"
 const LOG_MAX := 256 * 1024
 const KEEP := 10
@@ -187,10 +189,23 @@ func for_report() -> String:
 		out += "\n\nthe session before did not end normally:\n" + _tail(BEFORE)
 	if FileAccess.file_exists(FOLDER + "rom.txt"):       # another version of the DS game: what was found in it
 		out += "\n\nDS game:\n" + _tail(FOLDER + "rom.txt")
-	for file in DirAccess.get_files_at(FOLDER):
-		if file.begins_with("crash-") and Time.get_unix_time_from_system() - FileAccess.get_modified_time(FOLDER + file) < 86400.0:
-			out += "\n\n%s:\n%s" % [file, _tail(FOLDER + file)]
+	out += _new_notes()
 	return _clean(out).left(60000)
+
+
+## The crash notes of the last day, the newest first. Each one goes along once: later reports only name it.
+func _new_notes() -> String:
+	var out := ""
+	var sent := FileAccess.get_file_as_string(SENT).split("\n", false) if FileAccess.file_exists(SENT) else PackedStringArray()
+	var files := Array(DirAccess.get_files_at(FOLDER)).filter(func(file: String) -> bool:
+		return file.begins_with("crash-") and Time.get_unix_time_from_system() - FileAccess.get_modified_time(FOLDER + file) < 86400.0)
+	files.sort()
+	files.reverse()
+	for file: String in files:
+		out += "\n\n%s: came with an earlier report" % file if file in sent else "\n\n%s:\n%s" % [file, _tail(FOLDER + file)]
+	var f := FileAccess.open(SENT, FileAccess.WRITE)
+	if f: f.store_string("\n".join(files))
+	return out
 
 
 # ---------------------------------------------------------------- the running game
