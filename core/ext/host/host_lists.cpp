@@ -46,6 +46,7 @@ int link_zero_width;
 #pragma comment(linker, "/alternatename:_actors_read=_link_no_actors")
 #pragma comment(linker, "/alternatename:_coop_campaign=_link_no_campaign")
 #pragma comment(linker, "/alternatename:_coop_player_plays=_link_no_plays")
+#pragma comment(linker, "/alternatename:_coop_player_returns=_link_no_plays")
 #pragma comment(linker, "/alternatename:_deluxe_list=_link_no_deluxe")
 #pragma comment(linker, "/alternatename:_deluxe_item_kind=_link_no_kind")
 #pragma comment(linker, "/alternatename:_deluxe_box_pixels=_link_no_items")
@@ -586,7 +587,7 @@ static void pack_carry(LinkFrame *f) {
         }
 }
 
-// coop_who: the players of the campaign together, 4 numbers each: object, player (0 to 3), power, 1 = he plays. Missing = a game for one.
+// coop_who: the players of the campaign together, 4 numbers each: object, player (0 to 3), power, 1 = he plays, 2 = he floats back. Missing = a game for one.
 static void pack_who(LinkFrame *f) {
     if (!coop_campaign()) return;
     static ActorStep now;
@@ -595,7 +596,7 @@ static void pack_who(LinkFrame *f) {
     for (int i = 0, many = actors_read(&now); i < many && n < COOP_MAX_PLAYERS * 4; i++) {
         const ActorRecord &a = now.actor[i];
         if (!a.slot) continue;
-        const int32_t q[4] = {(int32_t) a.id, a.slot - 1, a.power, coop_player_plays(coop_player_object(a.slot - 1))};
+        const int32_t q[4] = {(int32_t) a.id, a.slot - 1, a.power, coop_player_returns(coop_player_object(a.slot - 1)) ? 2 : coop_player_plays(coop_player_object(a.slot - 1))};
         memcpy(row + n, q, sizeof q);
         n += 4;
     }

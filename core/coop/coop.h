@@ -126,6 +126,7 @@ int coop_others_play(int slot);   // 1 = another player is still in the level
 void coop_view_center(int slot);
 void coop_views_shared(void);
 int coop_player_plays(void *player);    // alive and in control of the level's rules, not floating back
+void coop_show_floating(void *object);
 int coop_player_returns(void *player);  // floating back
 int coop_player_numbers(int slot, int32_t *out);  // tests: the 33 numbers that coop_hash_part looks at, with his view
 int coop_player_carried(void *player);  // held up by another player

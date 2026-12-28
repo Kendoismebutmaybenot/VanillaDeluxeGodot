@@ -477,6 +477,13 @@ int coop_player_numbers(int slot, int32_t *out) {
     return sizeof all / sizeof all[0];
 }
 
+// The 3D styles put a bubble around him, so he does not have to blink. Only for the picture: core/platform/sys_wide.cpp takes it back
+void coop_show_floating(void *object) {
+    for (s32 i = 0; i < coop_players; i++) {
+        SlotPlayer *p = GetObjectBySlot(i);
+        if (p != NULL && p == object && coop_player_returns(p)) p->mIsVisible = 1;
+    }
+}
 int coop_player_returns(void *player) { return ((SlotPlayer *) player)->mActionFunc == &SlotPlayer::AdvanceCoopReturn; }
 
 // The things of a level stand still while somebody changes or goes through a door. Alone that ends with the player's next step,

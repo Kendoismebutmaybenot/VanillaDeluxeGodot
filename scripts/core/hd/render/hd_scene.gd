@@ -47,6 +47,7 @@ var doors := preload("res://scripts/core/hd/world/hd_doors.gd").new()           
 var stand_ins := preload("res://scripts/core/hd/world/hd_stand_ins.gd").new()            # the Blockhopper, the ? block with wings, the seesaw
 var slabs := preload("res://scripts/core/hd/world/hd_slabs.gd").new()                    # stone slabs that move, in towers and castles, and platforms
 var soft_clouds := preload("res://scripts/core/hd/world/hd_soft_clouds.gd").new()        # clouds one can walk on
+var float_bubbles := preload("res://scripts/core/hd/render/hd_float_bubbles.gd").new()   # around whoever floats back to the others
 var quality := HdLight.Quality.HIGH
 var _rom: NdsRom
 var _area := ""
@@ -89,6 +90,7 @@ func _init() -> void:
 	add_child(stand_ins)
 	add_child(slabs)
 	add_child(soft_clouds)
+	add_child(float_bubbles)
 
 
 func open(rom: PackedByteArray) -> void:
@@ -496,6 +498,7 @@ func _choose_place(on_map: bool) -> void:
 	stand_ins.visible = not on_map
 	slabs.visible = not on_map
 	soft_clouds.visible = not on_map
+	float_bubbles.visible = not on_map
 	if actors and "small" in actors: actors.small.scenery.visible = not on_map
 	light.sun.visible = not on_map
 	light.show_finish(is_visible_in_tree())
@@ -545,6 +548,7 @@ func step(core: RefCounted) -> void:
 	var better := func(n: String) -> bool: return actors != null and actors.library.source_of(n) != "ds"
 	pieces.hidden_models = doors.step(feed, world, better)
 	stand_ins.step(feed, world, better)
+	float_bubbles.step(feed)
 	pieces.update(feed)
 	liquids.update(feed)
 	sprites.hidden_objects = pieces.hidden_objects
@@ -588,6 +592,7 @@ func show_moment(t: float, window: Vector2) -> void:
 	stand_ins.show_moment(feed, t)
 	slabs.show_moment(feed, t)
 	soft_clouds.show_moment(feed, t)
+	float_bubbles.show_moment(feed, t)
 	if actors:
 		actors.show_moment(feed, t)
 	liquids.show_moment(feed, t, camera.position)
