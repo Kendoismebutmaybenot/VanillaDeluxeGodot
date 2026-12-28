@@ -48,10 +48,10 @@ func _spot(p: Dictionary) -> Vector2:
 		if c == null: return Vector2.INF
 		return c.unproject_position(Vector3(x, y, 0.0)) * view.get_viewport_rect().size / Vector2(get_viewport().get_visible_rect().size)
 	var eye: Array = view.st.keys.get("eye", [])
-	if eye.size() < 4 or int(eye[3]) <= 0 or not view.place.has("main"): return Vector2.INF
+	if eye.size() < 5 or int(eye[3]) <= 0 or not view.place.has("main"): return Vector2.INF
 	var main: Rect2 = view.place.main
 	var k: float = main.size.y / (float(eye[3]) / 4096.0)
-	var out := Vector2(main.get_center().x + (x - (eye[0] + eye[2] * 0.5) / 4096.0) * k, main.position.y + (float(eye[1]) / 4096.0 - y) * k)
+	var out := Vector2(main.position.x + float(eye[4]) * main.size.y / 192.0 + (x - float(eye[0]) / 4096.0) * k, main.position.y + (-y - float(eye[1]) / 4096.0) * k)      # y goes up, the top of the picture is counted down
 	return out if main.grow(-4.0).has_point(out) else Vector2.INF
 
 

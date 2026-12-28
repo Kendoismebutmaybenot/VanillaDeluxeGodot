@@ -3,6 +3,7 @@
 #include "deluxe.h"
 #include "ov010/slot_player.h"
 #include "platform.h"
+#include "wide.h"
 #include "types.h"
 #include "ov127/common.h"
 #include "autoload_2/approach_target_values.h"
@@ -304,9 +305,12 @@ extern "C" const char *hw_state_json(void) {
         int tries, ended, rival = visit_fight(&tries, &ended);
         n += snprintf(text + n, sizeof text - n, "\"open\":%d,\"rival\":[%d,%d,%d],", visit_first() + 1, rival, tries, ended);
     }
-    // What the camera of this player sees, for signs over the figures: left, top, width, height
-    if (gCurrentKind == 3 && coop_campaign())
-        n += snprintf(text + n, sizeof text - n, "\"eye\":[%d,%d,%d,%d],", gViewLeft[own], gViewTop[own], gViewWidth[own], gViewHeight[own]);
+    // What the camera of this player sees, for signs over the figures: left, top, width, height. Then where that begins in the wide picture, in dots of the DS
+    if (gCurrentKind == 3 && coop_campaign()) {
+        const WideView view = {wide_wanted, 1, 1, 0, WIDE_SIDES_BLACK, WIDE_HUD_KEEP, 0};
+        n += snprintf(text + n, sizeof text - n, "\"eye\":[%d,%d,%d,%d,%d],", gViewLeft[own], gViewTop[own], gViewWidth[own], gViewHeight[own],
+                      wide_wanted > 256 && wide_frame() != NULL ? (int) wide_origin(&view, NULL, NULL) : 0);
+    }
     n += snprintf(text + n, sizeof text - n, "\"players\":[");
     for (u32 k = 0; k < many; k++) {
         const u32 i = gLinkSessionKind != 0 ? k ^ own : k;  // Mario vs. Luigi: the own one first
