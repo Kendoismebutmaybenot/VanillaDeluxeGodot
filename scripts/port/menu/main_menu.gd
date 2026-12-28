@@ -179,7 +179,7 @@ func _show(s: int, animate := true) -> void:
 	if s == S.PLAYER:
 		var who := UiSettings.num("who")
 		own_cameras = who == CorePlayer.OWN_CAMERAS
-		sel = 1 if own_cameras else clampi(who - 1, 0, 3)
+		sel = 1 if own_cameras else 0 if who >= CorePlayer.TOADS else clampi(who - 1, 0, 3)
 		picked.clear()
 	_enter = now
 	_sel_at = now
@@ -925,9 +925,12 @@ func crew() -> int: return _crew
 var _crew := 1
 
 
-## The characters. One alone is Mario or Luigi, as in the original.
+## How many can be chosen. One alone is Mario or Luigi, as in the original, or one of the Toads.
+func _choice() -> int: return 4 if _crew == 1 else maxi(_crew, 2)
+
+
 func _build_who() -> void:
-	var there := maxi(_crew, 2)
+	var there := _choice()
 	_header = UiText.t("menu.who") if _crew == 1 else UiText.t("menu.who.of") % (picked.size() + 1)
 	var ground := MenuDraw.MID1 - 90
 	var step := minf(300.0, (V.x - 60.0) / there)
@@ -952,8 +955,8 @@ func _build_who() -> void:
 
 ## The next one who is free, from here on.
 func _free_from(at: int) -> int:
-	for n in maxi(_crew, 2):
-		if not picked.has((at + n) % maxi(_crew, 2)): return (at + n) % maxi(_crew, 2)
+	for n in _choice():
+		if not picked.has((at + n) % _choice()): return (at + n) % _choice()
 	return 0
 
 
@@ -1534,7 +1537,7 @@ func _accept() -> void:
 			_crew = sel + 1
 			picked.clear()
 			var last := UiSettings.num("crew")      # who the first one was the last time
-			_go(S.WHO, mini(last, maxi(_crew, 2) - 1))
+			_go(S.WHO, mini(last, _choice() - 1))
 		S.WHO:
 			if picked.has(sel):
 				UiSound.play("no")
@@ -1548,7 +1551,7 @@ func _accept() -> void:
 			UiSettings.put("crew", picked[0])
 			var places: Array[int] = []
 			if _crew > 1: places.assign(picked)
-			app.start_file(GAMES[game], file, picked[0] if _crew == 1 else CorePlayer.OWN_CAMERAS if _crew == 2 and own_cameras else _crew, places)
+			app.start_file(GAMES[game], file, [0, 1, CorePlayer.TOADS, CorePlayer.TOADS + 1][picked[0]] if _crew == 1 else CorePlayer.OWN_CAMERAS if _crew == 2 and own_cameras else _crew, places)
 
 
 func nav(a: StringName, _repeat := false) -> void:
@@ -1597,7 +1600,7 @@ func nav(a: StringName, _repeat := false) -> void:
 				_accept()
 		S.WHO:
 			if side:
-				sel = posmod(sel + step[a], maxi(_crew, 2))
+				sel = posmod(sel + step[a], _choice())
 				_moved()
 			elif a == &"accept":
 				_accept()

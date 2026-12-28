@@ -114,6 +114,7 @@ int coop_rules_slots(void);       // number of players for rules that differ in 
 int coop_limit_slots(int slot);   // bits of the players whose camera gets a limit that is set for this one
 int coop_purse(int slot);         // whose lives, coins and score
 void *coop_zone_player(int which, int zone);  // things that know two players: 0 = the first of them, 1 = the second
+extern int solo_look;               // the campaign alone: 0 = one of the brothers, 1 = Yellow Toad, 2 = Blue Toad (sys_start.cpp)
 extern int hw_paint;                // the 3D pictures: 1 = this is player 3, 2 = player 4 (core/hw/hw.h, coop_toad.cpp)
 int coop_view_of(int slot);         // whose view shows this player: with one picture for all the first one's
 int coop_own_cameras(void);         // 1 = the campaign with a camera for each player

@@ -31,6 +31,7 @@ func build() -> void:
 		if app.view.st.may & 2: list.insert(1, ["save", Color8(40, 120, 220), _ask.bind(CoreDsOptions.Wish.SAVE)])
 	if app.view.st.scene in ["level", "map"] and open.why_not() == "" and not open.is_guest():
 		list.insert(1, ["join", Color8(30, 150, 110), func(): app.push(JoinScreen.new())])
+	if app.can_change_who(): list.insert(1, ["who", Color8(230, 130, 30), _who])
 	if app.can_states(): list.insert(1, ["states", Color8(200, 150, 20), func(): app.push(StateScreen.new())])
 	if app.leave_text() != "pause.leave": note = 52.0
 	row = minf(ROW, (MenuDraw.H - 106.0 - 136.0 - note) / _rows(list.size()))      # the line of the buttons below stays free, also in a 16:10 window
@@ -38,6 +39,14 @@ func build() -> void:
 		add(UiItem.make(e[0], UiText.t("pause." + e[0]), e[1], e[2]))
 	prompts = [["updown", "select"], ["accept", "ok"], ["back", "pause.resume"]]
 	opened()
+
+
+## On the map he can become somebody else.
+func _who() -> void:
+	var names := ["name.mario", "name.luigi", "name.yellow", "name.blue"]
+	app.push(AskScreen.choose(UiText.t("menu.who"), range(4).map(func(i: int) -> Array: return [UiText.t(names[i]), PlayerLook.COLOURS[i], func() -> void:
+		CoreDsOptions.become(i)
+		app.resume()]) + [[UiText.t("back"), Color8(90, 90, 100), Callable()]], 4))
 
 
 ## The game does it as soon as it runs again.

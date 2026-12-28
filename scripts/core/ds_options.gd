@@ -17,6 +17,14 @@ static var _left := 0
 enum Wish { TO_MAP = 1, SAVE = 2 } # what our menu asks the game for, in place of the DS menu
 static var _wish := 0
 static var _wish_left := 0
+static var _who := -1               # another character for the one who plays alone, on the map: 0 Mario, 1 Luigi, 2 Yellow Toad, 3 Blue Toad
+static var _who_left := 0
+
+static func become(who: int) -> void:
+	if _playing() and not player.online:
+		_who = clampi(who, 0, 3)
+		_who_left = STEPS
+
 
 static func ask(what: Wish) -> void:
 	if _playing() and not player.online:
@@ -74,7 +82,7 @@ static func change(sound: int, buttons: int) -> void:
 
 ## Bits for the first pad of a step.
 static func pad_bits() -> int:
-	return _wish << 20 | (0 if _sent.is_empty() else 0x10000 | int(_sent.sound) << 17 | int(_sent.buttons) << 19)
+	return _wish << 20 | (0 if _who < 0 else 0x400000 | _who << 23) | (0 if _sent.is_empty() else 0x10000 | int(_sent.sound) << 17 | int(_sent.buttons) << 19)
 
 
 ## One more picture was sent to the running game.
@@ -82,6 +90,9 @@ static func sent() -> void:
 	if _wish_left > 0:
 		_wish_left -= 1
 		if _wish_left == 0: _wish = 0
+	if _who_left > 0:
+		_who_left -= 1
+		if _who_left == 0: _who = -1
 	if _left > 0:
 		_left -= 1
 		if _left == 0:

@@ -325,7 +325,7 @@ const TABLE := {
 	"state.busy": "游戏正在保存。请稍后再试。", "state.not_here": "这里不能使用即时存档。", "state.not_kept": "无法保存。",
 	"state.damaged": "这个存档已损坏，或是在另一台电脑上制作的。", "state.version": "这个存档是用另一个版本制作的。",
 	"state.rom": "这个存档属于另一个游戏文件。", "state.other": "这个存档的玩家人数或模式不同。",
-	"pause.map": "返回地图", "pause.save": "保存", "pause.saved": "已保存。", "pause.map.sure": "要返回地图吗？",
+	"pause.who": "更换角色", "pause.map": "返回地图", "pause.save": "保存", "pause.saved": "已保存。", "pause.map.sure": "要返回地图吗？",
 	"pause.resume": "继续", "pause.look": "风格", "pause.modes": "更多模式", "pause.front": "标题画面", "pause.options": "选项", "pause.controls": "操作", "pause.bug": "报告问题", "pause.menu": "主菜单", "pause.quit": "退出游戏",
 	"pause.leave": "上次保存之后的进度会丢失。离开游戏？",
 	# In the game

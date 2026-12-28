@@ -158,12 +158,13 @@ func start(rom: PackedByteArray) -> bool:
 ## Straight to the world map with one of the three save files. After start(). character: 0 Mario, 1 Luigi, 2 to 4 so many players
 ## together, OWN_CAMERAS: two, each with a console and a camera of his own.
 const OWN_CAMERAS := 5
+const TOADS := 8                 # alone as Yellow Toad, one more: as Blue Toad
 var deluxe_mode := false          # the game mode with more power-ups, see core/deluxe
 var opening := false              # an empty file begins with the scene at Peach's castle, as in the file menu of the original
 func start_file(file: int, character := 0, new_game := false) -> bool:
 	if core == null or not core.start_file(file, character + (16 if deluxe_mode else 0) + (32 if opening else 0), new_game):
 		return false
-	var many := 2 if character == OWN_CAMERAS else maxi(character, 1)
+	var many := 2 if character == OWN_CAMERAS else 1 if character >= TOADS else maxi(character, 1)
 	consoles = 2 if character == OWN_CAMERAS else 1
 	CoreInput.shared().party = many
 	CoreInput.shared().keep_seats(many > 2)       # nobody gets another figure because somebody's controller is gone

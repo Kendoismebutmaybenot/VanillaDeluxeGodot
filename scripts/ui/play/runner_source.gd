@@ -37,7 +37,7 @@ class Gate extends RefCounted:
 	func _more(pads: PackedInt32Array) -> void:
 		if blocked:
 			for i in pads.size():
-				pads[i] &= 0x3f0000           # the DS options of CoreDsOptions are no buttons
+				pads[i] &= 0x1ff0000          # the DS options of CoreDsOptions are no buttons
 		for i in 4:
 			pads[i] |= 0 if blocked else blow[i] << 12
 		var rest := PackedInt32Array([pens[1].x, pens[1].y, pens[2].x, pens[2].y, pens[3].x, pens[3].y])

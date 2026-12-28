@@ -77,7 +77,7 @@ extern "C" int host_no_state(int) { return LINK_STATE_NOT_HERE; }
 #pragma comment(linker, "/alternatename:_ra_idle=_host_no_stop")
 #pragma comment(linker, "/alternatename:_ra_close=_host_no_stop")
 #pragma comment(linker, "/alternatename:_deluxe_reset=_host_no_deluxe")
-extern "C" void host_play_one(const LinkInput *in) { hw_step(in->pad[0] & 0x3fffff, in->pen[0][0], in->pen[0][1]); }
+extern "C" void host_play_one(const LinkInput *in) { hw_step(in->pad[0] & 0x1ffffff, in->pen[0][0], in->pen[0][1]); }
 #pragma comment(linker, "/alternatename:_host_play=_host_play_one")
 #pragma comment(linker, "/alternatename:_net_host_close=_host_no_stop")
 #pragma comment(linker, "/alternatename:_net_host_open=_host_no_stop")
@@ -144,7 +144,7 @@ static int run(const LinkCommand *c) {
                 return error;
             }
             const int many = c->arg[1] >= 2 && c->arg[1] <= COOP_MAX_PLAYERS ? c->arg[1] : 1;  // 2 to 4 play the campaign together on this PC, Mario first
-            int result = core_start(c->arg[0], many > 1 ? 0 : c->arg[1], c->arg[2] | (c->arg[4] ? CORE_START_OPENING : 0));
+            int result = core_start(c->arg[0], many > 1 ? 0 : c->arg[1] >= 8 ? c->arg[1] - 6 : c->arg[1], c->arg[2] | (c->arg[4] ? CORE_START_OPENING : 0));
             if (result == 0) deluxe_reset(c->arg[3]);
             if (result == 0) ra_game_starts(many == 1 && !c->arg[3]);  // achievements only for one player in the original game
             if (result == 0 && many > 1) {

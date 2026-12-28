@@ -1171,7 +1171,8 @@ s32 WorldMap::DrawObject() {
         }
         const s32 front = coop_campaign() ? visit_first() : 0;  // PORT: open games, player 1 can have left
         if (front == 0) {
-        if (mCharacterModels[mCharacterIndex].mBodyRow[1] == 1) hw_paint = deluxe_power(0) << 2;  // PORT: Deluxe mode, the suit he wears
+        hw_paint = coop_campaign() ? 0 : solo_look;  // PORT: a Toad
+        if (mCharacterModels[mCharacterIndex].mBodyRow[1] == 1) hw_paint |= deluxe_power(0) << 2;  // PORT: Deluxe mode, the suit he wears
         mCharacterModels[mCharacterIndex].DrawWithMatrixAndScale(&drawMatrix, &mCharacterScale);
         hw_paint = 0;
         }
@@ -1431,6 +1432,10 @@ s32 WorldMap::AdvanceOnExecute() {
                 }
             }
         }
+    }
+    if (!coop_campaign() && mCharacterIndex != gCharacterIndex && mCharacterModels[mCharacterIndex].mAnimationIndex == 0) {  // PORT: another one was chosen in the menu. Both are here
+        mCharacterIndex = gCharacterIndex;
+        mCharacterModels[mCharacterIndex].StartAnimation(0, 0);
     }
     mCharacterModels[mCharacterIndex].AdvanceAnimationUnlessFrozen(mAnimationFreezeFlags);
     if (coop_campaign()) {  // PORT: coop, the partner does what the first one does

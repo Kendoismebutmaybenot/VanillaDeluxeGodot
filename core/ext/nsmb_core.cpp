@@ -111,7 +111,7 @@ LinkInput input_from(const void *const *args) {
     const gd::View pads(args[0]);
     if (pads.type == GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY)
         for (int i = 0; i < 4 && i < pads.size; i++) {
-            uint32_t b = (uint32_t) ((const int32_t *) pads.data)[i] & (i == 0 ? 0x3fffff : 0x7fff);  // 12..14: how strong he blows, 16..19: start_options
+            uint32_t b = (uint32_t) ((const int32_t *) pads.data)[i] & (i == 0 ? 0x1ffffff : 0x7fff);  // 12..14: how strong he blows, 16..24: start_options
             // Opposite directions cannot be pressed together on a DS.
             if ((b & 0x30) == 0x30) b &= ~0x30u;
             if ((b & 0xc0) == 0xc0) b &= ~0xc0u;

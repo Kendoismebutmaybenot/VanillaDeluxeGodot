@@ -327,7 +327,7 @@ const TABLES := {"en": {
 	"state.busy": "The game is saving right now. Try again in a moment.", "state.not_here": "Save states do not work here.", "state.not_kept": "The state could not be saved.",
 	"state.damaged": "This state is damaged, or it was made on another PC.", "state.version": "This state was made with another version of the game.",
 	"state.rom": "This state belongs to another game file.", "state.other": "This state is from a game with another number of players, or from another mode.",
-	"pause.map": "Return to Map", "pause.save": "Save", "pause.saved": "Saved.", "pause.map.sure": "Return to the map?",
+	"pause.who": "Change Character", "pause.map": "Return to Map", "pause.save": "Save", "pause.saved": "Saved.", "pause.map.sure": "Return to the map?",
 	"pause.resume": "Continue", "pause.look": "Style", "pause.modes": "More Modes", "pause.front": "Title Screen", "pause.options": "Options", "pause.controls": "Controls", "pause.bug": "Report a Bug", "pause.menu": "Main Menu", "pause.quit": "Quit Game",
 	"pause.leave": "Progress since your last save will be lost. Leave the game?",
 	# In the game

@@ -267,6 +267,7 @@ extern "C" const char *hw_state_json(void) {
                      gSaveCache.mCourseIndex, GetSlotLivesRemaining(own), GetCoinCount(own), GetScore(own), gTimeRemaining, core_left(), gCharacterIndex);
     n += snprintf(text + n, sizeof text - n, "\"ds_sound\":%u,\"ds_buttons\":%u,", gSaveCache.mSlotIndexBlock.mCaptureOutputLevel, gSaveCache.mSlotIndexBlock.mButtonLayout);
     if (gElapsedFrames - coop_search_turn >= 0 && gElapsedFrames - coop_search_turn < 3) n += snprintf(text + n, sizeof text - n, "\"search\":true,");
+    if (solo_look != 0 && gLinkSessionKind == 0 && !coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"look\":%d,", solo_look);  // alone as a Toad
     if (gCurrentKind == 385 && gMicState.mIsSampling != 0) n += snprintf(text + n, sizeof text - n, "\"blow\":true,");  // a minigame listens to the microphone
     if (gCurrentKind == 385) n += snprintf(text + n, sizeof text - n, "\"minigame\":%d,", running_minigame());
     n += write_panel(text + n, sizeof text - n);

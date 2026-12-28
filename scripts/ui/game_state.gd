@@ -80,7 +80,7 @@ func update(d: Dictionary) -> Array[String]:
 	var before := crew
 	var waited := waits
 	crew = []
-	look = PlayerLook.of(me)
+	look = clampi(_int(d, "look", 0), 0, 2) if me == 0 else PlayerLook.of(me)
 	together = clampi(_int(d, "together", 1), 1, 4)
 	var own := {}
 	if players is Array and players.size() > 0 and players[0] is Dictionary:

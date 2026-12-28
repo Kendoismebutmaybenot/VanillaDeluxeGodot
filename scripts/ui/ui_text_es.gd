@@ -326,7 +326,7 @@ const TABLE := {
 	"state.busy": "El juego está guardando. Inténtalo en un momento.", "state.not_here": "Aquí no funcionan los estados guardados.", "state.not_kept": "No se pudo guardar el estado.",
 	"state.damaged": "Este estado está dañado, o se hizo en otro PC.", "state.version": "Este estado se hizo con otra versión del juego.",
 	"state.rom": "Este estado es de otro archivo de juego.", "state.other": "Este estado es de una partida con otro número de jugadores, o de otro modo.",
-	"pause.map": "Volver al mapa", "pause.save": "Guardar", "pause.saved": "Guardado.", "pause.map.sure": "¿Volver al mapa?",
+	"pause.who": "Cambiar personaje", "pause.map": "Volver al mapa", "pause.save": "Guardar", "pause.saved": "Guardado.", "pause.map.sure": "¿Volver al mapa?",
 	"pause.resume": "Continuar", "pause.look": "Estilo", "pause.modes": "Más modos", "pause.front": "Pantalla de título", "pause.options": "Opciones", "pause.controls": "Controles", "pause.bug": "Reportar un error", "pause.menu": "Menú principal", "pause.quit": "Salir del juego",
 	"pause.leave": "Se perderá lo hecho desde la última vez que guardaste. ¿Salir del juego?",
 	# In the game

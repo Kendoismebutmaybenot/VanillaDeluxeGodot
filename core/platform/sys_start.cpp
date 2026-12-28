@@ -2,6 +2,7 @@
 // player leaves for the title. It calls the same game functions as the game's start-up screen and title menu.
 #include "platform.h"
 #include "visit.h"
+#include "coop.h"
 #include "types.h"
 #include "registers.h"
 #include "wireless_system_commands.h"
@@ -38,6 +39,7 @@ static BOOL sActive;   // this game was started by core_start
 static BOOL sPending;  // the first scene is still to come
 static BOOL sLeft;
 static s32 sFile, sCharacter, sNew, sOpening;
+int solo_look;  // see coop.h. Part of the game's memory, so save states and going back keep it
 static BOOL sOpeningRuns;  // the scene that was made last is the opening, also after the file menu of the original
 static s32 sMinigames;  // 1 = started with the minigames, 2 = their list was shown
 
@@ -57,14 +59,16 @@ static int start(u32 value) {
     sPending = value == RESET_TO_TITLE;
     sLeft = FALSE;
     sMinigames = 0;
+    solo_look = 0;
     return 0;
 }
 
 int core_start(int file, int character, int mode) {
-    if (file < 0 || file > 2 || character < 0 || character > 1 || mode < 0 || mode > 3) return 1;
+    if (file < 0 || file > 2 || character < 0 || character > 3 || mode < 0 || mode > 3) return 1;
     int error = start(RESET_TO_TITLE);
     sFile = file;
-    sCharacter = character;
+    sCharacter = character > 1 ? 0 : character;      // 2 and 3: the Toads have the movements of Mario
+    solo_look = character > 1 ? character - 1 : 0;
     sNew = (mode & CORE_START_NEW) != 0;
     sOpening = (mode & CORE_START_OPENING) != 0;
     return error;
@@ -140,6 +144,7 @@ extern "C" int start_minigames_page(void) {
 static u32 sOptions;
 static u32 sWish, sWishHeld, sWishFor;  // what our menu asks for: 1 back to the map, 2 save. How long it has waited for its moment
 static u32 sSaves;
+static u32 sWho, sWhoFor;               // another character for the one who plays alone: 1 + (0 Mario, 1 Luigi, 2 and 3 the Toads)
 enum { WISH_WAITS = 180 };
 
 void start_options(uint32_t pad_bits) {
@@ -147,6 +152,7 @@ void start_options(uint32_t pad_bits) {
     const u32 wish = pad_bits >> 20 & 3;
     if (wish != 0 && sWishHeld == 0) sWish = wish, sWishFor = 0;
     sWishHeld = wish;
+    if ((pad_bits >> 22 & 1) != 0) sWho = 1 + (pad_bits >> 23 & 3), sWhoFor = 0;
 }
 
 // What the pause menu of a level and the menu of the map offer at this moment, by the rules of the game: 1 = back to the map (only
@@ -179,8 +185,24 @@ static void do_wish(void) {
     sWish = 0;
 }
 
+// Only on the map, where he turns into the other one as soon as he stands still: everything else asks who plays when it begins
+static void do_who(void) {
+    if (sWho == 0) return;
+    if (++sWhoFor > WISH_WAITS || gLinkSessionKind != 0 || coop_campaign()) {
+        sWho = 0;
+        return;
+    }
+    if (gCurrentKind != KIND_MAP || gIsMapPaused != 0) return;
+    const u32 who = sWho - 1;
+    sWho = 0;
+    gCharacterIndex = who == 1 ? 1 : 0;
+    solo_look = who > 1 ? who - 1 : 0;
+    SetSoundCharacterIndex(gCharacterIndex);
+}
+
 extern "C" void start_options_apply(void) {  // the game's side, main/sound_requests.cpp. The same as its own pages do
     do_wish();
+    do_who();
     if (sOptions == 0) return;
     const u32 sound = sOptions >> 17 & 3, layout = sOptions >> 19 & 1;
     sOptions = 0;

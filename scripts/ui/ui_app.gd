@@ -494,6 +494,11 @@ func can_states() -> bool:
 	return view.game != null and online_with == null and not open_play.on() and view.game.consoles() < 2 and not playing_minigames() and view.st.battle.is_empty() and view.st.scene in ["level", "map"]
 
 
+## Alone on the map: Mario, Luigi and the Toads can change places.
+func can_change_who() -> bool:
+	return view.game != null and online_with == null and not open_play.on() and view.game.consoles() < 2 and not playing_minigames() and view.st.battle.is_empty() and view.st.scene == "map" and view.st.together == 1
+
+
 ## Puts the running game into a place. "" or the key of the text that says why not.
 func save_state(n: int) -> String:
 	if not can_states(): return "state.not_here"

@@ -3,7 +3,7 @@ extends Node
 ## (core/net/tests/book_server.cpp). Nothing leaves this PC.
 ##   VD_NAME=name of this copy  VD_OUT=its folder  VD_MEET=common folder  VD_BOOK=127.0.0.1:port  VD_ROM=path of the ROM  VD_SAVE=a .sav for file 1
 ##   VD_STEPS="file 0; join 2; company 1 40; play 20; shot a; leave"
-## Steps: coderoom, closeroom, type room|closed|other (rooms with six letters: the answer the friend gets), version X (this copy says it is X) | options SECONDS (into the options and back), walks SECONDS (does the figure move?) | home SEAT and block SEAT (0 = first player) | own SECONDS (until he plays his own game) | file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
+## Steps: coderoom, closeroom, type room|closed|other (rooms with six letters: the answer the friend gets), version X (this copy says it is X), name X (what the others read) | options SECONDS (into the options and back), walks SECONDS (does the figure move?) | home SEAT and block SEAT (0 = first player) | own SECONDS (until he plays his own game) | file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
 ##   company N SECONDS | play SECONDS | leave | cut SECONDS | kill | menu SECONDS | page (who can join) | shot NAME | wait SECONDS | mark NAME | until NAME SECONDS
 ##   host SECONDS (until this PC keeps the game) | room N | enter | again (as at the start of the program) | closed SECONDS (until no game runs) | bad "30 5 0.02"
 
@@ -176,6 +176,7 @@ func _do(w: PackedStringArray) -> void:
 		"shot": await shot(w[1])
 		"style": app.choose_style(int(n))
 		"room", "enter": await _room(w[0] == "room", int(n), w.size() > 2)
+		"name": UiSettings.values.nick = w[1]
 		"version": ProjectSettings.set_setting("application/config/version", w[1])
 		"coderoom":                   # a room with six letters, not started. The letters lie in the file "rcode"
 			var m := MainMenu.at_state(MainMenu.S.ONLINE)
