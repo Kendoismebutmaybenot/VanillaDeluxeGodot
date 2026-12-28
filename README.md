@@ -130,8 +130,8 @@ Knitted Wool or Papercraft, only work as a whole.
 |---|---|
 | ![World map](docs/screenshots/map.jpg) | ![World 8 castle](docs/screenshots/castle.jpg) |
 | World map | World 8 castle |
-| ![World 3](docs/screenshots/water.jpg) | ![World 3 tower in co-op](docs/screenshots/tower.jpg) |
-| World 3 | World 3 tower in co-op |
+| ![World 3](docs/screenshots/water.jpg) | ![World 3 tower](docs/screenshots/tower.jpg) |
+| World 3 | World 3 tower |
 | ![World 7](docs/screenshots/mushrooms.jpg) | ![Map of World 5](docs/screenshots/snowmap.jpg) |
 | World 7 | Map of World 5 |
 
@@ -150,8 +150,8 @@ Knitted Wool or Papercraft, only work as a whole.
 | Title screen | Main menu |
 | ![Files, for Vanilla and for Deluxe](docs/screenshots/menu-files.jpg) | ![Play Together: online or on one PC](docs/screenshots/menu-together.jpg) |
 | Files, for Vanilla and for Deluxe | Play Together: online or on one PC |
-| ![Mario, Luigi or both](docs/screenshots/menu-player.jpg) | ![Video options](docs/screenshots/menu-video.jpg) |
-| Mario, Luigi or both | Video options |
+| ![One to four players](docs/screenshots/menu-player.jpg) | ![Video options](docs/screenshots/menu-video.jpg) |
+| One to four players | Video options |
 | ![Every button can be changed](docs/screenshots/menu-controls.jpg) | ![The menu over the game](docs/screenshots/menu-pause.jpg) |
 | Every button can be changed | The menu over the game |
 
