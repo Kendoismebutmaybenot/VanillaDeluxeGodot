@@ -39,7 +39,7 @@ const TABLE := {
 	"title.by": "Seimy 与 Hero88go 制作", "title.press": "请按任意键",
 	# Main menu
 	"menu.game": "选择游戏", "menu.story": "马力欧游戏", "menu.mvl": "一起玩", "menu.mini": "小游戏", "menu.options": "选项",
-	"menu.files": "选择存档", "menu.player": "选择角色", "menu.two": "2 名玩家", "menu.cameras": "镜头", "menu.cameras.one": "共用镜头", "menu.cameras.own": "各自镜头",
+	"menu.files": "选择存档", "menu.player": "玩家人数", "menu.one": "1 名玩家", "menu.players": "人数", "menu.who": "选择角色！", "menu.who.of": "玩家 %d：选择角色！", "menu.two": "2 名玩家", "menu.cameras": "镜头", "menu.cameras.one": "共用镜头", "menu.cameras.own": "各自镜头",
 	"menu.own.info": "每位玩家都有自己的画面，就像两台 DS。镜头只跟随自己。", "menu.three": "3 名玩家", "menu.four": "4 名玩家", "menu.nopad": "请连接手柄", "menu.keys": "键盘", "menu.both.info": "按住冲刺键可以抱起对方，松开就扔出去。", "menu.remap": "操作", "menu.sound": "音乐试听",
 	"menu.story.info": "冒险穿越 8 个世界！", "menu.mvl.info": "合作冒险、马力欧 VS 路易吉和小游戏，联机或在这台电脑上。",
 	"menu.mini.info": "26 个 2 到 4 人的小游戏，还有单人小游戏。", "menu.options.info": "画面、声音、操作等。",
@@ -47,7 +47,7 @@ const TABLE := {
 	"menu.char": "角色", "menu.skin": "外观", "menu.ready": "准备好了！", "menu.setting": "设置", "menu.song": "乐曲",
 	"menu.play": "播放", "menu.playing": "正在播放",
 	"menu.erase.sure": "删除存档 %d？", "menu.erased": "存档 %d 已删除", "menu.copied": "已复制到存档 %d", "menu.nofree": "没有空存档",
-	"menu.quit.sure": "退出游戏？", "name.mario": "马力欧", "name.luigi": "路易吉",
+	"menu.quit.sure": "退出游戏？", "name.mario": "马力欧", "name.luigi": "路易吉", "name.yellow": "黄奇诺比奥", "name.blue": "蓝奇诺比奥",
 	"skin.classic": "经典", "skin.fire": "火焰", "skin.retro": "复古", "skin.gold": "黄金",
 	"mode.vanilla": "Vanilla", "mode.deluxe": "Deluxe", "mode.world": "世界 %d", "mode.new": "新！",
 	"mode.vanilla.info": "Vanilla：原版游戏。",

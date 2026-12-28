@@ -3,7 +3,7 @@
 Several players in one game: Mario vs. Luigi for two (two views, as on two consoles) and the campaign for 2 to 4 (one picture for all). Players 3 and 4 are Yellow Toad and Blue Toad. Code: `core/coop`, hooks in `core/game` marked `PORT: coop`. When it is off, the game is the original, step for step.
 
 ## How to start
-- On one PC: Select a File, then **2, 3 or 4 Players** on the page Choose a Player. The first controller is player 1 and so on, the keyboard is the one after the last controller. A choice on the page Controls, Players always counts.
+- On one PC: Select a File, then **2, 3 or 4 Players**, then every player chooses a character (`CoreInput.places`: his controller moves that one). The first controller is player 1 and so on, the keyboard is the one after the last controller. A choice on the page Controls, Players always counts.
 - Online: Play Together, Online, Game: **Co-op, File 1 to 3**. Up to four players on any number of PCs (1 + 1 + 1 + 1, 2 + 2, 3 + 1, 2 + 1 ...), with the seats of the minigames (docs/ONLINE.md). The host's file travels to the friends, and only the host's file keeps the progress.
 
 ## Who is who, for the display

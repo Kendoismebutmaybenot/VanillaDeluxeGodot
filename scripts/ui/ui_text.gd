@@ -40,7 +40,7 @@ const TABLES := {"en": {
 	"title.by": "by Seimy and Hero88go", "title.press": "Press any button",
 	# Main menu
 	"menu.game": "Select a Game", "menu.story": "Mario Game", "menu.mvl": "Play Together", "menu.mini": "Minigames", "menu.options": "Options",
-	"menu.files": "Select a File", "menu.player": "Choose a Player", "menu.two": "2 Players", "menu.cameras": "Camera", "menu.cameras.one": "One Camera", "menu.cameras.own": "Own Cameras",
+	"menu.files": "Select a File", "menu.player": "Number of Players", "menu.one": "1 Player", "menu.players": "Players", "menu.who": "Choose a Character!", "menu.who.of": "Player %d: Choose a Character!", "menu.two": "2 Players", "menu.cameras": "Camera", "menu.cameras.one": "One Camera", "menu.cameras.own": "Own Cameras",
 	"menu.own.info": "Each player has a picture of their own, as on two DS consoles. The camera follows only them.", "menu.three": "3 Players", "menu.four": "4 Players", "menu.nopad": "Connect a controller", "menu.keys": "Keyboard", "menu.both.info": "Pick each other up with the run button, let go to throw.", "menu.remap": "Controls", "menu.sound": "Sound Test",
 	"menu.story.info": "Play through 8 worlds!", "menu.mvl.info": "Co-op, Mario Vs. Luigi and minigames, online or on this PC.",
 	"menu.mini.info": "26 games for 2 to 4 players, and those for one.", "menu.options.info": "Video, audio, controls and more.",
@@ -48,7 +48,7 @@ const TABLES := {"en": {
 	"menu.char": "Character", "menu.skin": "Skin", "menu.ready": "Ready!", "menu.setting": "Setting", "menu.song": "Song",
 	"menu.play": "Play", "menu.playing": "Playing",
 	"menu.erase.sure": "Erase File %d?", "menu.erased": "File %d erased", "menu.copied": "Copied to File %d", "menu.nofree": "No empty file",
-	"menu.quit.sure": "Quit the game?", "name.mario": "Mario", "name.luigi": "Luigi",
+	"menu.quit.sure": "Quit the game?", "name.mario": "Mario", "name.luigi": "Luigi", "name.yellow": "Yellow Toad", "name.blue": "Blue Toad",
 	"skin.classic": "Classic", "skin.fire": "Fire", "skin.retro": "Retro", "skin.gold": "Gold",
 	"mode.vanilla": "Vanilla", "mode.deluxe": "Deluxe", "mode.world": "World %d", "mode.new": "NEW!!",
 	"mode.vanilla.info": "Vanilla: the original game.",

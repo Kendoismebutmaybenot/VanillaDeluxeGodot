@@ -196,7 +196,14 @@ func describe_devices() -> Array[Dictionary]:
 
 ## Whose buttons a device gives, 0 = player 1. A choice made on the Players page always counts. With two players the rest is
 ## shared out: the first controller is player 1, the next one player 2. With one controller the keyboard is player 2.
+## Which character this device moves. In co-op on this PC every player has chosen one, see MainMenu._build_who.
+var places: Array[int] = []
 func seat(d: CoreDevice) -> int:
+	var player := _seat(d)
+	return places[player] if player < places.size() else player
+
+
+func _seat(d: CoreDevice) -> int:
 	if not _kept.is_empty(): return _kept_seat(d)
 	if d.player > 0 or party < 2:
 		return maxi(d.player - 1, 0)

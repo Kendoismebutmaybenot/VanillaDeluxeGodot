@@ -289,10 +289,12 @@ func game_running() -> bool:
 
 
 ## Starts file 0 to 2 of a game with Mario (0), Luigi (1) or 2 to 4 players, straight to the world map when the core can do that.
-func start_file(mode: String, file: int, player: int) -> void:
+## places: who each player chose, 0 Mario, 1 Luigi, 2 Yellow Toad, 3 Blue Toad. Empty: in this order.
+func start_file(mode: String, file: int, player: int, places: Array[int] = []) -> void:
 	UiSettings.put("file", file)
 	UiSettings.put("who", player)
 	play_mode(mode)
+	CoreInput.shared().places = places
 	if view.game and not view.game.open_file(file, player):
 		toast(UiText.t("hud.own_menu") % (file + 1))
 	elif view.game:
@@ -335,6 +337,7 @@ func start_versus() -> void:
 ## Starts the game at its own title screen.
 func play_mode(mode: String) -> void:
 	_minigames = false
+	CoreInput.shared().places = []
 	var g: GameSource = make_source.call() if make_source.is_valid() else RunnerSource.new()
 	g.online = online_with
 	g.online_file = online_file if online_with else -1

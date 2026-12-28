@@ -67,7 +67,7 @@ In Deluxe, some blocks that hold a Fire Flower in Vanilla hold one of the three 
 Deluxe also has a **spin** on R: on the ground it is a spin jump, in the air one quick turn that holds you up for a moment. L still moves the camera.
 
 ## Two, three and four players
-- **The adventure on one PC:** choose a file, then **2 Players**, **3 Players** or **4 Players** on the page Choose a Player. Everybody needs a controller, and the keyboard counts as one. The page shows who has which one. You can plug in more at any time, also in a level.
+- **The adventure on one PC:** choose a file, then **2 Players**, **3 Players** or **4 Players**, and then every player chooses a character: Mario, Luigi, the Yellow Toad or the Blue Toad. Everybody needs a controller, and the keyboard counts as one. The page shows who has which one. You can plug in more at any time, also in a level.
 
   | Player | Figure |
   |---|---|
@@ -78,7 +78,7 @@ Deluxe also has a **spin** on R: on the ground it is a spin jump, in the air one
 
   All play in one picture and share lives and coins, and everybody has a stored item of his own. Somebody else shall have another controller? Options, Controls, Players.
 - **The flag:** when one of you takes it, the others have a moment to reach it, too. **Pipes:** when one goes into a pipe, the others can come after. Whoever does not is taken along.
-- **A camera each, for two on one PC:** on the page Choose a Player, take 2 Players and press Up or Down (or click **One Camera**). Both then have both screens of a DS for themselves and can walk apart.
+- **A camera each, for two on one PC:** on the page with the number of players, take 2 Players and press Up or Down (or click **One Camera**). Both then have both screens of a DS for themselves and can walk apart.
 - **Mario vs. Luigi and minigames on one PC:** Select a Game, **Play Together**, then **Mario Vs. Luigi** or **Minigames**.
 - **Online:** Select a Game, **Play Together**, **Online**. Choose the game there: co-op for 2 to 4 (and the file you want to go on with), Mario vs. Luigi or minigames for up to four players. Then:
   1. One of you takes **Create a Room** and gets a code of six letters and digits, for example K7QX9M. Send it, or just say it.

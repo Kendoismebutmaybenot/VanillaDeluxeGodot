@@ -10,7 +10,7 @@ extends UiScreen
 const K := preload("res://scripts/port/menu/menu_kit.gd")
 const P := preload("res://scripts/port/menu/menu_paint.gd")
 
-enum S { TITLE, GAME, FILES, PLAYER, ONLINE, OPTIONS, REMAP, SOUND, LOOK, MINI, WITH }
+enum S { TITLE, GAME, FILES, PLAYER, ONLINE, OPTIONS, REMAP, SOUND, LOOK, MINI, WITH, WHO }
 
 const M := MenuDraw.M
 const BAND := MenuDraw.BAND_T
@@ -177,9 +177,10 @@ func _show(s: int, animate := true) -> void:
 	for p in back_parts:
 		p.queue_redraw()
 	if s == S.PLAYER:
-		sel = UiSettings.num("who")
-		own_cameras = sel == CorePlayer.OWN_CAMERAS
-		if own_cameras: sel = 2
+		var who := UiSettings.num("who")
+		own_cameras = who == CorePlayer.OWN_CAMERAS
+		sel = 1 if own_cameras else clampi(who - 1, 0, 3)
+		picked.clear()
 	_enter = now
 	_sel_at = now
 	_say_text = ""
@@ -197,6 +198,7 @@ func _fill() -> void:
 		S.GAME: _build_game()
 		S.FILES: _build_files()
 		S.PLAYER: _build_player()
+		S.WHO: _build_who()
 		S.ONLINE: online.fill()
 		S.MINI: _build_mini()
 		S.WITH: _build_with()
@@ -860,8 +862,13 @@ func _copy_file() -> void:
 
 # --- Choose a Player ----------------------------------------------------------------------------
 
-const CHOICES := 5              # Mario, Luigi, 2, 3 and 4 players
+## First how many play, then everybody chooses who he is, as in New Super Mario Bros. U Deluxe. What a player chose is really his: his
+## controller moves that character (CoreInput.places).
+const CHOICES := 4              # players
 var own_cameras := false        # two players, each with a picture of his own
+var picked: Array[int] = []     # who the players before this one chose: 0 Mario, 1 Luigi, 2 Yellow Toad, 3 Blue Toad
+const NAMES := ["name.mario", "name.luigi", "name.yellow", "name.blue"]
+const APART := [0.0, 1.0, 2.2, 3.55]            # places of the figures in a row: the Toads have wide caps
 
 func _build_player() -> void:
 	_header = UiText.t("menu.player")
@@ -869,40 +876,74 @@ func _build_player() -> void:
 	var step := minf(300.0, (V.x - 60.0) / CHOICES)
 	for i in range(CHOICES).filter(func(n: int) -> bool: return n != sel) + [sel]:       # the chosen one stands in front
 		var on: bool = i == sel
-		var many := maxi(1, i)                 # so many play
-		var cx: float = V.x / 2.0 + (i - 2) * step
+		var many: int = i + 1
+		var cx: float = V.x / 2.0 + (i - 1.5) * step
 		if on:
 			_p(Rect2(cx - 300, 191, 600, 399), 0, "", func(d: MenuDraw): _glow(d, Vector2(300, 180)))
-		var big: float = [0.36, 0.33, 0.29, 0.25][many - 1] if on else [0.3, 0.26, 0.23, 0.2][many - 1]
-		var gap: float = [0.0, 106.0, 84.0, 68.0][many - 1] if on else [0.0, 82.0, 58.0, 44.0][many - 1]
-		var row: float = gap * [0.0, 1.0, 2.2, 3.55][many - 1]         # the Toads have wide caps
-		var x := func(p: int) -> float: return 200.0 + gap * [0.0, 1.0, 2.2, 3.55][p] - row / 2.0 - (maxf(0.0, cx + row / 2.0 + 330.0 * big - V.x + 12.0) if on else 0.0)      # nobody stands outside
+		var big: float = [0.36, 0.33, 0.29, 0.25][i] if on else [0.3, 0.26, 0.23, 0.2][i]
+		var gap: float = [0.0, 106.0, 84.0, 68.0][i] if on else [0.0, 82.0, 58.0, 44.0][i]
+		var row: float = gap * APART[i]
+		var x := func(p: int) -> float: return 200.0 + gap * APART[p] - row / 2.0 - (maxf(0.0, cx + row / 2.0 + 330.0 * big - V.x + 12.0) if on else 0.0)      # nobody stands outside
 		_p(Rect2(cx - 200, 200, 400, 380), 0, "char" if on else "", func(d: MenuDraw):
-			for p in range(many - 1, -1, -1): _draw_character(d, p if many > 1 else i, Vector2(x.call(p), ground - 200), big, not on))
+			for p in range(many - 1, -1, -1): _draw_character(d, p, Vector2(x.call(p), ground - 200), big, not on))
 		_p(Rect2(cx - step / 2.0, 200, step, 380), 0, "", func(_d: MenuDraw): pass, _accept if on else _hover.bind(i), _hover.bind(i))
-		var name: String = [UiText.t("name.mario"), UiText.t("name.luigi"), UiText.t("menu.two"), UiText.t("menu.three"), UiText.t("menu.four")][i]
-		if on:
-			_p(Rect2(cx - 125, 512, 250, 70), 3, "pop", _draw_plate.bind(name), Callable(), Callable(), "plate%d_%d" % [i, skin])
-			if i < 2 and SKINS.size() > 1: _skins(i, cx + 215)
-			var high := 700.0 * big              # so far above the ground is the top of his cap
-			for p in many:
-				var w := 80.0 if many == 1 else 58.0
-				_p(Rect2(cx - 200 + x.call(p) - w / 2.0, ground - high - 44.0 if many > 1 else 193.0, w, 46 if many == 1 else 36), 4, "tag", func(d: MenuDraw):
-					d.bar(Rect2(0, 0, w, 46 if many == 1 else 36), PlayerLook.COLOURS[p] if many > 1 else Color8(220, 40, 40))
-					d.text("%dP" % (p + 1), Vector2(w / 2.0, 23 if many == 1 else 18), 0.5 if many == 1 else 0.38, MenuDraw.ORANGE if many == 1 else MenuDraw.WHITE2, 1, 1))
-		else:
-			_p(Rect2(cx - step / 2.0 + 8, 520, step - 16, 56), 3, "", func(d: MenuDraw): d.info(name, Rect2(0, 0, step - 16, 56), 0.5), Callable(), _hover.bind(i))
-	if sel > 1:                                # who plays with what, as in the minigames
-		var w := minf(290.0, (V.x - 2 * M - 30.0) / 4.0)
-		for p in sel:
-			_p(Rect2(V.x / 2.0 + (p - sel / 2.0) * (w + 10.0) + 5.0, 590, w, 44), 2, "", _draw_hand.bind(p, sel, w)).live = true
-		if sel == 2:                           # one picture for both, or one for each
+		var name: String = UiText.t(["menu.one", "menu.two", "menu.three", "menu.four"][i])
+		if on: _p(Rect2(cx - 125, 512, 250, 70), 3, "pop", _draw_plate.bind(name), Callable(), Callable(), "plate%d_%d" % [i, skin])
+		else: _p(Rect2(cx - step / 2.0 + 8, 520, step - 16, 56), 3, "", func(d: MenuDraw): d.info(name, Rect2(0, 0, step - 16, 56), 0.5), Callable(), _hover.bind(i))
+	if sel > 0:                                # who plays with what, as in the minigames
+		_hands(sel + 1)
+		var w := _hand_width()
+		if sel == 1:                           # one picture for both, or one for each
 			var word := UiText.t("menu.cameras.own" if own_cameras else "menu.cameras.one")
 			_p(Rect2(V.x / 2.0 + w + 24.0, 586, minf(300.0, V.x / 2.0 - w - 24.0 - M), 52), 3, "", func(d: MenuDraw):
 				d.pill(word, Color8(120, 70, 200) if own_cameras else Color8(40, 120, 220), Rect2(0, 0, minf(300.0, V.x / 2.0 - w - 24.0 - M), 52), 0.42, true), _turn_cameras).sig = word
-		_note(UiText.t("menu.own.info" if sel == 2 and own_cameras else "menu.both.info"))
-	if sel == 2: _hints = [["sides", "menu.char"], ["updown", "menu.cameras"], ["accept", "menu.start"]]
-	else: _hints = [["sides", "menu.char"], ["accept", "menu.start"]] if SKINS.size() < 2 else [["sides", "menu.char"], ["updown", "menu.skin"], ["accept", "menu.start"]]
+		_note(UiText.t("menu.own.info" if sel == 1 and own_cameras else "menu.both.info"))
+	_hints = [["sides", "menu.players"], ["updown", "menu.cameras"], ["accept", "ok"]] if sel == 1 else [["sides", "menu.players"], ["accept", "ok"]]
+
+
+func _hand_width() -> float: return minf(290.0, (V.x - 2 * M - 30.0) / 4.0)
+
+func _hands(players: int) -> void:
+	var w := _hand_width()
+	for p in players:
+		_p(Rect2(V.x / 2.0 + (p - players / 2.0) * (w + 10.0) + 5.0, 590, w, 44), 2, "", _draw_hand.bind(p, players, w)).live = true
+
+
+## So many play, as chosen on the page before.
+func crew() -> int: return _crew
+var _crew := 1
+
+
+## The characters. One alone is Mario or Luigi, as in the original.
+func _build_who() -> void:
+	var there := maxi(_crew, 2)
+	_header = UiText.t("menu.who") if _crew == 1 else UiText.t("menu.who.of") % (picked.size() + 1)
+	var ground := MenuDraw.MID1 - 90
+	var step := minf(300.0, (V.x - 60.0) / there)
+	for i in range(there).filter(func(n: int) -> bool: return n != sel) + [sel]:
+		var on: bool = i == sel
+		var by := picked.find(i)               # the player who has him already
+		var cx: float = V.x / 2.0 + (i - (there - 1) / 2.0) * step
+		if on: _p(Rect2(cx - 300, 191, 600, 399), 0, "", func(d: MenuDraw): _glow(d, Vector2(300, 180)))
+		_p(Rect2(cx - 200, 200, 400, 380), 0, "char" if on else "", func(d: MenuDraw): _draw_character(d, i, Vector2(200, ground - 200), 0.36 if on else 0.3, not on and by < 0))
+		_p(Rect2(cx - step / 2.0, 200, step, 380), 0, "", func(_d: MenuDraw): pass, _accept if on else _hover.bind(i), _hover.bind(i))
+		var name := UiText.t(NAMES[i])
+		if on: _p(Rect2(cx - 125, 512, 250, 70), 3, "pop", _draw_plate.bind(name), Callable(), Callable(), "plate%d_%d" % [i, skin])
+		else: _p(Rect2(cx - step / 2.0 + 8, 520, step - 16, 56), 3, "", func(d: MenuDraw): d.info(name, Rect2(0, 0, step - 16, 56), 0.5), Callable(), _hover.bind(i))
+		if by >= 0 or on:
+			var p := by if by >= 0 else picked.size()
+			_p(Rect2(cx - 40, 193, 80, 46), 4, "tag" if by < 0 else "", func(d: MenuDraw):
+				d.bar(Rect2(0, 0, 80, 46), PlayerLook.COLOURS[p] if _crew > 1 else Color8(220, 40, 40))
+				d.text("%dP" % (p + 1), Vector2(40, 23), 0.5, MenuDraw.WHITE2 if _crew > 1 else MenuDraw.ORANGE, 1, 1))
+	if _crew > 1: _hands(_crew)
+	_hints = [["sides", "menu.char"], ["accept", "menu.start" if picked.size() == _crew - 1 else "ok"]]
+
+
+## The next one who is free, from here on.
+func _free_from(at: int) -> int:
+	for n in maxi(_crew, 2):
+		if not picked.has((at + n) % maxi(_crew, 2)): return (at + n) % maxi(_crew, 2)
+	return 0
 
 
 ## Number of a player in his colour, and his controller. The one who has none is told to connect one: that is possible at any time.
@@ -1445,12 +1486,23 @@ func _accept() -> void:
 			file = sel
 			_go(S.PLAYER)
 		S.PLAYER:
-			if skin != 0:
+			UiSound.play("decide")
+			_crew = sel + 1
+			picked.clear()
+			var last := UiSettings.num("crew")      # who the first one was the last time
+			_go(S.WHO, mini(last, maxi(_crew, 2) - 1))
+		S.WHO:
+			if picked.has(sel):
 				UiSound.play("no")
-				_say(UiText.t("later"))
 				return
 			UiSound.play("decide")
-			app.start_file(GAMES[game], file, CorePlayer.OWN_CAMERAS if sel == 2 and own_cameras else sel)
+			picked.append(sel)
+			if picked.size() < _crew:
+				sel = _free_from(0)
+				_build()
+				return
+			UiSettings.put("crew", picked[0])
+			app.start_file(GAMES[game], file, picked[0] if _crew == 1 else CorePlayer.OWN_CAMERAS if _crew == 2 and own_cameras else _crew, picked.duplicate() if _crew > 1 else [] as Array[int])
 
 
 func nav(a: StringName, _repeat := false) -> void:
@@ -1491,11 +1543,15 @@ func nav(a: StringName, _repeat := false) -> void:
 		S.PLAYER:
 			if side:
 				sel = posmod(sel + step[a], CHOICES)
-				skin = 0
 				_moved()
 			elif step.has(a):
-				if sel < 2: _step_skin(step[a])
-				elif sel == 2: _turn_cameras()
+				if sel == 1: _turn_cameras()
+			elif a == &"accept":
+				_accept()
+		S.WHO:
+			if side:
+				sel = posmod(sel + step[a], maxi(_crew, 2))
+				_moved()
 			elif a == &"accept":
 				_accept()
 		S.ONLINE:
@@ -1536,6 +1592,11 @@ func back() -> void:
 		S.MINI: _go(S.GAME, 2)
 		S.WITH: _go(S.GAME, 1)
 		S.PLAYER: _go(S.FILES, file)
+		S.WHO:
+			if picked.is_empty(): _go(S.PLAYER)
+			else:
+				sel = picked.pop_back()
+				_build()
 		S.ONLINE:
 			online.back()
 		S.LOOK:
