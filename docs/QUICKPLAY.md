@@ -76,7 +76,8 @@ each other how far their records go. The one who came first goes on with the lon
 * Whoever keeps a note for others in the address book sees the address of the PC that wrote it. That is how that network works.
 * Somebody could overwrite a shelf. The hosts look and write themselves again.
 * When the host is gone and two guests have no way to each other, each of them plays on alone.
-* Rooms with a camera for each player ("Own Cameras") still use the older engine: there the game ends when somebody leaves.
+* Rooms with a camera for each player ("Own Cameras") still use the older engine: when the friend leaves, the host plays on. When the host leaves,
+  the game ends, and nobody can join while it runs.
 * Save files of the first player are not continued by the others (see above).
 
 ## Testing

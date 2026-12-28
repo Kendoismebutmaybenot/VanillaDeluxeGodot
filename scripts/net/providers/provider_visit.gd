@@ -23,7 +23,7 @@ func seek(code_of := "", rival := false) -> void:
 	OpenPlay.prepare(link, player_name)
 	if link.core == null: return _fail(link.error())
 	if link.command("visit code %s 1" % code_of if code_of != "" else "visit seek %d" % int(rival)): state = State.WORKING
-	else: _fail(link.error())
+	else: _fail(UiText.t("quick.blocked") if now().get("error", "") == "network" or link.error() == "" else link.error())
 
 
 func leave() -> void:

@@ -2,6 +2,7 @@ extends Node
 ## Draws the screens with the real renderer and saves the pictures outside the project.
 ## Environment: VD_OUT folder for the pictures, VD_ROM the ROM, VD_SIZE "1920x1080" (several with commas),
 ## VD_ONLY starts of picture names (several with commas). Uses the made-up game, never the player's own data.
+## VD_LANG=2: in Chinese. VD_STYLE: number of the style.
 ## VD_PLAY: a PNG of a real game frame for the pictures with the HUD.
 
 var out := OS.get_environment("VD_OUT")
@@ -49,6 +50,8 @@ func _fresh(size: Vector2i, scene := "", wide := false) -> void:
 	UiNav.device = "xbox"
 	if OS.get_environment("VD_STYLE") != "":
 		UiStyles.use(int(OS.get_environment("VD_STYLE")))
+	if OS.get_environment("VD_LANG") != "":
+		UiSettings.put("lang", int(OS.get_environment("VD_LANG")))
 	if scene != "":
 		var g := FakeGame.new(scene, wide)
 		g.auto = false
@@ -157,6 +160,8 @@ func _all(size: Vector2i) -> void:
 		_fresh(size, "level", true)
 		app.open_menu()
 		await _shot("pause")
+	if _want("options_join"):
+		await _menu(size, "options_join", MainMenu.S.OPTIONS, func(m): m._choose_cat(3))
 	await _quick(size)
 	if _want("bug"):
 		_fresh(size, "level", true)
@@ -191,6 +196,11 @@ func _quick(size: Vector2i) -> void:
 		QuickScreen.stand_in = func() -> NetProviderVisit: return FakeVisit.new()
 		app.push(QuickScreen.make("K7QX9M"))
 		await _shot("quick_code")
+		_fresh(size)
+		app.push(QuickScreen.make())
+		(app.top() as QuickScreen).now = 1.0
+		(app.top() as QuickScreen)._turn()
+		await _shot("quick_rival")
 		_fresh(size)
 		app.show_only(MainMenu.at_state(MainMenu.S.GAME))
 		OpenPlay.ask_first(app, Callable())

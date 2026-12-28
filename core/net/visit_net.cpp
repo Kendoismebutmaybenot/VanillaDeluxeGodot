@@ -221,6 +221,8 @@ struct Visit {
     uint32_t rec_first = 1, have = 0;         // have: newest step of the record, without a gap from rec_first on
     int seat = -1, count = 1, host_seat = 0;
     uint32_t said_ids = 0;
+    uint8_t host[32] = {};                    // key of the host on the list
+    bool looks_again = false;
     Micros mates_at = 0;                      // when the last list of the others was taken
     std::vector<Address> knocked;             // addresses of others that the host has named
     bool in = false, stands = false, too_long = false, rival = false, leads = false, display = true, was_in = false;
@@ -251,6 +253,7 @@ struct Seek {                                 // the search
     std::vector<Try> tries;
     std::vector<std::string> over;            // keys of games that did not work
     int seen = 0;
+    bool again = false;                       // the host went away while he was still on his way in: the others go on somewhere
 } sSeek;
 uint32_t sSum[SUMS], sSumStep[SUMS];          // checksums of the newest runs, game thread
 
@@ -909,8 +912,8 @@ void guest_tick(Micros now) {
     if (v.gone && !v.take_over) {
         if (lost_host(now)) v.take_over = true, note("this PC keeps the game now");
         else if (v.alone && (!v.follows || !v.was_in)) return end_visit("");
+        else if (!v.was_in && now - v.gone > 700000) v.looks_again = true;      // on the game's thread, see visit_net_work
         else if (now - v.gone > (v.was_in ? AGAIN : COMING)) return end_visit("The connection to the others is lost.");
-        else if (v.said_bye && !v.was_in) return end_visit("The other player has closed the game.");
     }
     if (now - v.link.sent > 20000) send_to_host(now);
     for (auto &m : v.mates) {                 // a way to another guest that does not come about: with the key that the host has given to both of us
@@ -928,7 +931,9 @@ void guest_tick(Micros now) {
 // ---------------------------------------------------------------- the search
 void begin_visit(int peer, Micros now) {
     const bool partner = sSeek.by_code;
+    uint8_t host[32] = {};
     for (auto &t : sSeek.tries) {
+        if (t.peer == peer) memcpy(host, t.key, 32);
         sList.forget(t.key);
         if (t.peer != peer) { if (sHub.up(t.peer)) goodbye(t.peer, Bye::Left, now); sHub.remove_player(t.peer); }
     }
@@ -938,6 +943,7 @@ void begin_visit(int peer, Micros now) {
     sVisit = Visit();
     sVisit.display = display;
     sVisit.peer = peer;
+    memcpy(sVisit.host, host, 32);
     sVisit.link.heard = now;
     if (partner) sVisit.code = sSeek.code;
     sLocal = false, sKeepsFile = false, sGeneration = 0;
@@ -975,6 +981,11 @@ void give_up(size_t i) {
     sShown++;
 }
 void seek_tick(Micros now) {
+    if (sSeek.again && now - sSeek.since > 20000000) {
+        sVisit = Visit();
+        sRole = Role::Guest;
+        return end_visit("The connection to the others is lost.");
+    }
     for (auto &t : sSeek.tries) if (sHub.up(t.peer)) return begin_visit(t.peer, now);
     OpenList::Answer b;
     while (sList.answered(&b))
@@ -1342,6 +1353,27 @@ double host_clock(Micros at) {                // the step that the host plays at
     double best = -1e18;
     for (int i = 0; i < std::min(sVisit.clocks, 48); i++) best = std::max(best, sVisit.clock[i]);         // the fastest packet tells the truth
     return best + transit() + (double) at / PERIOD;
+}
+// The host is gone before this PC was in the game. Another one keeps it now: the code leads to him, or the list to somebody else
+void look_again() {                           // with the lock, on the game's thread
+    const std::string code = sVisit.code, before = sSeek.by_code ? sSeek.code : "";
+    ahead_stop();
+    if (state_is_open()) state_close();
+    for (int k = 0; k < HUB_PEERS; k++) sHub.remove_player(k);
+    sSeek.over.push_back(std::string((const char *) sVisit.host, 32));
+    const bool display = sVisit.display;
+    sVisit = Visit();
+    sVisit.display = display;
+    sSeek.tries.clear(), sSeek.since = now_us(), sSeek.last = 0, sSeek.again = true;
+    sSeek.by_code = !code.empty(), sSeek.code = code;
+    open_book();
+    if (code.empty()) sList.look(true);
+    else if (code != before) sList.find_code(code);
+    sLocal = false;
+    sError.clear();
+    sRole = Role::Seek;
+    note("looks for the game again");
+    sShown++;
 }
 int catch_up(int64_t now) {                   // plays the record, unseen and as fast as it goes
     auto &v = sVisit;
@@ -1866,6 +1898,7 @@ int visit_net_work(int64_t now) {
     }
     if (sRole == Role::Guest) {
         if (sVisit.ended) return 0;
+        if (sVisit.looks_again) { Hold hold; look_again(); return AHEAD_DID_RUN; }
         if (sVisit.begun && sVisit.follows) return follow(now);
         return catch_up(now);
     }

@@ -82,7 +82,9 @@ void begin(int players) {
     for (int s = 0; s < MAX_PLAYERS; s++) sConfig.names[s] = sOwnRoom && s < players ? sRoom.member(sRoom.place_of(s)).name : "";
     sFirst = own;
     sConfig.outside = true;
-    sConfig.go_on_alone = false;         // everybody is needed: when somebody leaves the game ends for all. In co-op the host's file has what was saved
+    // Everybody is needed in a match: when somebody leaves it ends for all. Co-op with a camera for each: the host plays on in his file. (Without the
+    // host nobody could walk on the map there. Co-op in one picture is another thing, see visit_net.h)
+    sConfig.go_on_alone = sConfig.local == 0 && players == 2 && sSettings.find("\"mode\":\"coop\"") != std::string::npos;
     sConfig.lost_after = 30000;          // a pulled cable or a router that starts again: the match goes on when it is back
     sConfig.setup.game.assign(sSettings.begin(), sSettings.end());
     sAhead.reset();

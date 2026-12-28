@@ -196,6 +196,9 @@ func _look() -> void:
 	if seen.has("blocked_from"): _blocked_from = str(seen.blocked_from).strip_edges()
 	_game.visit = seen
 	_game.in_company(company())
+	if role() == "seek" and app.online_with:          # the host left while he was still on his way in: the core looks for the next one
+		if not _waiting(): app.push(WaitScreen.for_game(self))
+		return
 	if not on():
 		if app.online_with == null and before == "host" and who == NOBODY: link = null
 		return

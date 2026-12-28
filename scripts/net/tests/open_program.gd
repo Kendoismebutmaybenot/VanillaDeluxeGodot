@@ -17,7 +17,7 @@ var pad := Pad.new()
 var failed := 0
 var luck := RandomNumberGenerator.new()
 var _toast := ""
-var _step := 0
+var _mark := 0
 var _bits := 0
 
 
@@ -162,12 +162,14 @@ func _do(w: PackedStringArray) -> void:
 		"until": await until("the sign " + w[1], float(w[2]), func() -> bool: return FileAccess.file_exists(_file(w[1])))
 		"shot": await shot(w[1])
 		"style": app.choose_style(int(n))
-		"room", "enter": await _room(w[0] == "room", int(n))
+		"room", "enter": await _room(w[0] == "room", int(n), w.size() > 2)
+		"goes": await until("the game goes on", 20.0, func() -> bool: return app.view.game != null and int(app.view.st.keys.get("frame", 0)) > _mark + 240)
+		"here": _mark = int(app.view.st.keys.get("frame", 0))
 		_: check(false, "unknown step " + w[0])
 
 
 ## A co-op room with a long invitation in a file for each friend, from the menu to the running game
-func _room(host: bool, pcs: int) -> void:
+func _room(host: bool, pcs: int, own_camera := false) -> void:
 	var m := MainMenu.at_state(MainMenu.S.ONLINE)
 	app.show_only(m)
 	await get_tree().process_frame
@@ -177,6 +179,7 @@ func _room(host: bool, pcs: int) -> void:
 		var i := o.list.find_custom(func(q: NetProvider) -> bool: return q.id() == "direct")
 		o._use(i)
 		o.game = 1
+		o.own_camera = own_camera
 		o._press(0)
 		await until("the room is open", 20.0, func() -> bool: return o.page == MenuOnline.Page.ROOM and o.p.invitation() != "")
 		for k in range(1, pcs):
@@ -195,7 +198,7 @@ func _room(host: bool, pcs: int) -> void:
 		await until("all are ready", 40.0, func() -> bool: return o.all_ready())
 		o.press_room()
 	else: o._toggle()
-	await until("the game runs", 60.0, func() -> bool: return app.view.game != null and app.open_play.on() and (host or visit().get("state", "") == "playing"))
+	await until("the game runs", 60.0, func() -> bool: return app.view.game != null and (own_camera or app.open_play.on() or not host and app.open_play.link and not app.open_play.link.status().get("game", {}).is_empty()) and (host or own_camera or not app.open_play.on() or visit().get("state", "") == "playing"))
 
 
 ## Walks and jumps, on the map into the course under him. The game must go on all the time.
