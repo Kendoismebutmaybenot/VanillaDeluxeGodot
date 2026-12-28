@@ -369,6 +369,7 @@ func _ds_model(key) -> RefCounted:
 
 
 func _ds_bytes(path: String) -> PackedByteArray:
+	if not ds_file.is_valid(): return PackedByteArray()      # the game was left while a model was read
 	var d: PackedByteArray = ds_file.call(path)
 	return Packs.unpack(d)
 

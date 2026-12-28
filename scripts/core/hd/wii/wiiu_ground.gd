@@ -274,6 +274,7 @@ func pick(solid: Dictionary, slopes: Dictionary, only := {}) -> Dictionary:
 		if not leaning.has(c) and not (solid.has(c + Vector2i.UP) and solid.has(c + Vector2i.LEFT) and solid.has(c + Vector2i.RIGHT) and solid.has(c + Vector2i.DOWN)): lists[c] = list
 	_smooth(out, lists)
 	_whole(out, solid, slopes)
+	_close_up(out, solid, slopes)
 	for c: Vector2i in out:
 		if random.has(out[c]): out[c] += absi(hash(c)) % int(random[out[c]][0])        # the kinds lie side by side in the picture
 	return out
@@ -438,6 +439,36 @@ func _whole(out: Dictionary, solid: Dictionary, slopes: Dictionary) -> void:
 					least = n
 					best = id
 			out[c] = best
+
+
+## Where rocks lie over each other in the example, the upper edge of one stands in the middle of another, and one can look through beside it. Here
+## nothing lies behind it. So a place with ground on all sides gets a tile without holes.
+func _close_up(out: Dictionary, solid: Dictionary, slopes: Dictionary) -> void:
+	if _plain.is_empty(): _learn_things()
+	var full := _plain.keys().filter(func(id: int) -> bool: return not _has_holes(id))
+	if full.is_empty(): return
+	for c: Vector2i in out:
+		if _key(solid, slopes, c) != FULL or not _has_holes(out[c]): continue
+		var near := SIDES.map(func(d: Vector2i) -> int: return out.get(c + d, -1))
+		var best := -1; var least := 1 << 30
+		for id: int in full:
+			var n := _seams(id, near) * 200 + (_gap(near[0], id) if near[0] >= 0 else 0) + (_gap(id, near[1]) if near[1] >= 0 else 0)
+			if n < least:
+				least = n
+				best = id
+		out[c] = best
+
+
+var _holes := {}                # tile -> one can look through some of it
+
+func _has_holes(id: int) -> bool:
+	if _holes.has(id): return _holes[id]
+	var img := _image(_names[id >> 8]); var t := id & 255; var n := 0
+	if img != null and not img.is_compressed():
+		for y in range(int(EDGE), CELL - int(EDGE), 2):
+			for x in range(int(EDGE), CELL - int(EDGE), 2): n += int(img.get_pixel(t % 32 * CELL + x, t / 32 * CELL + y).a < 0.5)
+	_holes[id] = n > 3
+	return _holes[id]
 
 
 static func _free(taken: Dictionary, c: Vector2i) -> bool:

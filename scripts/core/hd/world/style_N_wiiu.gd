@@ -33,15 +33,16 @@ const PURPLE := [["9aa32a", "8a6cd6"], ["62a01e", "7f62cc"], ["1f7a45", "6f9bd2"
 const RED_EARTH := [["7d5526", "a8502b"], ["e6d3a3", "f4c08a"]]
 const STONE := [["8a4a1c", "7f869c"], ["f0d98a", "cfdcd2"]]
 const RUIN := [["9aa32a", "9a7cc8"], ["62a01e", "9274c0"], ["1f7a45", "bfa862"], ["c9d2bb", "dccd96"]]
-const PAINT := {"toride": PURPLE, "toride_boss": PURPLE, "yakata": STONE, "yakata2": STONE, "yakata_boss": [["8a4a1c", "5fa488"], ["f0d98a", "d6d49a"]], "sabaku": RED_EARTH, "sabaku_boss": RUIN, "dokansoto": [["8a4a1c", "b08c30"], ["f0d98a", "e6cf6a"]]}
+const PAINT := {"toride": PURPLE, "toride_boss": PURPLE, "yakata": STONE, "yakata2": STONE, "yakata_boss": [["8a4a1c", "5fa488"], ["f0d98a", "d6d49a"]], "sabaku": RED_EARTH, "sabaku_boss": RUIN, "kazan": [["a8a27a", "6f5c4c"], ["4f8f80", "3f3532"]], "dokansoto": [["8a4a1c", "b08c30"], ["f0d98a", "e6cf6a"]]}
 const HALL := [["47423b", "2b3a86"], ["8a2a12", "26337a"], ["d8d2cc", "7d92d8"]]
 const DAY := [["1c56a8", "58b0e8"], ["6a78a4", "d4ecf8"], ["4a2a5e", "63aebd"]]      # the forest of World 5 lies in the sun
 const ROCKS := [["8d97a3", "a8967f"], ["4f9be0", "2fa597"]]
+const EMBERS := [["8d97a3", "643525"], ["4f9be0", "858c2c"]]      # the volcanoes of World 8: red clouds over an olive sky
 const DUSK := [["7a2c2c", "843c7e"], ["e58a62", "c23a2c"], ["d6d2ce", "a894b8"]]
 const POWER := {"setsugen": 0.55, "setsugen3": 0.55, "dokan_W5": 0.55}
 const PAINT_FAR := {"toride": [["4a4a48", "4a3d72"]], "toride_boss": [["4a4a48", "2f5a5a"]], "yakata": HALL, "yakata_boss": [["47423b", "3f6a66"], ["8a2a12", "8c2226"], ["d8d2cc", "c23a34"]],
 	"setsugen": DAY, "setsugen3": DAY, "dokan_W5": [["1c56a8", "8a3a80"], ["6a78a4", "bfd8ee"], ["4a2a5e", "6fa6c4"]],
-	"kazan": ROCKS, "kazangake": ROCKS, "kazangake2": ROCKS, "dokan_W6": ROCKS, "koopa_shiro": [["47504f", "5e4c44"], ["4fc8c8", "b0683a"]], "dokansoto": [["4a4a48", "2c4640"]], "koopa_iwa": DUSK, "koopa_heigen": DUSK,
+	"kazan": EMBERS, "kazangake": ROCKS, "kazangake2": ROCKS, "dokan_W6": ROCKS, "koopa_shiro": [["47504f", "5e4c44"], ["4fc8c8", "b0683a"]], "dokansoto": [["4a4a48", "2c4640"]], "koopa_iwa": DUSK, "koopa_heigen": DUSK,
 	"sabaku_boss": [["4a4a48", "6a3f36"]], "kumo2": [["4a90dc", "f2c23a"], ["a9c8f0", "ffe48e"], ["f4f8ff", "fff3c4"]]}
 ## Its camera is that of the level: a lens of 20 degrees, as near as the picture is high, and it moves along one to one. Where it stands at
 ## the beginning, and how far the horizon is shifted, was measured in 1-1 of the running Wii U game (two places of the level and the title).
