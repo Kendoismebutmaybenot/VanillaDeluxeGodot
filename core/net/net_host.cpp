@@ -10,6 +10,7 @@
 #include "net_api.h"
 #include "net_host.h"
 #include "host_save.h"
+#include "visit_net.h"
 
 static void run(const uint32_t pad[4], const int touch_x[4], const int touch_y[4]) {
     CoopPad p[COOP_MAX_PLAYERS];
@@ -81,6 +82,7 @@ void net_host_open(char (*status)[NET_STATUS_SIZE], volatile uint32_t *number, v
 }
 int net_host_command(const char *line) { return net_command(line); }
 void net_host_close(void) {
+    visit_net_close();
     net_command("leave");
     net_command("close");
     group_end();

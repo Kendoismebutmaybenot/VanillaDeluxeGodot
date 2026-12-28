@@ -63,6 +63,7 @@ int state_describe(char *out, int size);
 // Equal only when both PCs run the same program file. Addresses are part of a state, so only equal programs can
 // exchange one.
 uint32_t state_build_id(void);
+uint32_t state_program_id(void);     // only the code: the same at every moment, also before the first save
 // The complete state as bytes, for repair and for joining a running game: usually 0.5 to 1.5 MB, compresses well.
 // out NULL: returns how much room it needs at most. Else returns the size, 0 = did not fit.
 // It includes the save chip (hw_save): whoever imports the state of somebody else must not write that into his own file.

@@ -330,7 +330,7 @@ def write_ninja(opt, ubsan, stubs):
     rest += [p for p in (HW_FOLDER[0] / "wide.cpp",) if p.exists()]
     rest += [CORE / "coop/group_host.cpp"]   # the other consoles of the minigames, outside the saved state, too
     # Online play. Not part of the saved state: its memory must not go back with the game.
-    net = [CORE / "net" / f"{n}.cpp" for n in ("timeline", "session", "secure", "udp", "hub", "ports", "card", "room", "upnp", "check", "net_ahead", "net_api", "net_host")]
+    net = [CORE / "net" / f"{n}.cpp" for n in ("timeline", "session", "secure", "udp", "hub", "ports", "card", "room", "upnp", "check", "net_ahead", "net_api", "net_host", "book", "openlist", "visit_net")]
     net = net if all(p.exists() for p in net) else []
     rest += net
     if net:
@@ -360,6 +360,7 @@ def write_ninja(opt, ubsan, stubs):
     compile_one("pcc", CORE / "coop/tests/mini_test.cpp", "obj/mini_test.obj", "mini_test.cpp", lang="-std=c++17")
     compile_one("pcc", CORE / "coop/tests/visit_test.cpp", "obj/visit_test.obj", "visit_test.cpp", lang="-std=c++17")
     compile_one("pcc", CORE / "net/tests/net_core_test.cpp", "obj/net_core_test.obj", "net_core_test.cpp", lang="-std=c++17")
+    compile_one("pcc", CORE / "net/tests/visit_net_test.cpp", "obj/visit_net_test.obj", "visit_net_test.cpp", lang="-std=c++17")
 
     compile_one("pcc", CORE / "achievements/tests/ra_ahead_test.cpp", "obj/ra_ahead_test.obj", "ra_ahead_test.cpp", lang="-std=c++17")
 
@@ -378,6 +379,8 @@ def write_ninja(opt, ubsan, stubs):
           f"build mini_test.exe | mini_test.exe.map mini_test.exe.pdb: link {everything} obj/mini_test.obj",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
           f"build net_core_test.exe | net_core_test.exe.map net_core_test.exe.pdb: link {everything} obj/net_core_test.obj",
+          f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib winmm.lib",
+          f"build visit_net_test.exe | visit_net_test.exe.map visit_net_test.exe.pdb: link {everything} obj/visit_net_test.obj",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib winmm.lib",
           f"build ra_ahead_test.exe | ra_ahead_test.exe.map ra_ahead_test.exe.pdb: link {everything} obj/ra_ahead_test.obj {names}",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",

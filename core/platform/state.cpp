@@ -748,9 +748,7 @@ uint32_t check_sum(const uint8_t *p, size_t size) {
 }
 }  // namespace
 
-uint32_t state_build_id(void) {
-    static uint32_t id;
-    if (id) return id;
+static uint64_t code_number(void) {
     // The program itself: its code, as the linker wrote it. Addresses are fixed (build.py), so it is not changed at start.
     const uint8_t *self = (const uint8_t *) GetModuleHandleW(nullptr);
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -760,8 +758,16 @@ uint32_t state_build_id(void) {
     uint64_t h = mix(1, (const uint8_t *) &self, sizeof self);
     for (int i = 0; i < nt->FileHeader.NumberOfSections; i++)
         if (!memcmp(sec[i].Name, ".text", 6)) h = mix(h, self + sec[i].VirtualAddress, sec[i].Misc.VirtualSize);
-    h = mix(h, (const uint8_t *) sPiece, (size_t) sPieces * sizeof(Piece));
-    id = (uint32_t) (h >> 32) | 1;
+    return h;
+}
+uint32_t state_build_id(void) {
+    static uint32_t id;
+    if (!id) id = (uint32_t) (mix(code_number(), (const uint8_t *) sPiece, (size_t) sPieces * sizeof(Piece)) >> 32) | 1;
+    return id;
+}
+uint32_t state_program_id(void) {
+    static uint32_t id;
+    if (!id) id = (uint32_t) (code_number() >> 32) | 1;
     return id;
 }
 

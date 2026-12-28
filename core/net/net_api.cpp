@@ -16,6 +16,7 @@
 #include "net_api.h"
 #include "check.h"
 #include "room.h"
+#include "visit_net.h"
 
 using namespace net;
 
@@ -194,6 +195,7 @@ int net_command(const char *line) {
     return result;
 }
 static int command(const char *line) {
+    if (!strncmp(line, "visit ", 6)) return visit_net_command(line + 6);     // open games, visit_net.h
     std::string all(line), word = all.substr(0, all.find(' ')), rest = all.size() > word.size() ? all.substr(word.size() + 1) : "";
     // A name lookup may take seconds: in the background, the display waits for this command
     if (word == "stun") {
@@ -387,7 +389,7 @@ const char *net_status_json(void) {
         }
         o += "]}";
     }
-    o += "}";
+    o += ",\"visit\":" + visit_status() + "}";
     sStatus = o;
     return sStatus.c_str();
 }
@@ -396,6 +398,12 @@ void net_publish(char (*status)[16384], volatile uint32_t *number, void *event) 
     sOut = status;
     sOutNumber = number;
     sWake = event;
+    visit_net_event(event);
+}
+void net_status_now(const char *const *notes, int count) {
+    std::lock_guard<std::recursive_mutex> hold(sLock);
+    for (int i = 0; i < count; i++) sHub.notes.push_back(notes[i]);
+    publish(now_us());
 }
 
 void net_show(void (*before)(uint32_t, int), void (*after)(uint32_t, int)) {

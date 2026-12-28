@@ -82,6 +82,9 @@ void ahead_restart(int64_t now);         // the game was changed from outside (s
 // Puts the game's memory to the last final step and throws the previews away (they are made again by the next
 // ahead_work). Before state_export, state_checksum or anything else that reads the game itself. Returns that step.
 uint32_t ahead_settle(void);
+// An open game (core/coop/visit.h): players at other PCs come and go while the scheduler runs. The bits and `back` as in AheadConfig.
+// 0 = done, 1 = not at this moment: try again after the next ahead_work
+int ahead_set_players(uint32_t local, uint32_t remote, int back);
 void ahead_shift_clock(int64_t counts);  // online play: later (+) or earlier (-), to stay level with the partner
 
 // ---------------------------------------------------------------- buttons of this PC: stamped once, at once

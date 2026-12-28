@@ -10,6 +10,7 @@
 //
 // Commands. Everybody:
 //   open [PORT]            close
+//   visit ...              open games and visits, visit_net.h
 //   name TEXT              build TEXT (shown when versions differ)     rom HEX (SHA-1 of the game file)
 //   stun HOST:PORT         a server that tells how this PC looks from outside. May be given more than once
 //   upnp 0|1               asks the router to let this port through

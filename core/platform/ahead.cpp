@@ -341,6 +341,26 @@ int ahead_music(void) {
 
 void ahead_set_show(int show) { sConfig.show = show < 0 ? 0 : show > AHEAD_MAX_SHOW ? (int) AHEAD_MAX_SHOW : show; }
 
+int ahead_set_players(uint32_t local, uint32_t remote, int back) {
+    if (!sRunning) return 1;
+    const bool was = sConfig.remote != 0, is = remote != 0;
+    if (was != is) {
+        // From here on the sound comes from the other driver (host_sound.h). It takes over at a step that is final and was heard
+        if (sSounded != sFinal) return 1;
+        if (sLive != sFinal && state_load(sFinal) != 0) return 1;
+        sLive = sFinal;
+        if (is) sound_show_start();
+        else sound_show_stop();
+    }
+    for (uint32_t p = 0; p < AHEAD_PLAYERS; p++)
+        if ((remote & ~sConfig.remote) >> p & 1) sDone[p] = sFinal;
+    sConfig.local = local;
+    sConfig.remote = remote;
+    sConfig.back = back < 0 ? 0 : back > AHEAD_MAX_BACK ? (int) AHEAD_MAX_BACK : back;
+    sChanged = true;
+    return 0;
+}
+
 void ahead_shift_clock(int64_t counts) {
     Locked lock;
     sStart += counts;
@@ -492,7 +512,10 @@ int ahead_work(int64_t now) {
         sFinal = last;
         move_base(last);
         state_drop_before(sKeepFrom != NONE && (int32_t) (sKeepFrom - last) < 0 ? sKeepFrom : last);
-        if (record_of(last).restart && record_of(last).step == last && sLive == last && state_restart()) sStats.restarts++;
+        if (record_of(last).restart && record_of(last).step == last && sLive == last && state_restart()) {
+            sStats.restarts++;
+            if (sConfig.remote) sound_show_start();  // nothing of before sounds any more
+        }
         did |= AHEAD_NEW_FINAL;
     }
 

@@ -58,7 +58,7 @@ void Hub::close_doors(int peer, Micros now) {
 }
 
 void Hub::peer_router(int place, const RouterInfo &r) {
-    if (place < 0 || place >= MAX_PLAYERS || !peer_[place].on) return;
+    if (place < 0 || place >= HUB_PEERS || !peer_[place].on) return;
     HubPeer &p = peer_[place];
     if (p.router.kind == r.kind && p.router.step == r.step && p.router.base == r.base) return;
     p.router = r;

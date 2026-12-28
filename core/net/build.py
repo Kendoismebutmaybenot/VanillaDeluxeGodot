@@ -4,7 +4,7 @@
 open_test (the list of open games with a made-up address book) and
 open_tool (the same with the real one) belong to docs/QUICKPLAY.md.
 
-Usage: build.py [--out DIR] [net_test] [net_lab] [open_test] [open_tool]      default: all, in core/build/net
+Usage: build.py [--out DIR] [net_test] [net_lab] [open_test] [open_tool] [book_server]      default: all, in core/build/net
 Works with clang++ on Windows (CORE_CLANG = its folder) and Linux. The game itself takes the same sources, see core/build.py.
 """
 import os
@@ -18,6 +18,7 @@ NET = Path(__file__).resolve().parent
 COMMON = ["timeline.cpp", "session.cpp", "secure.cpp", "udp.cpp", "hub.cpp", "ports.cpp", "card.cpp", "room.cpp", "upnp.cpp", "check.cpp", "third_party/monocypher/monocypher.c"]
 OPEN = ["book.cpp", "openlist.cpp"]
 TARGETS = {"net_test": COMMON + ["tests/net_test.cpp"], "net_lab": ["udp.cpp", "tests/net_lab.cpp"], "open_test": COMMON + OPEN + ["tests/open_test.cpp"],
+           "book_server": COMMON + OPEN + ["tests/book_server.cpp"],
            "open_tool": COMMON + OPEN + ["tests/open_tool.cpp"]}
 
 

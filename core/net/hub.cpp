@@ -31,17 +31,23 @@ void Hub::room(const uint8_t key[32], int own_place) {
     in_.clear();
 }
 void Hub::add_player(int place) {
-    if (place < 0 || place >= MAX_PLAYERS || place == own_ || peer_[place].on) return;
+    if (place < 0 || place >= HUB_PEERS || place == own_ || peer_[place].on) return;
     peer_[place] = HubPeer();
     peer_[place].on = true;
     peer_[place].secure.begin(key_, own_, place);
 }
+void Hub::add_pair(int place, const uint8_t key[32], bool first) {
+    if (place < 0 || place >= HUB_PEERS) return;
+    peer_[place] = HubPeer();
+    peer_[place].on = peer_[place].pair = true;
+    peer_[place].secure.begin(key, first ? 0 : 1, first ? 1 : 0);
+}
 void Hub::remove_player(int place) {
-    if (place >= 0 && place < MAX_PLAYERS) peer_[place] = HubPeer();
+    if (place >= 0 && place < HUB_PEERS) peer_[place] = HubPeer();
 }
 void Hub::add_address(int place, const Address &a) {
     add_player(place);
-    if (place < 0 || place >= MAX_PLAYERS || !peer_[place].on || !a.ok()) return;
+    if (place < 0 || place >= HUB_PEERS || !peer_[place].on || !a.ok()) return;
     auto &t = peer_[place].tries;
     if (t.size() < 12 && std::find(t.begin(), t.end(), a) == t.end()) {
         t.push_back(a);
@@ -160,11 +166,15 @@ int Hub::refused() const {
 void Hub::arrived(int door, const Address &from, const uint8_t *d, int size, Micros now) {
     if (size < 2) return;
     if (d[0] == FIRST_HELLO && size == HELLO_SIZE) {
-        const int place = d[2];
-        if (place >= MAX_PLAYERS || !peer_[place].on) return;
+        int place = d[2];
+        bool answer = false;
+        if (place < HUB_PEERS && peer_[place].on && !peer_[place].pair) {
+            if (!peer_[place].secure.take_hello(d, size, &answer)) return;
+        } else {                                                                     // the key says who it is
+            for (place = 0; place < HUB_PEERS; place++) if (peer_[place].on && peer_[place].pair && peer_[place].secure.take_hello(d, size, &answer)) break;
+            if (place == HUB_PEERS) return;
+        }
         HubPeer &p = peer_[place];
-        bool answer;
-        if (!p.secure.take_hello(d, size, &answer)) return;
         const int i = way_of(p, door, from, now);
         if (i < 0) return;
         if (answer) {
@@ -177,7 +187,7 @@ void Hub::arrived(int door, const Address &from, const uint8_t *d, int size, Mic
     }
     if (d[0] == FIRST_DATA) {
         const uint16_t id = Secure::id_of(d, size);
-        for (int k = 0; k < MAX_PLAYERS; k++) {
+        for (int k = 0; k < HUB_PEERS; k++) {
             HubPeer &p = peer_[k];
             if (!p.on || p.secure.id() != id) continue;
             uint8_t plain[MAX_PACKET + 16];
@@ -292,7 +302,7 @@ void Hub::tick(Micros now) {
             out(o.door, o.server, q, 20);
         }
     find_router(now);
-    for (int k = 0; k < MAX_PLAYERS; k++) {
+    for (int k = 0; k < HUB_PEERS; k++) {
         HubPeer &p = peer_[k];
         if (!p.on) continue;
         if (!p.first) p.first = now;

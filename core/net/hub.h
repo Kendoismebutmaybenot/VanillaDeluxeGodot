@@ -25,6 +25,7 @@ struct RouterInfo {
     uint16_t base = 0;                // Steps: the newest port when this was found out
 };
 
+enum { HUB_PEERS = 8 };               // a room has four places. An open game has some more, for those who are only on their way
 struct HubPeer {
     struct Way {
         Address to;
@@ -33,6 +34,7 @@ struct HubPeer {
         double rtt = 0;               // microseconds, 0 = unknown
     };
     bool on = false;
+    bool pair = false;                // a key of its own, see Hub::add_pair
     Secure secure;
     std::vector<Address> tries;
     std::vector<Way> ways;
@@ -66,6 +68,8 @@ public:
 
     void room(const uint8_t key[32], int own_place);         // forgets all players
     void add_player(int place);
+    // Open games: this one has a secret with us that the others do not know. first: one side says true, the other one false
+    void add_pair(int place, const uint8_t key[32], bool first);
     void remove_player(int place);
     void add_address(int place, const Address &a);
     // Asks a public STUN server how this PC looks from outside. The answer shows up in seen().
@@ -125,7 +129,7 @@ private:
     Udp udp_;
     uint8_t key_[32] = {};
     int own_ = 0;
-    HubPeer peer_[MAX_PLAYERS];
+    HubPeer peer_[HUB_PEERS];
     std::deque<In> in_;
     void note(const char *format, ...);
     void out(int door, const Address &to, const uint8_t *data, int size);

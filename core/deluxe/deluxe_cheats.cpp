@@ -14,7 +14,7 @@ static s8 sEarly[SLOTS];              // steps for which a press of jump in the 
 static s8 sStood[SLOTS];              // he stood on the ground when the step began
 
 // Never against somebody else: only alone and in the campaign together
-int cheat(int what) { return cheats_on & what && (gLinkSessionKind == 0 || coop_campaign()); }
+int cheat(int what) { return cheats_on & what && !visit_on && (gLinkSessionKind == 0 || coop_campaign()); }
 
 // Mario stands on the ground: was jump pressed a moment too early, and is it still held?
 int cheat_early_jump(int slot) {
