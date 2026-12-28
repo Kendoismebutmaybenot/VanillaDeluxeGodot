@@ -95,6 +95,12 @@ u32 TryReadSlotSaveBlockIntoCounters(u32 slotIndex, u32 startLives, SlotSaveBloc
         gSaveCache.mLivesRemaining = startLives;
         gSaveCache.mPower = 0;
     }
+    // PORT: a save made with cheat codes can hold 905 lives. The game counts to 99, looks numbers up by their digits and suits by their number
+    if (gSaveCache.mLivesRemaining > 99) gSaveCache.mLivesRemaining = 99;
+    if (gSaveCache.mLivesRemaining < 0) gSaveCache.mLivesRemaining = 5;
+    if ((u32) gSaveCache.mCoinCount > 99) gSaveCache.mCoinCount = 0;
+    if ((u32) gSaveCache.mPower > 5) gSaveCache.mPower = 0;
+    if ((u32) gSaveCache.mUnk_5c > 5) gSaveCache.mUnk_5c = 0;
     ResetSlotsAndRememberedState();
     SetLivesRemaining(0, gSaveCache.mLivesRemaining);
     SetCoinCount(0, gSaveCache.mCoinCount);

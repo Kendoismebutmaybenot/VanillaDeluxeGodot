@@ -159,6 +159,7 @@ s32 CourseIntroScreen::DrawObject() {
         baseEntry = gCourseIntroEntriesCharacterOne;
     }
     s32 number = GetSlotLivesRemaining(0);
+    if (number < 0 || number > 99) number = number < 0 ? 0 : 99;  // PORT: there are ten digits, and two places for them
     s32 tensDigit = number / 10;
     MI_CpuCopy8(baseEntry, entryCopy, sizeof(entryCopy));
     entryCopy[0].mTh = gDigitEntries[number % 10]->mT;

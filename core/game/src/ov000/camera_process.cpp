@@ -56,7 +56,7 @@ Vector gLightVectors[4];
 u16 gMaterialDiffuse;
 u16 gMaterialAmbient;
 u16 gMaterialEmission;
-u16 gArchiveHeap;
+Heap *gArchiveHeap;  // PORT: a pointer. With the two bytes it had here, another variable lay over its second half
 CameraPose *gCameraObject;
 s32 gCameraZoom;
 u16 gLightColors[4];
