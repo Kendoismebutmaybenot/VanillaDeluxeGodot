@@ -63,13 +63,13 @@ var _preparing := false           # Deluxe gets a new place ready while the DS p
 var _warm_since := 0
 ## The card "World 1-1" stays until the scenery of the level is ready, so that the old picture never shows at its start.
 const CARD_STEPS := 80           # the card is fully there, and does not fade yet
-const CARD_MS := 8000
+const CARD_MS := 25000          # a slow PC, or one that is busy with something else: rather a long card than the picture of the DS in another style
 var _card_from := -1             # step at which the card came
 var _card_since := -1            # the game waits at the card since then
 var _card_over := false
 ## A place opens out of black. If its scenery is not ready by then (a pipe, a door) the game waits there, still black. Online nothing can wait: there it stays black for a moment while the game goes on.
-const CURTAIN_MS := 2500
-const CURTAIN_MAP_MS := 7000
+const CURTAIN_MS := 8000
+const CURTAIN_MAP_MS := 15000
 const CURTAIN_ONLINE_MS := 700
 var _curtain_since := -1
 var _curtain_over := false        # it took too long here: the DS picture is shown until the scenery is there
