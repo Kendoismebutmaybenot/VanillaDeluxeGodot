@@ -164,6 +164,7 @@ extern "C" int hw_boot(const uint8_t *rom, uint32_t rom_size) {
     host_install_division_fix();
     host_fibers_begin();
     services_reset();
+    coop_voices_reset();
     start_reset();
     coop_start(NULL);  // one player, until the host says otherwise
     game_start(game_entry);
@@ -194,6 +195,7 @@ extern "C" void core_restart(void) {
     memset(hw_shared + 0xf80, 0, 0x80);
     reg_OS_IME = 0;
     services_reset();
+    coop_voices_reset();
     game_start(game_entry);
     game_run();  // start-up, until the game waits for the first time
 }

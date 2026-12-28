@@ -28,6 +28,7 @@
 #include "main/display_and_geometry_init.h"
 #include "main/screen_transition.h"
 #include "main/sound_requests.h"
+#include "autoload_3/sound_player_state_and_kind_records.h"  // PORT: coop
 #include "main/emitter_managers.h"
 #include "main/textured_strip.h"
 #include "particle_system.h"
@@ -770,19 +771,33 @@ void SlotPlayerState::StartInvincibleTimer(s32 timerValue) {
     SetInvincibleDrawFlag();
 }
 
+// PORT: coop. Some sounds exist once for each brother, and the game takes them by the one who plays. Here by the one who shouts.
+struct VoiceOfThisPlayer {
+    s32 mKept;
+    VoiceOfThisPlayer(s32 brother) {
+        mKept = gSoundCharacterIndex;
+        if (coop_campaign()) gSoundCharacterIndex = brother;
+    }
+    ~VoiceOfThisPlayer() { gSoundCharacterIndex = mKept; }
+};
+
 void SlotPlayerState::StartSoundUnlessRunning(u32 soundId, Vector *position) {
+    VoiceOfThisPlayer voice(mTableSetIndex);
     StartSoundIdUnlessRunning(soundId, position);
 }
 
 void SlotPlayerState::StartSoundUnlessRunningWithVolume(u32 soundId, Vector *position, s32 volume) {
+    VoiceOfThisPlayer voice(mTableSetIndex);
     StartSoundIdUnlessRunningWithVolume(soundId, position, volume);
 }
 
 void SlotPlayerState::StartSoundStacked(u32 soundId, Vector *position) {
+    VoiceOfThisPlayer voice(mTableSetIndex);
     StartSoundIdStacked(soundId, position);
 }
 
 void SlotPlayerState::StartSoundStackedWithVolume(u32 soundId, Vector *position, s32 volume) {
+    VoiceOfThisPlayer voice(mTableSetIndex);
     StartSoundIdStackedWithVolume(soundId, position, volume);
 }
 

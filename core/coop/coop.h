@@ -93,6 +93,8 @@ uint32_t coop_minigames_share(void *own_record);
 // Campaign, coop_campaign.cpp and coop_player.cpp. All do nothing unless coop_mode is COOP_CAMPAIGN.
 extern CoopRules coop_rules;
 extern int coop_menu_player;      // whose buttons the pause menu follows
+int coop_voices(void);            // loads the voices of both brothers. 0 = not in co-op
+void coop_voices_reset(void);     // the console starts anew: nothing is loaded
 int coop_campaign(void);          // 1 while several play the campaign
 uint32_t coop_buttons(uint32_t player);
 int coop_touch(uint32_t player, void *record);  // fills the touch part of a SharedRecord

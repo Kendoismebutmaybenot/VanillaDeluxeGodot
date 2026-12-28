@@ -2586,9 +2586,11 @@ s32 LoadSoundGroupUnlessCurrent(s32 a) {
     return r;
 }
 
+extern "C" int coop_voices(void);  // PORT: coop, core/coop/coop_voices.cpp
 s32 LoadSoundGroupWithCharacterGroups(s32 a) {
     if (a != 0 && a != 6 && a != 36 && a != 46 && a != 5 && a != 47 && a != 48 && a != 51 && a != 52) {
-        if (gSoundCharacterIndex != 0) {
+        if (coop_voices()) {  // PORT: coop, everybody has his own
+        } else if (gSoundCharacterIndex != 0) {
             NNS_SndArcLoadGroup(52, gSndHeap);
             if (a != 53 && a != 33 && a != 18) {
                 NNS_SndArcLoadGroup(48, gSndHeap);
