@@ -897,10 +897,11 @@ func _draw_toast() -> void:
 	d.alpha = t
 	var room_there := v.y * 256.0 / 192.0 * 0.5                  # over the game: between the counters on both sides
 	if view.game and stack.is_empty() and w > room_there:         # in two or three lines
-		var lines := MenuDraw.lines_of(_toast, 0.36, room_there - 40.0)
+		var letters := MenuDraw.whole(0.36)
+		var lines := MenuDraw.lines_of(_toast, letters, room_there - 40.0)
 		var h := lines.size() * 30.0 + 16.0
 		var r := Rect2((v.x - room_there) / 2.0, lerpf(-h - 20.0, 6.0, t), room_there, h)
 		d.plate(r, MenuDraw.DARK, 0.85)
-		d.text_box(_toast, Vector2(v.x / 2.0, r.position.y + 8.0), 0.36, room_there - 40.0, 30.0, MenuDraw.GOLD, 1)
+		d.text_box(_toast, Vector2(v.x / 2.0, r.position.y + 8.0), letters, room_there - 40.0, 30.0, MenuDraw.GOLD, 1)
 		return
 	d.info(_toast, Rect2((v.x - w) / 2.0, lerpf(-60.0, 6.0, t), w, 42), 0.4, MenuDraw.GOLD)

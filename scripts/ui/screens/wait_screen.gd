@@ -120,5 +120,5 @@ static func board(d: MenuDraw, v: Vector2, top: float, t: float, words_: String,
 		d.rrect(r, 8.0, Color(0, 0, 0, 0.45))
 		d.rrect(Rect2(r.position, Vector2(maxf(16.0, r.size.x * clampf(part_, 0.0, 1.0)), r.size.y)), 8.0, Color8(96, 220, 70))
 	if more_ != "":
-		var lines := MenuDraw.lines_of(more_, 0.38, W - 100.0).size()
-		d.text_box(more_, Vector2(v.x / 2.0, b.position.y + 208.0 - (4.0 if part_ >= 0.0 else 0.0) + (10.0 if lines == 1 else 0.0)), 0.38, W - 100.0, 36.0, MenuDraw.WHITE2, 1)
+		var lines := MenuDraw.lines_of(more_, MenuDraw.whole(0.38), W - 100.0).size()
+		d.text_box(more_, Vector2(v.x / 2.0, b.position.y + 208.0 - (4.0 if part_ >= 0.0 else 0.0) + (10.0 if lines == 1 else 0.0)), MenuDraw.whole(0.38), W - 100.0, 36.0, MenuDraw.WHITE2, 1)

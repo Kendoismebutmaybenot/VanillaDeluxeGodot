@@ -515,6 +515,16 @@ static func text_w(s: String, scale: float) -> float:
 	return _run(s, roundi(EM), 0).w * scale
 
 
+## The letters of the DS are made of whole dots, so their size jumps. When a text would come out clearly smaller than it was meant, the next
+## larger size, never more than a fifth above it. The other letters have every size.
+static func whole(scale: float) -> float:
+	if skin != "ds": return scale
+	var small := MenuSkinDs.grain(scale, _k)
+	for i in range(1, 9):
+		if MenuSkinDs.grain(scale * (1.0 + i * 0.025), _k) > small: return scale * (1.0 + i * 0.025)
+	return scale
+
+
 static func text_size(s: String, scale: float) -> Vector2:
 	return Vector2(text_w(s, scale), CAP * EM * scale)
 

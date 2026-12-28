@@ -73,12 +73,12 @@ func _panel() -> Rect2: return Rect2(V.x - MenuDraw.M - 640.0, y0() + MenuDraw.B
 func paint(d: MenuDraw) -> void:
 	var p := _panel()
 	d.window(p)
-	d.text_box(UiText.t("join.%d.help" % clampi(open.who, 0, 2)), p.position + Vector2(34, 16), 0.35, p.size.x - 68.0, 30.0, MenuDraw.WHITE2, 0)
+	d.text_box(UiText.t("join.%d.help" % clampi(open.who, 0, 2)), p.position + Vector2(34, 16), MenuDraw.whole(0.35), p.size.x - 68.0, 30.0, MenuDraw.WHITE2, 0)
 	if _code() != "":
-		d.text(UiText.t("online.code"), p.position + Vector2(34, 134), 0.36, MenuDraw.WHITE2, 0, 1, 180)
-		d.text(" ".join(_code().split("")), p.position + Vector2(210, 134), 0.62, MenuDraw.GOLD, 0, 1, 220)
+		d.text(UiText.t("online.code"), p.position + Vector2(34, 134), MenuDraw.whole(0.36), MenuDraw.WHITE2, 0, 1, 180)
+		d.text(" ".join(_code().split("")), p.position + Vector2(210, 134), 0.62, MenuDraw.GOLD, 0, 1, 205)
 	d.text(UiText.t("join.here"), p.position + Vector2(34, 180), 0.4, MenuDraw.ORANGE, 0, 1)
-	if open.others().is_empty(): d.text(UiText.t("join.alone"), p.position + Vector2(34, 226), 0.36, MenuDraw.WHITE2, 0, 1, p.size.x - 68.0)
+	if open.others().is_empty(): d.text(UiText.t("join.alone"), p.position + Vector2(34, 226), MenuDraw.whole(0.36), MenuDraw.WHITE2, 0, 1, p.size.x - 68.0)
 
 
 func animate() -> void:
