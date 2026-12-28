@@ -15,6 +15,9 @@ const LAYER := 0.02
 const POINTS := 0x145           # numbers for points: before everything, also before a Star Coin that turns
 const SHEET := "/obj/I_score_l_ncg.bin"      # their pictures, 16 x 16 each, in this order
 const NUMBERS := ["100", "200", "400", "800", "1000", "2000", "4000", "8000", "", "", "10"]
+const ONE_UP := 32              # its first piece of 8 x 8 on that sheet: 32 x 16
+## Shape of the numbers over red coins (as in _alike) -> which one
+const RED := {"97bda057668c": "1", "dd1d262a5c6a": "2", "cd414c05ceb8": "3", "a43fc2b382bb": "4", "ab0bfc2f6723": "5", "748be5005b8d": "6", "8520d9c5e128": "7", "6b8e5ac97148": "8"}
 const LETTERS := "res://scripts/ui/fonts/menu.ttf"
 
 var hidden_objects := {}
@@ -142,14 +145,15 @@ func _write(what: String, sprite: int, middle: Vector3) -> void:
 	var l := _labels[i]
 	l.text = what
 	l.set_meta("middle", middle)
-	l.modulate = Color8(255, 222, 74) if what.length() > 3 else Color.WHITE
+	l.modulate = Color8(120, 236, 96) if what == "1UP" else Color8(255, 92, 72) if what.length() == 1 else Color8(255, 222, 74) if what.length() > 3 else Color.WHITE
+	l.pixel_size = (13.0 if what == "1UP" or what.length() == 1 else 10.5) / 96.0
 	l.visible = true
 	_label_at.append(sprite)
 
 
 # The game's own sheet says which number a picture shows, whatever its colours are: dots that are alike there are alike here.
 func _number_on(image: Image) -> String:
-	if image.get_size() != Vector2i(16, 16): return ""
+	if image.get_size() != Vector2i(16, 16) and image.get_size() != Vector2i(32, 16): return ""
 	if _known.is_empty():
 		_known[""] = ""
 		var raw := RomStore.get_file(SHEET)
@@ -162,12 +166,19 @@ func _number_on(image: Image) -> String:
 					var at := n * 128 + (y / 8 * 2 + x / 8) * 32 + y % 8 * 4 + x % 8 / 2
 					dots.append(raw[at] >> 4 if x & 1 else raw[at] & 15)
 			_known[_alike(dots)] = NUMBERS[n]
+		var up := []
+		for y in 16:
+			for x in 32:
+				var at := (ONE_UP + y / 8 * 4 + x / 8) * 32 + y % 8 * 4 + x % 8 / 2
+				if at < raw.size(): up.append(raw[at] >> 4 if x & 1 else raw[at] & 15)
+		_known[_alike(up)] = "1UP"
 	var dots := []
 	for y in 16:
-		for x in 16:
+		for x in image.get_width():
 			var c := image.get_pixel(x, y)
 			dots.append(c.to_rgba32() if c.a > 0.5 else 0)
-	return _known.get(_alike(dots), "")
+	var shape := _alike(dots)
+	return _known.get(shape, RED.get(shape.md5_text().left(12), ""))
 
 
 static func _alike(dots: Array) -> String:
