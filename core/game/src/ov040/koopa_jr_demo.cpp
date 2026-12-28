@@ -206,8 +206,10 @@ BOOL KoopaJrDemo::AdvanceUntilPlayerNear() {
         if (distance < 0) {
             distance = -distance;
         }
-        // PORT: coop. One who runs ahead can come here before the tank is awake: the scene waits for it
-        if (coop_campaign() && mKind == KOOPA_JR_DEMO_KIND_CHOROTANK && FindNextObjectOfKind(PROCESS_KIND_CHOROTANK, NULL) == NULL) distance = 0x7fffffff;
+        // PORT: coop. One who runs ahead of the picture can come here before the boss has been created, and once the scene has begun nothing is created
+        // any more: no boss, the level never ended. So the scene waits for him. The boss of each room, by mKind (World 2, 7, 5, 4, 3, 6, 1, 8)
+        static const u16 kBoss[8] = {0x80, 0x81, 0x77, 0xef, 0x87, PROCESS_KIND_CHOROTANK, 0x83, 0x84};
+        if (coop_campaign() && (u32) mKind < 8 && FindNextObjectOfKind(kBoss[mKind], NULL) == NULL) distance = 0x7fffffff;
         if (distance < gTriggerDistances[mKind]) {
             nearestPlayer->mActionFlags |= PLAYER_FLAG_INPUT_CLEARED;
             nearestPlayer->mMoveSpeed = 0;

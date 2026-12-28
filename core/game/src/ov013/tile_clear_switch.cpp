@@ -34,6 +34,7 @@
 #include "ov010/common.h"
 #include "itcm/tile_contact_itcm.h"
 #include "ov013/koopa_new.h"
+#include "ov043/pot_koopa_jr.h"
 #include "ov013/koopafire.h"
 #include "main/model_render.h"
 #include "particle_system.h"
@@ -99,6 +100,12 @@ BOOL TileClearSwitch::AdvanceReadKindUntilContact(s32 handlerArg) {
                 mKind = mFoundParam & 0xf;
                 mUnk_484 = (mFoundParam >> 20) & 0xff;
             }
+        }
+        // PORT: coop. The scene at the pot of the last fight holds only the one who came first. When the other one ran on to the switch meanwhile, the
+        // bridge fell away under the scene and the ending never came. So it can be pressed when the scene lets go, as for one player
+        if (mIsContacted != 0 && coop_campaign()) {
+            PotKoopaJr *pot = (PotKoopaJr *) FindNextObjectOfKind(0x74, NULL);
+            if (pot != NULL && pot->mSignaled == 0) mIsContacted = 0;
         }
         if (mIsContacted != 0) {
             mBounds.RemoveFromList();
