@@ -425,6 +425,7 @@ func settled(yes: bool) -> void:
 ## The game's list has other pieces than one step ago: what they are.
 func _look_again(feed: HdFeed) -> void:
 	if _number == 0: _grow(feed)   # only the first map has flat bushes, the others have trees of their own
+	else: pieces.skip.clear()      # places in the list of the first map: another piece is there now, sometimes the ground
 	pieces.rank.clear()
 	var b: PackedInt32Array = feed.lists.d3_batch
 	for i in b.size() / HdFeed.Batch.SIZE:
