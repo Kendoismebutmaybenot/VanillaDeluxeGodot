@@ -76,6 +76,10 @@ struct SpriteCount {
     u32 object;
     s32 count;
 };
+struct Arrival {
+    u32 id, since;           // turn
+    s32 side, x;             // side: 1 came from the right, -1 from the left, 0 was inside
+};
 // Everything that one step leaves for the next. The platform's save and restore (state.h) takes it along with the other
 // variables of the sys_ files. The pass itself does not put it back.
 static struct Kept {
@@ -91,6 +95,7 @@ static struct Kept {
     u32 oam[0x100];          // the game's own values while a picture is taken apart
     u16 map[MAP_WORDS];
     s32 stop[2], stopWaits[2];  // see steady()
+    Arrival arrival[24];        // see from_outside()
 } sKept;
 
 // ---------------------------------------------------------------- the game's memory
@@ -618,6 +623,30 @@ static void create_early(s32 left, s32 right) {
     gCurrentObject = current;
 }
 
+// Sharks, Cheep Cheeps, Bullet Bills and Lakitu are created just outside of the DS picture, in some levels all the time. In a wide picture
+// that is in plain sight: they popped up there. So the pass draws them farther outside, and they come in a little faster until they are where
+// the game has them. Only in the 3D styles, because the original ones show the picture of the DS in the middle. And only the picture: nobody can be out there, and everything here is taken back after the pass.
+static s32 from_outside(const Process *owner, s32 slot) {
+    enum { TURNS = 84, FAR = 100 };
+    const s32 kind = owner->mKindNumber;
+    if (kind != PROCESS_KIND_HOJIRO && kind != PROCESS_KIND_PUKUPUKU && kind != PROCESS_KIND_KILLER && kind != 0x27) return 0;
+    const s32 x = ((const WorldObject *) owner)->mPos.x;
+    Arrival *a = NULL, *oldest = &sKept.arrival[0];
+    for (Arrival &e : sKept.arrival) {
+        if (e.id == owner->mId && e.since <= gElapsedFrames) a = &e;
+        if ((s32) (e.since - oldest->since) < 0) oldest = &e;
+    }
+    const s32 moved = a ? x - a->x : 0;
+    if (a == NULL || moved > 64 << 12 || moved < -(64 << 12)) {          // new, or the game has put it to the other side
+        if (a == NULL) a = oldest;
+        a->id = owner->mId, a->since = gElapsedFrames;
+        a->side = x >= gViewLeft[slot] + gViewWidth[slot] ? 1 : x <= gViewLeft[slot] ? -1 : 0;
+    }
+    a->x = x;
+    const s32 left = TURNS - (s32) (gElapsedFrames - a->since);
+    return a->side == 0 || left <= 0 ? 0 : a->side * (FAR << 12) / (TURNS * TURNS) * left * left;
+}
+
 extern "C" void wide_draw_pass(void) {  // hook: right before the game draws
     if (wide_wanted < 256 || wide_skip_pass) return;
     if (sAreas == 0) find_areas();
@@ -701,6 +730,8 @@ extern "C" void wide_draw_pass(void) {  // hook: right before the game draws
         const u16 first = gMainFirstNextIndex, second = gMainSecondNextIndex;
         const s32 index = sNoted;
         sModel = NULL, sAnimation = -1, sAnimationFrame = 0;
+        if (wide_only_lists && level && left + right != 0 && (owner->mId & EARLY_ID) == 0)
+            if (const s32 out = from_outside(owner, gCurrentSlot)) ((WorldObject *) owner)->mPos.x += out;
         note_object(side, owner, owner->TryPassDrawGate() != 0);
         draw_wider(owner, draw, left, right);
         wide_level_sprites(0);

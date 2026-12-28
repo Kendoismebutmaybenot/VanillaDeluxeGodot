@@ -25,7 +25,7 @@ typedef int32_t s32;
 typedef int64_t s64;
 typedef uint64_t u64;
 
-int wide_wanted = 0, wide_skip_pass = 0, wide_shown = 1;
+int wide_wanted = 0, wide_skip_pass = 0, wide_shown = 1, wide_only_lists = 0;
 int wide_check, wide_check_cells, wide_check_bad, wide_check_filled;
 uint64_t wide_clocks[4];
 
