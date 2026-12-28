@@ -1,7 +1,7 @@
 extends HdWorld
 ## A level with ground, blocks and distance out of the player's own New Super Mario Bros. U (scripts/core/hd/wii/wiiu_ground.gd and
 ## wiiu_distance.gd). Pipes, coins and the few things the Wii U game does not have come from the shared shapes.
-## Without the files, or for a place the Wii U game does not have, this is the clean style.
+## Without the files, or for a place the Wii U game does not have (the maze inside of a pipe), this is the clean style.
 
 const Ground := preload("res://scripts/core/hd/wii/wiiu_ground.gd")
 const Distance := preload("res://scripts/core/hd/wii/wiiu_distance.gd")
@@ -14,7 +14,7 @@ const PLAIN := "clean"
 const GROUND := {"nohara": ["1-1", 1], "sabaku": ["2-1", 1], "sabaku_boss": ["2-1", 1], "kaigan": ["3-1", 1], "kaigan2": ["3-1", 1], "kaigan3": ["3-1", 1],
 	"setsugen": ["4-1", 1], "setsugen2": ["4-1", 1], "jungle": ["5-1", 1], "kazan": ["6-1", 1], "kazangake": ["6-1", 1], "kazangake2": ["6-1", 1],
 	"kumo": ["7-3", 1], "kumo2": ["7-3", 1], "koopa_heigen": ["8-1", 1], "koopa_iwa": ["8-1", 1], "yougan": ["8-2", 1], "yougantate": ["8-4", 1],
-	"chika": ["1-2", 2], "chika2": ["1-2", 2], "chika3": ["1-2", 2], "chika4": ["1-2", 2], "suichu": ["3-2", 2], "dokannaka": ["1-2", 2], "dokansoto": ["1-1", 1],
+	"chika": ["1-2", 2], "chika2": ["1-2", 2], "chika3": ["1-2", 2], "chika4": ["1-2", 2], "suichu": ["3-2", 2], "dokansoto": ["1-1", 1],
 	"toride": ["1-21", 1], "toride_boss": ["1-21", 2], "yakata": ["1-23", 1], "yakata2": ["1-23", 1], "yakata_boss": ["1-23", 1], "obakeyasiki": ["4-20", 1]}
 ## 7-1 has hardly any walls to learn from. It is only used with files that were read before 1.0.5
 const OLDER := {"7-3": ["7-1", 1]}
@@ -25,14 +25,14 @@ const DISTANCE := {"nohara": "Isiyama_3", "nohara_W1_1": "Isiyama_3", "nohara2":
 	"kaigan": "Kaigan", "kaigan2": "Kaigan_2", "dokan_W3": "Kaigan", "setsugen": "Setugen", "setsugen2": "Setugen_2", "setsugen3": "Setugen", "dokan_W5": "Setugen",
 	"jungle": "Mori", "jungle2": "Mori_2", "dokan_W4": "Mori", "kazan": "Iwaba", "kazangake": "Iwaba", "kazangake2": "Iwaba_2",
 	"kumo": "KumoUe", "kumo2": "KumoUe", "koopa_heigen": "Yougan_Ue", "koopa_iwa": "Yougan_Ue", "yougan": "Yougan", "yougantate": "Yougan",
-	"chika": "Tika", "chika2": "Tika_2", "chika3": "Tika_3", "chika4": "Tika", "suichu": "Suityu", "dokannaka": "Tika",
+	"chika": "Tika", "chika2": "Tika_2", "chika3": "Tika_3", "chika4": "Tika", "suichu": "Suityu",
 	"toride": "Toride", "toride_boss": "Toride", "yakata": "Siro", "yakata_boss": "Siro", "koopa_shiro": "Siro_2", "obakeyasiki": "Obake", "obake_soto": "Obake_Soto"}
 ## Its camera is that of the level: a lens of 20 degrees, as near as the picture is high, and it moves along one to one. Where it stands at
 ## the beginning, and how far the horizon is shifted, was measured in 1-1 of the running Wii U game (two places of the level and the title).
 ## top: so far up something is painted, measured from the place where the camera begins. wall: left end, right end and depth of the back wall
-## of a room. Levels of the DS can be higher and wider than that: then the camera moves less over there (Distance.look).
+## of a room. quiet: colour that lies over it, and how much of its own goes: the ground of a tower has the same green as its wall. Levels of the DS can be higher and wider than that: then the camera moves less over there (Distance.look).
 const VIEWS := {"": {"eye": Vector3(-3870, -43, 0), "lens": 20.0, "rate": Vector2(1.0, 1.0), "shift": 0.112},
-	"Toride": {"top": 6000.0, "wall": [-423.0, 428.0, -709.0]}, "Obake": {"top": 320.0, "wall": [-3291.0, 2992.0, -709.0]}, "Obake_Soto": {"top": 900.0},
+	"Toride": {"top": 6000.0, "wall": [-423.0, 428.0, -709.0], "quiet": Color(0.60, 0.64, 0.78, 0.45)}, "Obake": {"top": 320.0, "wall": [-3291.0, 2992.0, -709.0]}, "Obake_Soto": {"top": 900.0},
 	"Siro": {"top": 1150.0}, "Siro_2": {"top": 900.0}, "Tika": {"top": 200.0}, "Tika_2": {"top": 1200.0}, "Tika_3": {"top": 200.0}, "Suityu": {"top": 780.0},
 	"Mori": {"top": 850.0}, "Mori_2": {"top": 900.0}, "Kaigan_2": {"top": 1560.0}, "Isiyama_3": {"top": 2400.0}}
 

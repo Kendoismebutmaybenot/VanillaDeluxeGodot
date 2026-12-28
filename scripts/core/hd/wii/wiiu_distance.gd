@@ -110,8 +110,9 @@ func _ready() -> void:
 	_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var s := ShaderMaterial.new()
 	s.shader = Shader.new()
-	s.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled, fog_disabled;\nuniform sampler2D view : source_color, filter_linear, repeat_disable;\nvoid fragment() { ALBEDO = texture(view, UV).rgb; }"
+	s.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled, fog_disabled;\nuniform sampler2D view : source_color, filter_linear, repeat_disable;\nuniform vec4 quiet = vec4(1.0, 1.0, 1.0, 0.0);\nvoid fragment() { vec3 c = texture(view, UV).rgb; ALBEDO = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), quiet.a) * quiet.rgb; }"
 	s.set_shader_parameter("view", _port.get_texture())
+	s.set_shader_parameter("quiet", place.get("quiet", Color(1, 1, 1, 0)))
 	_screen.material_override = s
 	add_child(_screen)
 
