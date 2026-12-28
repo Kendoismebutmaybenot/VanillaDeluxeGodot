@@ -1,6 +1,7 @@
 extends Node3D
 ## The stone slabs that slide in towers and castles, some with spikes on their sides. The game draws each one as up to nine flat pictures (NinePartQuad)
-## and up to two rows of spikes, and leaves out what is not in the picture. Here a slab is one solid body with a rim. Called by hd_scene.gd
+## and up to two rows of spikes, and leaves out what is not in the picture. Here a slab is one solid body with a rim. And the platforms that move,
+## wait or fall in the other levels (ThreePartQuad, up to three pictures): a light board on a row of round stones. Called by hd_scene.gd
 ## like hd_loose_pipes.gd:
 ##   step(feed, world) -> Array      after every game step: numbers of the objects that are drawn here
 ##   show_moment(feed, t)
@@ -8,6 +9,8 @@ extends Node3D
 const B := HdFeed.Batch
 const EDGES := 0xa8                 # DamagingEdgeMover: its first word has the size with the spikes and which sides have them
 const LIFTS := {0xa5: 7, 0xa6: 15, 0xa7: 15}     # VerticalMover, HorizontalMover: which bits are the width
+## The platforms -> [which bits of the first word are the length, what is added, times so many tiles]; 0 bits = always so many
+const BOARDS := {0xa1: [7, 1, 1], 0xa2: [15, 1, 1], 0xa3: [15, 1, 1], 0xad: [3, 1, 2], 0xae: [15, 1, 1], 0xb2: [0, 4, 1], 0xb6: [0, 4, 1]}
 const SIDES := [[], ["up"], ["down"], ["up", "down"], ["right"], ["left"], ["right", "left"], []]
 const T := 16.0
 const STONE := Color("#a0bca8")     # olive on the DS; the lamps of the towers are warm
@@ -34,18 +37,21 @@ func step(feed: HdFeed, world: HdWorld) -> Array:
 		var parts := {}
 		for o in range(0, b.size(), B.SIZE):
 			var kind := b[o + B.OBJECT_KIND]
-			if kind != EDGES and not LIFTS.has(kind) or b[o + B.OBJECT] == 0 or b[o + B.VERTICES] < 4: continue
+			if kind != EDGES and not LIFTS.has(kind) and not BOARDS.has(kind) or b[o + B.OBJECT] == 0 or b[o + B.VERTICES] < 4: continue
 			var place: PackedByteArray = feed.lists.d3_place
 			var list: Array = parts.get_or_add(b[o + B.OBJECT], [])
 			for q in b[o + B.VERTICES] / 4:
 				var at := b[o] + q * 48
-				var r := Rect2(place.decode_float(at), place.decode_float(at + 4), 0, 0)
-				for i in range(1, 4): r = r.expand(Vector2(place.decode_float(at + i * 12), place.decode_float(at + i * 12 + 4)))
-				list.append(r)
+				var corners := PackedVector2Array()
+				for i in 4: corners.append(Vector2(place.decode_float(at + i * 12), place.decode_float(at + i * 12 + 4)))
+				list.append(corners)
 		if not parts.is_empty():
 			for row in feed.object_count():
 				var id := feed.object(row, HdFeed.Obj.ID)
-				if parts.has(id) and _show(feed, id, feed.object(row, HdFeed.Obj.KIND), feed.object(row, HdFeed.Obj.PARAM), parts[id]): out.append(id)
+				if not parts.has(id): continue
+				var kind := feed.object(row, HdFeed.Obj.KIND)
+				var word := feed.object(row, HdFeed.Obj.PARAM)
+				if _board(feed, id, BOARDS[kind], word, parts[id]) if BOARDS.has(kind) else _show(feed, id, kind, word, parts[id]): out.append(id)
 	for id: int in _nodes.keys():
 		var n: Array = _nodes[id]
 		n[0].visible = n[4]
@@ -84,30 +90,69 @@ static func whole(size: Vector2, parts: Array, middle: Vector2) -> Rect2:
 
 func _show(feed: HdFeed, id: int, kind: int, word: int, parts: Array) -> bool:
 	var shape := shape_of(kind, word)
-	var r := whole(shape[0], parts, Vector2(feed.camera.x + 128.0, -feed.camera.y - 96.0))
+	var boxes := parts.map(func(q: PackedVector2Array) -> Rect2: return Rect2(q[0], Vector2.ZERO).expand(q[1]).expand(q[2]).expand(q[3]))
+	var r := whole(shape[0], boxes, _middle(feed))
 	if r == Rect2(): return false
-	if not _nodes.has(id): _nodes[id] = [MeshInstance3D.new(), Vector3.ZERO, Vector3.ZERO, -99, true, []]; add_child(_nodes[id][0])
+	_place(feed, id, shape, Transform3D(Basis(), Vector3(r.get_center().x, r.get_center().y, FRONT)))
+	return true
+
+
+func _middle(feed: HdFeed) -> Vector2: return Vector2(feed.camera.x + 128.0, -feed.camera.y - 96.0)
+
+
+# A platform can be turned, and it swells up when it appears.
+func _board(feed: HdFeed, id: int, how: Array, word: int, parts: Array) -> bool:
+	var at := board(maxi(2, ((word & int(how[0])) + int(how[1])) * int(how[2])) * T, parts, _middle(feed))
+	if at[0] == Vector2.INF: return false
+	_place(feed, id, [Vector2(at[3], T), ["board"]], Transform3D(Basis(Vector3.BACK, at[1]).scaled(Vector3.ONE * maxf(float(at[2]), 0.01)), Vector3(at[0].x, at[0].y, 4.0)))
+	return true
+
+
+## [middle of the whole platform (INF = not known), its angle, its size, its length] out of the pictures that are there.
+static func board(length: float, parts: Array, middle: Vector2) -> Array:
+	var q: PackedVector2Array = parts[0]
+	var a := q[1] - q[0]
+	var b := q[2] - q[1]
+	var along := a if absf(a.x) > absf(b.x) else b          # one side of a picture, the longer way to the side
+	var up := b if absf(a.x) > absf(b.x) else a
+	var size := up.length() / T
+	if size < 0.001 or along.length() < 0.001: return [Vector2.INF, 0.0, 1.0, length]
+	along = along.normalized() * signf(along.x)
+	var lo := INF; var hi := -INF; var high := 0.0; var n := 0
+	for p: PackedVector2Array in parts:
+		for c in p:
+			lo = minf(lo, c.dot(along)); hi = maxf(hi, c.dot(along)); high += c.dot(along.orthogonal()); n += 1
+	var missing := length * size - (hi - lo)
+	if missing > 0.6 * size:                  # its ends lie outside of the picture
+		if absf(missing - 2.0 * T * size) < 0.6 and parts.size() == 1 and length > 160.0: lo -= T * size
+		elif (lo + hi) / 2 < middle.dot(along): lo -= missing
+	return [along * (lo + length * size / 2) + along.orthogonal() * (high / n), along.angle(), size, length]
+
+
+func _place(feed: HdFeed, id: int, shape: Array, at: Transform3D) -> void:
+	if not _nodes.has(id): _nodes[id] = [MeshInstance3D.new(), at, at, -99, true, []]; add_child(_nodes[id][0])
 	var n: Array = _nodes[id]
 	if n[5] != shape:
 		n[5] = shape
-		if not _made.has(shape): _made[shape] = _mesh(shape[0], shape[1])
+		if not _made.has(shape): _made[shape] = _boards(shape[0].x) if shape[1] == ["board"] else _mesh(shape[0], shape[1])
 		n[0].mesh = _made[shape]
 		n[0].layers = HdLight.SCENERY
 	var move := feed.piece_offset(false)
-	var middle := r.get_center()
-	var at := Vector3(middle.x + move.x, middle.y + move.y, FRONT)
+	at.origin += Vector3(move.x, move.y, 0)
 	if feed.step != n[3]:
-		n[2] = n[1] if feed.step - n[3] < 4 and n[1].distance_to(at) < 24.0 else at
+		n[2] = n[1] if feed.step - n[3] < 4 and (n[1] as Transform3D).origin.distance_to(at.origin) < 24.0 else at
 		n[3] = feed.step
 	n[1] = at
 	n[4] = true
-	return true
 
 
 func show_moment(feed: HdFeed, t: float) -> void:
 	for id: int in _nodes:
 		var n: Array = _nodes[id]
-		if n[4]: n[0].position = (n[2] as Vector3).lerp(n[1], t) + feed.moves.get(id, Vector3.ZERO)
+		if not n[4]: continue
+		var at: Transform3D = (n[2] as Transform3D).interpolate_with(n[1], t)
+		at.origin += feed.moves.get(id, Vector3.ZERO)
+		n[0].transform = at
 
 
 ## The stone around 0: a body, a rim of small light stones along its edge, and steel points on some sides.
@@ -146,6 +191,25 @@ func _mesh(size: Vector2, sides: Array) -> ArrayMesh:
 				s.tint = Color("#5c6a78")
 				s.add_lathe(PackedVector2Array([Vector2(3.8, 1.2), Vector2(4.2, 0.9), Vector2(4.2, 0)]), 12)
 	return s.build(out, _of.look.material("pole"))
+
+
+# A light board, and under it round stones, a narrow and a wide one in turn.
+func _boards(long: float) -> ArrayMesh:
+	var m := HdMesh.new()
+	m.tint = Color("#efc583")
+	m.xf.origin = Vector3(0, 4.5, 0)
+	m.add_round_box(Vector3(long, 7.0, 15.0), 1.5, 4)
+	m.tint = Color("#86642a")
+	m.xf.origin = Vector3(0, -3.0, 0)
+	m.add_round_box(Vector3(long - 3.0, 8.6, 12.0), 0.8, 2)
+	var pairs := maxi(1, roundi((long - 2.0) / 16.0))
+	var each := (long - 2.0) / pairs
+	for k in pairs * 2:
+		var wide: float = each * [0.4, 0.6][k % 2]
+		m.tint = [Color("#c4a044"), Color("#ad8a39")][k % 2]
+		m.xf.origin = Vector3(-long / 2 + 1.0 + (k / 2) * each + (0.0 if k % 2 == 0 else each * 0.4) + wide / 2, -3.4, 0)
+		m.add_round_box(Vector3(wide - 0.3, 9.0, 13.4), 1.9, 4)
+	return m.build(null, _of.look.material("block"))
 
 
 static func _corners(size: Vector2, r: float) -> PackedVector2Array:
