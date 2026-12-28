@@ -70,5 +70,8 @@ void fragment() {
 		c = mix(c, paper.rgb, light_side * smoothstep(0.10, 0.04, abs(x + 0.55)) * step(a.y, 0.6));
 	}
 	ALBEDO = c;
+#if CURRENT_RENDERER == RENDERER_MOBILE
+	EMISSION = c * 0.42;             // as bright as with the light of its own
+#endif
 	EMISSION += glint(spot);
 }

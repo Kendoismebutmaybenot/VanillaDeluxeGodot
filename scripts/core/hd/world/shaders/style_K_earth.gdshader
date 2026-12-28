@@ -53,4 +53,7 @@ void fragment() {
 	c = mix(c, pencil.rgb, smoothstep(0.85, 0.45, rim) * 0.85);
 	c *= mix(1.0, 0.5, COLOR.b);
 	ALBEDO = c;
+#if CURRENT_RENDERER == RENDERER_MOBILE
+	EMISSION = c * 0.42;             // as bright as with the light of its own
+#endif
 }
