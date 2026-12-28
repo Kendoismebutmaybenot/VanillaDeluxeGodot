@@ -127,7 +127,8 @@ static func build(o: Dictionary, m: Dictionary) -> Dictionary:
 	if lit: code += "uniform vec4 air = vec4(0.0);\nuniform float air_from = 0.0;\nuniform float air_to = 1.0;\n"
 	code += "void fragment() {\n" + body
 	if lit: code += HAZE
-	code += "\tALBEDO = hd_linear(prev.rgb);\n"
+	# The old renderer (OpenGL) writes the colours of a picture inside the picture as they are: made linear they came out nearly black
+	code += "\tALBEDO = prev.rgb;\n" if RenderingServer.get_current_rendering_method() == "gl_compatibility" else "\tALBEDO = hd_linear(prev.rgb);\n"
 	if m.soft: code += "\tALPHA = prev.a;\n"
 	return {"shader": code + "}\n", "samplers": samplers, "numbers": own}
 
