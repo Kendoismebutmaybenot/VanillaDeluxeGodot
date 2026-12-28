@@ -112,6 +112,7 @@ OpenList sList(sBook);
 HANDLE sThread, sWake;
 std::atomic<bool> sStop;
 enum class Role { Off, Host, Seek, Guest } sRole = Role::Off;
+std::vector<uint8_t> sWord;                   // of the room: that the game begins
 std::string sName = "Player", sSpace, sError, sCode, sMessage, sSettings;
 bool sPrepare;                                // a room: the game is still to be started
 uint8_t sWho[16];
@@ -564,7 +565,8 @@ void host_tick(Micros now) {
             if (g.by_letter) sList.done(g.shared), g.by_letter = false;
         }
         if (!g.here && now - g.since > COMING) { drop_guest(k, now); continue; }
-        if (g.here && now - g.link.heard > LOST) { note("a player is lost"); drop_guest(k, now, false, Bye::Lost, true); continue; }
+        if (g.here && !g.link.in && !sWord.empty() && now - g.next_since > 100000) g.next_since = now, sHub.send_room(k, sWord.data(), (int) sWord.size(), now);
+        if (g.here && now - g.link.heard > (g.link.in ? LOST : COMING)) { note("a player is lost"); drop_guest(k, now, false, Bye::Lost, true); continue; }
         if (g.here && now - g.link.sent > 50000) send_to_guest(k, now);
     }
     OpenGame o;
@@ -1231,6 +1233,7 @@ void host_after(int64_t now, int did) {       // with the lock, after the schedu
 // ---- the visitor
 uint32_t own_bits() {
     if (sRole == Role::Host) return VISIT_HERE | VISIT_LEADS | (sHost.open > 0 ? (uint32_t) VISIT_OPEN : 0u);
+    if (sRole == Role::Off || sRole == Role::Seek) return visit_on ? (uint32_t) VISIT_HERE | VISIT_LEADS : 0u;      // closed, and the next scene is the original again
     return sRole == Role::Guest && sVisit.in ? VISIT_HERE | (sVisit.rival ? (uint32_t) VISIT_RIVAL : 0u) | (sVisit.leads ? (uint32_t) VISIT_LEADS : 0u) : 0u;
 }
 uint32_t held_after(uint32_t step, int player) {          // his own buttons after this step
@@ -1446,7 +1449,7 @@ int follow(int64_t now) {
 }  // namespace
 
 namespace net {
-void visit_from_room(Hub &hub, int own_place, const RoomPlayer player[MAX_PLAYERS], const std::string &settings) {
+void visit_from_room(Hub &hub, int own_place, const RoomPlayer player[MAX_PLAYERS], const std::string &settings, const std::vector<uint8_t> &word) {
     LARGE_INTEGER f;
     QueryPerformanceFrequency(&f);
     Hold hold;
@@ -1476,6 +1479,7 @@ void visit_from_room(Hub &hub, int own_place, const RoomPlayer player[MAX_PLAYER
         }
         sHost.next_id = MAX_PLAYERS;
         sSettings = settings, sPrepare = true;
+        sWord = word;
     } else {
         sKeepsFile = false;
         const bool display = sVisit.display;

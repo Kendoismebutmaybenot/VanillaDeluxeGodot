@@ -44,7 +44,7 @@ static Head head_now() { return {MAGIC, coop_campaign() ? (uint32_t) coop_player
 
 // 0 = done, or STATE_* of link.h
 extern "C" int host_state(int what) {
-    if (!state_is_open() || !host_ahead_running() || group_running() || net_playing()) return LINK_STATE_NOT_HERE;
+    if (!state_is_open() || !host_ahead_running() || group_running() || net_playing() || visit_on) return LINK_STATE_NOT_HERE;
     static uint8_t *room;
     static size_t most;
     const Head here = head_now();

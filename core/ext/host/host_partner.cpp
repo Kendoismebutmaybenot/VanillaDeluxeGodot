@@ -3,6 +3,7 @@
 // partners' models stand, with the names and columns of host_lists.cpp.
 #include <string.h>
 #include "../../net/net_api.h"
+#include "../../net/visit_net.h"
 #include "../../platform/platform.h"
 #include "gfx3d.h"
 #include "host.h"
@@ -67,14 +68,15 @@ static void pack_models(LinkPast *p, const gfx3d_list *l, const uint32_t *object
 }
 
 extern "C" void host_partner_after(uint32_t step, uint32_t want) {
-    if (!net_playing()) return;
+    const bool open = !net_playing() && visit_net_remote();
+    if (!net_playing() && !open) return;
     LinkPast *p = &host_link->past[step % LINK_PAST];
     InterlockedExchange((volatile LONG *) &p->number, 0);
     p->actors.step = step;
     actors_read(&p->actors);
     p->arrays = p->used = 0;
     p->partner = 0;
-    const int first = net_own_place() + 1, last = net_own_place() + net_own_seats();    // the players at this PC
+    const int first = (open ? visit_net_seat() : net_own_place()) + 1, last = first - 1 + (open ? visit_net_seats() : net_own_seats());    // the players at this PC
     uint32_t others[4];
     int n = 0;
     for (int i = 0; i < p->actors.count && n < 4; i++) {

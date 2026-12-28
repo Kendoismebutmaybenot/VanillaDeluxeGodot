@@ -299,7 +299,7 @@ static void describe(VisitStart *d, u32 kind, u32 param) {
     memset(d, 0, sizeof *d);
     d->mMagic = START_MAGIC, d->mVersion = START_VERSION, d->mSize = sizeof *d;
     d->mStep = hw_frame;
-    d->mOpen = sOpen || !visit_alone();
+    d->mOpen = sOpen || !visit_alone() || visit_first() != 0;      // who keeps the game on another place than the first cannot go back to the original
     d->mPlayers = d->mOpen ? PLACES : 1;
     d->mHere = sHere, d->mRival = sHere & sRival, d->mLead = sHere & sLead;
     d->mDeluxe = deluxe_on != 0;

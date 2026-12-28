@@ -315,6 +315,7 @@ void Room::tick(Micros now) {
         for (int p = 1; p < MAX_PLAYERS; p++) w.u32(member_[p].here ? member_[p].who : 0);
     }
     if (w.bad) return;
+    word.assign(d, d + w.at);
     for (int p = 0; p < MAX_PLAYERS; p++)
         if (p != place_) hub_.send_room(p, d, w.at, now);
 }

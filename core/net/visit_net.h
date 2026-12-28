@@ -34,7 +34,7 @@ namespace net {
 std::string visit_status();
 // A room of friends begins its co-op game: from now on it is an open game. hub: the ways to the others, taken over from the room.
 struct RoomPlayer { bool here = false; std::string name; int seats = 1; };
-void visit_from_room(Hub &hub, int own_place, const RoomPlayer player[MAX_PLAYERS], const std::string &settings);
+void visit_from_room(Hub &hub, int own_place, const RoomPlayer player[MAX_PLAYERS], const std::string &settings, const std::vector<uint8_t> &word);      // word: that the game begins, for those who have not heard it yet
 }
 
 extern "C" {

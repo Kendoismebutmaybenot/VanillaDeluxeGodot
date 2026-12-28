@@ -51,6 +51,7 @@ std::unique_ptr<NetAhead> sAhead;
 Config sConfig;                         // its players are PCs
 int sFirst;                             // the first player on this PC
 bool sOwnRoom;
+bool sGoesOn;                           // the room has become an open game, visit_net.h. What the menu knows about it stays
 std::string sSettings, sError, sStatus, sBuildText;
 std::vector<std::string> sLog;
 HANDLE sThread, sWake;
@@ -122,7 +123,19 @@ DWORD WINAPI pump_thread(void *) {
         else sHub.tick(now);
         if (sOwnRoom) {
             sRoom.tick(now);
-            if (sRoom.started() && !sSession) {
+            // Co-op in one picture for all goes on as an open game: whoever leaves does not end it, and others can come. visit_net.h
+            if (sRoom.started() && !sSession && sRoom.settings.find("\"mode\":\"coop\"") != std::string::npos && sRoom.settings.find("\"own_camera\":true") == std::string::npos) {
+                RoomPlayer who[MAX_PLAYERS];
+                for (int s = 0; s < sRoom.players(); s++) {
+                    const int p = sRoom.place_of(s);
+                    who[p].here = true, who[p].seats = std::max(sRoom.seats(p), 1);
+                    who[p].name = p == sRoom.place() ? sRoom.name : sRoom.member(p).name;
+                }
+                sHub.notes.push_back("the room becomes an open game");
+                visit_from_room(sHub, sRoom.place(), who, sRoom.settings, sRoom.word);
+                sGoesOn = true;
+                sOwnRoom = false;
+            } else if (sRoom.started() && !sSession) {
                 sSettings = sRoom.settings;
                 sConfig.local = sRoom.seat();
                 begin(sRoom.players());
@@ -226,6 +239,7 @@ static int command(const char *line) {
     else if (word == "lab") Address::parse(rest.c_str(), &Udp::lab);
     else if (word == "display") {
         if (sSession) sSession->hold_start(rest == "0");
+        visit_net_command(line);
     }
     else if (word == "pretend") sRoom.build = sConfig.build = (uint32_t) strtoul(rest.c_str(), nullptr, 16);
     else if (word == "soon") sTextSoon = rest == "1";   // the texts can be sent again when more is known: do not wait for the own router
@@ -263,6 +277,8 @@ static int command(const char *line) {
             while (!sSession->goodbye(now_us()) && now_us() < end) sHub.wait(5);
         }
         if (sOwnRoom) sRoom.leave(now);
+        if (sGoesOn) visit_net_command("leave");
+        sGoesOn = false;
         stop_game();
         sOwnRoom = false;
     } else if (sSession) return fail("A game is already running.");
@@ -272,6 +288,7 @@ static int command(const char *line) {
         if (word == "host-direct") sRoom.host_direct();
         else if (!sRoom.join_invitation(rest.c_str())) return fail(sRoom.error.c_str());
         sOwnRoom = true;
+        sGoesOn = false;
         sRoom.settings = sSettings;
         sRoom.most = most_players(sSettings);
     } else if (word == "answer") {
@@ -348,7 +365,7 @@ const char *net_status_json(void) {
         add_text(o, sHub.notes[i]);
     }
     o += "]";
-    if (sOwnRoom) {
+    if (sOwnRoom || sGoesOn) {
         const bool ready = sRoom.text_ready(now_us(), sRouter.state() == Upnp::Working && !sTextSoon);
         if (sRoom.place() == 0 && ready)
             for (int p = 1; p < MAX_PLAYERS; p++) add(o, ",\"invitation%d\":", p), add_text(o, sRoom.invitation(p));

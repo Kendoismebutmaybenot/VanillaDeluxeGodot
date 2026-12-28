@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "coop.h"
+#include "deluxe.h"
 #include "group.h"
 #include "platform.h"
 #include "net_ahead.h"
@@ -74,10 +75,33 @@ static int prepare(const char *settings) {
     return coop_start(&s) ? 5 : 0;
 }
 
+// A room of friends becomes an open game (visit_net.h): the PC that keeps it starts the campaign with its own file, alone and open. The others join
+// it at once, from the description that every open game has.
+static int prepare_open(const char *settings) {
+    if (!hw_rom) return 1;
+    static uint8_t blank[0x2000];
+    static char file[SAVE_TEXT];
+    memset(blank, 0xff, sizeof blank);
+    const uint8_t *rom = hw_rom;
+    const uint32_t size = hw_rom_size;
+    group_end();
+    hw_shutdown();
+    const bool goes_on = text_of(settings, "\"file\":\"", file, sizeof file) && file[0];
+    if (goes_on && save_put_file(blank, 0, file)) return 4;
+    hw_fixed_clock = 1;
+    if (hw_save_set(blank, sizeof blank)) return 2;
+    if (hw_boot(rom, size)) return 3;
+    net::net_ahead_versus(false);
+    if (core_start(0, 0, goes_on ? CORE_START_CONTINUE : CORE_START_NEW)) return 6;
+    deluxe_reset(strstr(settings, "\"deluxe\":true") != nullptr);
+    return 0;
+}
+
 extern "C" {
 void net_host_open(char (*status)[NET_STATUS_SIZE], volatile uint32_t *number, void *event) {
     net_prepare = prepare;
     net_run = run;
+    visit_net_prepare = prepare_open;
     net_publish(status, number, event);
 }
 int net_host_command(const char *line) { return net_command(line); }

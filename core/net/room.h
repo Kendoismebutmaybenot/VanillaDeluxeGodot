@@ -63,6 +63,7 @@ public:
     int seats_all() const { return seats_before(MAX_PLAYERS); }
     const RoomMember &member(int place) const { return member_[place]; }
     std::string error;                           // plain words, empty = fine
+    std::vector<uint8_t> word;                   // what was last said to everybody. After the start: that it begins, and with whom
     std::vector<Address> own() const;
     const std::vector<Address> &home() const { own(); return home_; }    // of this PC, inside the home network
 
