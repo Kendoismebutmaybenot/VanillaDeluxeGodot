@@ -413,7 +413,7 @@ func clip_for(key, ds_clip: String) -> String:
 	if m.data.source == "ds": out = ds_clip if m.has_clip(ds_clip) else ""
 	else:
 		var e := entry(key)
-		var want: Array = Table.PLAYER.get(ds_clip, [""]) if e.get("player", 0) else e.get("clips", {}).get(ds_clip, ["@"] if e.has("bones") else [""])
+		var want: Array = Table.PLAYER.get(ds_clip, [""]) if e.get("player", 0) else e.get("clips", {}).get(ds_clip, ["@"] if e.has("bones") and not m.has_clip(ds_clip) else [""])
 		if want[0] == "@": out = _carry_over(key, m, ds_clip)
 		if out == "": out = Table.match_clip(ds_clip, e, Array(m.clip_names()))
 	_plan[id] = out
@@ -427,7 +427,7 @@ func _carry_over(key, m: Model, ds_clip: String) -> String:
 	var pair := Retarget.pairs(m.data, d.data, entry(key).get("bones", {}))
 	var found := 0
 	for p in pair: found += int(p >= 0)
-	if found < 8: return ""
+	if found < (entry(key).bones.size() if entry(key).has("bones") else 8): return ""
 	var ref: Clip = d.clip(same[0], d.clips()[same[0]])
 	var from: Clip = d.clip(ds_clip, d.clips()[ds_clip])
 	var own_ref: Array = Retarget.world_at(m.data, m.clip(same[1]), 0.0)

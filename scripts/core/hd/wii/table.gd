@@ -60,7 +60,8 @@ const MODELS := {
 	"bombhei": {"what": "Bob-omb", "class": "Bombhei", "find": ["bombhei"], "clips": {"walk": ["walk"], "stop": ["stop", "wait", "down"], "carry": ["carry", "swim", "stop"]}, "seen": 0},
 	"bakudan": {"what": "Kab-omb", "class": "Bakudan", "none": "not in the game: the Bob-omb is another shape", "find": []},
 	"hammer_bros": {"what": "Hammer, Fire and Boomerang Bro", "class": "ThrowingBros", "pack": ["bros"], "find": ["bros"], "by_class": {0x44: "hammer", 0x58: "fire", 0x59: "boomerang"}, "clips": {"walk": ["walk"], "at_walk": ["throw"]}, "seen": 0},
-	"mega_bros": {"what": "Sledge Bro", "class": "SledgeBros", "find": ["bros_mega"], "clips": {"walk": ["walk"], "throw": ["throw_R"], "walk_throw": ["throw_R"], "walk_throw2": ["throw_L"], "wait": ["walk"], "jump_start": ["jump_st"], "jump_end": ["jump_ed"]}, "pack": ["bros_mega"], "seen": 0},
+	"mega_bros": {"what": "Sledge Bro", "class": "SledgeBros", "find": ["bros_mega"], "clips": {"walk": ["walk"], "throw": ["throw_R"], "walk_throw": ["@", "throw_R"], "walk_throw2": ["@", "throw_L"], "wait": ["@", "walk"], "jump_start": ["@", "jump_st"], "jump_end": ["@", "jump_ed"]}, "pack": ["bros_mega"], "seen": 0,
+		"bones": {"skl_root": "skl_root", "arm_l1": "armL", "arm_r1": "armR", "face_1": "head", "leg_l1": "legL", "leg_r1": "legR"}, "same": ["wait", "jump_st"]},
 	"I_hanmmer": {"what": "hammer that is thrown", "class": "ModelProjectile", "find": ["bros_hammer"], "pack": ["bros"], "seen": 0},
 	"m_hammer": {"what": "hammer of the Sledge Bro", "class": "ModelProjectile", "find": ["mega_hammer"], "pack": ["bros_mega"], "seen": 0},
 	"boomerang": {"what": "boomerang", "class": "ModelProjectile", "find": ["bros_boomerang"], "pack": ["bros"], "seen": 0},
@@ -144,7 +145,9 @@ const MODELS := {
 	"obj_wakame": {"what": "sea plant", "class": "ObjWakame", "find": ["obj_wakame", "wakame"], "clips": {"wait": ["wait"]}, "seen": 0},
 
 	# ---------------------------------------------------------------- bosses, story
-	"koopa": {"what": "Bowser", "class": "KoopaNew", "pack": ["koopa_model"], "more": ["koopa"], "find": ["koopa"], "seen": 1, "clips": {"kp_dush": ["kp_walk"], "kp_dush_st": ["kp_walk"], "kp_dush_ed": ["kp_walk"], "kp_fire3": ["kp_fire2"], "kp_death3": ["kp_death2"], "kp_knock": ["kp_damage"], "kp_roar": ["kp_roar3"], "kp_roar2": ["kp_roar3"]}},
+	"koopa": {"what": "Bowser", "class": "KoopaNew", "pack": ["koopa_model"], "more": ["koopa"], "find": ["koopa"], "seen": 1, "clips": {"kp_dush": ["kp_walk"], "kp_dush_st": ["@", "kp_walk"], "kp_dush_ed": ["@", "kp_walk"], "kp_fire3": ["@", "kp_fire2"], "kp_death3": ["kp_death2"], "kp_knock": ["@", "kp_damage"], "kp_damage": ["@", "kp_damage"], "kp_jump_st": ["@", "kp_jump_st"], "kp_roar": ["@", "kp_roar3"], "kp_roar2": ["@", "kp_roar3"]},
+		"bones": {"Hip1": "skl_root", "LegL1": "leg_l1", "LegL2": "leg_l2", "FootL1": "ankle_l1", "LegR1": "leg_r1", "LegR2": "leg_r2", "FootR1": "ankle_r1", "Spine": "spin", "ArmL1": "arm_l1", "ArmL2": "arm_l2", "WristL": "wrist_l1",
+			"ArmR1": "arm_r1", "ArmR2": "arm_r2", "WristR": "wrist_r1", "Face": "face_1", "Mouth1": "mouth_1", "Tail1": "tail_1", "Tail2": "tail_2"}, "same": ["kp_wait", "kp_wait"]},
 	"end_koopa": {"what": "Bowser in the ending", "class": "StaffrollAndEnd", "find": ["koopa"], "clips": {"kp_complain": ["kp_complain", "kp_wait"], "kp_drag": ["kp_drag", "kp_walk"]}, "seen": 1},
 	"bonekoopa": {"what": "Dry Bowser", "class": "KoopaNew", "none": "not in the game: the DS model is made round"},
 	"koopa_jr": {"what": "Bowser Jr.", "class": "KoopaJr", "find": ["koopaJr"], "without": ["mask"], "seen": 1, "clips": {"wait": ["lkp_wait"], "run": ["lkp_run"], "fire": ["lkp_fire"], "jump_st": ["lkp_jump_st"], "jump_ed": ["lkp_jump_ed"]},
