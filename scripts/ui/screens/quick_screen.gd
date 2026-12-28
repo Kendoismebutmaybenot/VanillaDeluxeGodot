@@ -10,7 +10,10 @@ const FACES := [[0, 0], [1, 0], [0, 1], [0, 2]]
 
 static var stand_in := Callable()     # tests: gives another provider
 
+const RIVAL_TIME := 30.0
+
 var code := ""
+var rival := false                # he wants to come as a rival: only into games that let one in
 var provider: NetProviderVisit
 var until := 0.0
 var left := 0                     # whole seconds until then
@@ -31,7 +34,9 @@ func build() -> void:
 	provider = stand_in.call() if stand_in.is_valid() else NetProviderVisit.new()
 	provider.started.connect(_inside)
 	provider.failed.connect(_failed)
-	if code == "": add(UiItem.make("own", UiText.t("quick.own"), Color8(70, 180, 40), own_game))
+	if code == "":
+		add(UiItem.make("own", UiText.t("quick.own"), Color8(70, 180, 40), own_game))
+		add(UiItem.make("rival", UiText.t("quick.rival"), Color8(220, 120, 40), _turn))
 	add(UiItem.make("cancel", UiText.t("cancel"), Color8(210, 50, 45), back))
 	until = PATIENCE.pick_random() if code == "" else CODE_TIME
 	left = ceili(until)
@@ -59,7 +64,7 @@ func _process(delta: float) -> void:
 		if provider.link == null:
 			provider.link = NetLink.new()
 			provider.link.maker = NetLink.start_core.bind(RomCheck.keep_path)
-		provider.seek(code)
+		provider.seek(code, rival)
 		if is_inside_tree(): until += now
 		return
 	provider.poll()
@@ -71,7 +76,7 @@ func _process(delta: float) -> void:
 	if code == "" and int(v.get("found", 0)) > 0 or v.get("code_found", false): end += KNOCKS
 	left = maxi(0, ceili(end - now))
 	if now >= end:
-		if code != "": return _stop(UiText.t("quick.gone"))
+		if code != "" or rival: return _stop(UiText.t("quick.norival" if rival else "quick.gone"))
 		return own_game()
 	_tell()
 
@@ -83,8 +88,24 @@ func _tell() -> void:
 		words = UiText.t("quick.code")
 		more = UiText.t("quick.code.more")
 		return
+	if rival:
+		words = UiText.t("quick.rival.look") if n == 0 else UiText.t("quick.one") if n == 1 else UiText.t("quick.many") % n
+		more = UiText.t("quick.rival.more")
+		return
 	words = UiText.t("quick.look") if n == 0 else UiText.t("quick.one") if n == 1 else UiText.t("quick.many") % n
 	more = UiText.t("quick.soon") % left
+
+
+## As a helper or as a rival: the search begins again.
+func _turn() -> void:
+	if now < 0.6: return
+	rival = not rival
+	provider.leave()
+	provider.seek("", rival)
+	until = now + (RIVAL_TIME if rival else PATIENCE[1])
+	item("rival").label = UiText.t("quick.helper" if rival else "quick.rival")
+	place()
+	_tell()
 
 
 func _inside() -> void:

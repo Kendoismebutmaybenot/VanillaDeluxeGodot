@@ -74,6 +74,7 @@ func _make(size: Vector2i, scene := "", wide := false) -> void:
 		await get_tree().process_frame
 	UiSettings.values = UiSettings.DEFAULTS.duplicate(true)
 	UiSettings.values.more = 1              # every row, see _options_few
+	UiSettings.values.met = 1               # the sentence about playing with strangers, see _quick_flow
 	UiSettings.values.look = STYLE
 	if style >= 0: UiStyles.use(style)
 	UiStyles.dress()
@@ -2113,9 +2114,9 @@ func _online_flow() -> void:
 	app.make_providers = func(): return [other, f]
 	app.make_source = func(): game = FakeGame.new(); return game
 	var m := _open("game") as MainMenu
-	pad(JOY_BUTTON_DPAD_DOWN)
+	for i in 2: pad(JOY_BUTTON_DPAD_DOWN)
 	pad(JOY_BUTTON_A)
-	eq(m.state, MainMenu.S.WITH, "the second entry asks how to play together")
+	eq(m.state, MainMenu.S.WITH, "the third entry asks how to play together")
 	pad(JOY_BUTTON_A)
 	eq(m.state, MainMenu.S.ONLINE, "Online opens Play a Friend")
 	ok(m.online.p == f, "the first service that can be used is chosen")
@@ -3058,6 +3059,7 @@ func _quick_flow() -> void:
 	pad(JOY_BUTTON_A)
 	pad(JOY_BUTTON_A)
 	await frames(8)
+	(app.top() as QuickScreen).now = 5.0
 	(app.top() as QuickScreen).until = 0.0
 	await frames(3)
 	ok(app.view.game == played and app.stack.is_empty(), "nobody has a game: the own one begins")
@@ -3126,7 +3128,8 @@ func _join_flow() -> void:
 	core.visit.state = "again"
 	await get_tree().create_timer(0.4).timeout
 	ok(app.stack.is_empty(), "a short break is not worth a word")
-	await get_tree().create_timer(0.8).timeout
+	for i in 40:                            # a busy PC draws fewer pictures
+		if not app.top() is WaitScreen: await get_tree().create_timer(0.1).timeout
 	ok(app.top() is WaitScreen, "a longer one says that it connects again")
 	pad(JOY_BUTTON_A)
 	eq(core.said[-1], "visit alone", "he can play on alone")

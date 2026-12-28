@@ -355,6 +355,7 @@ void Book::more(Shelf &s, const uint8_t *list, int size) {
         p.at.ip[10] = p.at.ip[11] = 0xff;
         memcpy(p.at.ip + 12, list + i + 20, 4);
         p.at.port = (uint16_t) (list[i + 24] << 8 | list[i + 25]);
+        if (s.seen.size() > 1500) return;           // of one search. Somebody makes them up
         if (!may_ask(p.at) || std::find(s.seen.begin(), s.seen.end(), p.at) != s.seen.end()) continue;
         s.seen.push_back(p.at);
         for (int k = 0; k < 20; k++) p.away[k] = p.id[k] ^ s.target[k];

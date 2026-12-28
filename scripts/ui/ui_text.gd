@@ -289,6 +289,8 @@ const TABLES := {"en": {
 	"quick.look": "Looking for open games...", "quick.one": "One game found. Asking to come in...", "quick.many": "%d games found. Asking to come in...",
 	"quick.soon": "In %d seconds your own game starts, and others can join you there.", "quick.own": "Play My Own Game", "quick.host": "Your own game starts. Others can join you.",
 	"quick.code": "Looking for the game...", "quick.code.more": "This takes a few seconds.", "quick.back": "Back to the Game",
+	"quick.rival": "Come as a Rival", "quick.helper": "Come as a Helper", "quick.rival.look": "Looking for a game that lets rivals in...", "quick.rival.more": "Stop the other player: jump on them, and do not let them jump on you three times.",
+	"quick.norival": "Nobody lets rivals in right now.",
 	"quick.gone": "Nobody plays this game any more.", "quick.full": "All four places are taken.", "quick.no_way": "The game was found, but your PCs could not reach each other. Try it once more, or let the other one join you.",
 	"quick.blocked": "This network does not let the game look for others. With friends you can still play: Play Together, Online, Long Invitation.",
 	"wait.join": "Joining %s...", "wait.in": "Joining the game...", "wait.join.more": "Catching up with this level.", "wait.menu": "%s has a menu open", "wait.menu.more": "You are in as soon as the game goes on.",

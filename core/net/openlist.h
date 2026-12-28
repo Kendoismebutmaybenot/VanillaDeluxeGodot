@@ -49,7 +49,7 @@ bool is_code(const std::string &text);
 // Both sides. space: which list, usually the version of the game. Tests take one of their own, so nobody ever sees them.
 class OpenList {
 public:
-    enum { SHELVES = 4, LINES = 23, LETTERS = 3, EPOCH = 1800, OVERLAP = 120, FRESH = 180 };      // seconds
+    enum { SHELVES = 4, LINES = 23, LETTERS = 3, EPOCH = 1800, OVERLAP = 120, FRESH = 180, MOST_LINES = 300 };      // seconds
     explicit OpenList(Book &book) : book_(book) {}
     ~OpenList() { end(); }
     int work_bits = 19;                                     // about half a second of computing. Tests take less

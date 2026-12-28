@@ -11,6 +11,8 @@
 //   --partners           host: a room of friends, everybody's progress counts
 //   --after SECONDS      begins only then   --stay SECONDS   leaves by the menu after so long (guest: in the game)   --vanish SECONDS   ends without a word then
 //   --cut FROM FOR       the network cable of this PC is pulled out, for so many seconds
+//   --at PLACE WHAT      in the game and at the map, card, start, middle or goal of a level: leave, vanish or cut (for 6 seconds). Not before second 8
+//   --who HEX            the secret number of this PC: with the same one a program that starts again gets its old place back
 //   --players N          guest: so many players at this PC
 //   --pause FROM TO      host: his game stands during these seconds, while nobody visits him
 //   --stall AT MS        this program stands still for so long, like a busy PC
@@ -82,7 +84,7 @@ int main(int argc, char **argv) {
     if (argc < 4) return 2;
     const bool host = !strcmp(argv[2], "host");
     const double seconds = atof(argv[3]);
-    std::string book, space = "word", code_file, name = host ? "Host" : "Guest", log_path, save;
+    std::string book, space = "word", code_file, at_place, at_what, who, name = host ? "Host" : "Guest", log_path, save;
     double bad[3] = {}, begin_after = 0, stay = 1e9, vanish = 1e9, pause[2] = {1e9, 1e9}, stall[2] = {1e9, 0}, close_at = 1e9, remove_at = 1e9, wrong = 1e9;
     bool rival = false, rivals = false, mash = false, partners = false;
     double cut[2] = {1e9, 0};
@@ -103,6 +105,8 @@ int main(int argc, char **argv) {
         else if (a == "--mash") mash = true;
         else if (a == "--partners") partners = true;
         else if (a == "--cut") cut[0] = atof(next()), cut[1] = atof(next());
+        else if (a == "--at") at_place = next(), at_what = next();
+        else if (a == "--who") who = next();
         else if (a == "--players") players = atoi(next());
         else if (a == "--bad") for (double &b : bad) b = atof(next());
         else if (a == "--level") for (int k = 0; k < 3; k++) hw_level_override[k] = atoi(next());
@@ -137,6 +141,7 @@ int main(int argc, char **argv) {
     else net_command("visit stun stun.l.google.com:19302"), net_command("visit stun stun.nextcloud.com:443");
     char line[200];
     snprintf(line, sizeof line, "visit who %08x%08x%08x%08x", GetCurrentProcessId(), GetTickCount(), sRandom, 1);
+    if (!who.empty()) snprintf(line, sizeof line, "visit who %s", who.c_str());
     net_command(line);
     snprintf(line, sizeof line, "visit simulate %f %f %f", bad[0], bad[1], bad[2]);
     net_command(line);
@@ -186,6 +191,20 @@ int main(int argc, char **argv) {
             if (getenv("VISIT_LOG") && s - shown > 2) shown = s, say(part(all, "talk").c_str());
             if (part(all, "moved") == "true") say("back to the others"), net_command("visit back");
             if (brief != was) say(brief.c_str()), was = brief;
+        }
+        if (!at_place.empty() && s > 8 && (played || host) && visit_net_remote()) {
+            static int scene = -1, since;
+            if (state_scene() != scene) scene = state_scene(), since = state_turn();
+            const int turns = state_turn() - since;
+            const bool now_there = at_place == "map" ? scene == 9 && turns > 20 : at_place == "card" ? scene == 13 && turns > 5 : at_place == "start" ? scene == 3 && turns > 2 && turns < 60 :
+                                   at_place == "middle" ? scene == 3 && turns > 500 : at_place == "goal" ? scene == 3 && coop_goal_on() : false;
+            if (now_there) {
+                printf("%7.2f at the %s: %s\n", s, at_place.c_str(), at_what.c_str());
+                at_place.clear();
+                if (at_what == "leave") stay = 0;
+                else if (at_what == "vanish") vanish = 0;
+                else cut[0] = s, cut[1] = 6;
+            }
         }
         if (s > vanish) { say("vanishes"); if (log) fclose(log); fflush(nullptr); TerminateProcess(GetCurrentProcess(), 0); }
         if (s > close_at && !closed) closed = true, say("closes the game"), net_command("visit open 0 0");

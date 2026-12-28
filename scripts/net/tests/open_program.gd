@@ -106,6 +106,10 @@ func _do(w: PackedStringArray) -> void:
 			QuickScreen.stand_in = Callable()
 			app.quick_play()
 			if n > 0 and app.top() is QuickScreen: (app.top() as QuickScreen).until = n
+		"rival":
+			app.quick_play()
+			await get_tree().create_timer(1.0).timeout
+			if check(app.top() is QuickScreen, "he looks for a game"): app.top().accept(app.top().item("rival"))
 		"code", "again":
 			var c := ""
 			if w[0] == "code":

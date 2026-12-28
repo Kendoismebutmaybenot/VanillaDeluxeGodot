@@ -288,6 +288,8 @@ const TABLE := {
 	"quick.look": "正在寻找开放的游戏……", "quick.one": "找到一个游戏，正在请求加入……", "quick.many": "找到 %d 个游戏，正在请求加入……",
 	"quick.soon": "%d 秒后开始你自己的游戏，其他人可以加入。", "quick.own": "玩自己的游戏", "quick.host": "你自己的游戏开始了。其他人可以加入。",
 	"quick.code": "正在寻找这个游戏……", "quick.code.more": "需要几秒钟。", "quick.back": "回到游戏",
+	"quick.rival": "作为对手加入", "quick.helper": "作为帮手加入", "quick.rival.look": "正在寻找允许对手的游戏……", "quick.rival.more": "阻止对方：踩他，并且不要被他踩到三次。",
+	"quick.norival": "现在没有人允许对手加入。",
 	"quick.gone": "已经没有人在玩这个游戏了。", "quick.full": "四个位置都满了。", "quick.no_way": "找到了游戏，但两台电脑无法互相连接。请再试一次，或者让对方加入你。",
 	"quick.blocked": "这个网络不允许寻找其他玩家。你仍然可以和朋友玩：一起玩、在线、长邀请。",
 	"wait.join": "正在加入 %s……", "wait.in": "正在加入游戏……", "wait.join.more": "正在赶上这个关卡的进度。", "wait.menu": "%s 打开了菜单", "wait.menu.more": "游戏继续后你就会加入。",

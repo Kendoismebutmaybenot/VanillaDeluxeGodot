@@ -336,9 +336,14 @@ int main(int argc, char **argv) {
     sSeed = argc > 1 ? (uint32_t) atoi(argv[1]) : 1;
     const int rounds = argc > 2 ? atoi(argv[2]) : 100000;
     sLuck = Random(sSeed);
+    const Micros at = now_us();
+    auto took = [&](const char *what) { printf("  %s: %.1f s\n", what, (double) (now_us() - at) / 1e6); };
     packets(rounds);
+    took("packets");
     letters(rounds / 10);
+    took("letters");
     answers(rounds);
+    took("answers");
     printf("fine, seed %u\n", sSeed);
     fflush(nullptr);
     TerminateProcess(GetCurrentProcess(), 0);

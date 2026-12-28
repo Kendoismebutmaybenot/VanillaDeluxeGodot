@@ -234,7 +234,7 @@ var _waits_since := 0
 var _waits_at := -10000
 func _waits_long() -> bool:
 	var now := Time.get_ticks_msec()
-	if now - _waits_at > 400: _waits_since = now
+	if now - _waits_at > 1500: _waits_since = now
 	_waits_at = now
 	return now - _waits_since > (700 if seen.get("was_in", false) else 1500)
 

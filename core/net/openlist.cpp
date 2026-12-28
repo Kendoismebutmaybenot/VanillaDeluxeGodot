@@ -183,6 +183,7 @@ void OpenList::take_page(Page &p, const Book::News &news) {
         }
         auto known = p.lines.find(of(g.key));
         if (known != p.lines.end() && known->second.at >= g.at) continue;
+        if (known == p.lines.end() && p.lines.size() >= MOST_LINES) continue;       // whoever writes thousands of lines does not fill our memory
         if (!fresh(g) || (known == p.lines.end() && !has_work(g, p.epoch))) continue;
         if (known != p.lines.end() && known->second.work != g.work && !has_work(g, p.epoch)) continue;
         p.lines[of(g.key)] = g;

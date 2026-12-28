@@ -146,6 +146,7 @@ extern "C" void coop_goal_reset(void) {
 static SlotPlayer *first_one(void) { return GetObjectBySlot(sGoal.first); }
 
 // The flag is taken: 1 = this other player goes on.
+int coop_goal_on(void) { return coop_campaign() && sGoal.on; }
 int coop_goal_goes_on(int slot) { return coop_campaign() && sGoal.on && slot >= 0 && slot < COOP_MAX_PLAYERS && sGoal.of[slot].plays; }
 
 int coop_goal_begin(int first, int32_t x, int32_t bottom, int32_t top, int broken) {
