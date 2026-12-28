@@ -611,50 +611,53 @@ func _boo(m: HdMesh, how: String) -> void:
 
 
 func _eyes(m: HdMesh, x: float, y: float, z: float, h: float) -> void:
-	m.tint = INK
 	for s: float in [-1.0, 1.0]:
-		m.xf.origin = Vector3(s * x, y, z)
-		m.add_blob(Vector3(0.85, h, 0.6), 12)
+		m.tint = INK
+		m.xf = Transform3D(Basis(Vector3.UP, s * 0.22), Vector3(s * x, y, z))
+		m.add_blob(Vector3(0.52 * h, h, 0.6), 18)
+		m.tint = Color.WHITE
+		m.xf.origin = Vector3(s * x - 0.16 * h, y + 0.42 * h, z + 0.42)
+		m.add_blob(Vector3(0.2 * h, 0.26 * h, 0.22), 10)
+	m.xf = Transform3D.IDENTITY
+
+
+# Stem and cap that all mushrooms have. The cap bulges out over its rim, its underside is darker.
+func _toadstool(m: HdMesh, c: Color, at: Transform3D, spots: Array, spot: Color) -> void:
+	m.xf = at
+	m.tint = Color("#fdeccb")
+	m.add_lathe(PackedVector2Array([Vector2(0, 0.6), Vector2(3.7, 0.3), Vector2(3.8, -1.6), Vector2(4.2, -3.4), Vector2(4.75, -5.0), Vector2(4.85, -6.3), Vector2(4.4, -7.4),
+		Vector2(3.3, -7.95), Vector2(0, -8.0)]), 32)
+	m.tint = Color("#e2b988")
+	m.add_lathe(PackedVector2Array([Vector2(6.9, -2.45), Vector2(5.2, -2.15), Vector2(3.4, -1.2)]), 36)
+	m.tint = c
+	var p := PackedVector2Array()
+	for i in 13:
+		var a := PI / 2 * i / 12.0
+		p.append(Vector2(sin(a) * 8.25, cos(a) * 7.7 + 0.1))
+	p.append_array([Vector2(8.2, -0.9), Vector2(7.85, -1.75), Vector2(7.1, -2.4), Vector2(6.7, -2.5)])
+	m.add_lathe(p, 44)
+	m.tint = spot
+	for q in spots:                      # around, up, size
+		var d := Vector3(sin(q[0]) * cos(q[1]), sin(q[1]), cos(q[0]) * cos(q[1]))
+		var on := Vector3(d.x * 8.25, d.y * 7.7 + 0.1, d.z * 8.25)
+		var out := Vector3(d.x / 8.25, d.y / 7.7, d.z / 8.25).normalized()
+		m.xf = at * Transform3D(Basis.looking_at(-out, Vector3.UP if absf(out.y) < 0.95 else Vector3.BACK), on - out * 0.42)
+		m.add_blob(Vector3(q[2], q[2] * 0.96, 0.95), 26)
 	m.xf = Transform3D.IDENTITY
 
 
 func _mushroom(m: HdMesh, how: String) -> void:
 	var c: Color = {"": Color("#e8281e"), "green": Color("#27ad3a"), "mini": Color("#3a7af0")}[how]
 	var k := 0.56 if how == "mini" else 1.0
-	m.tint = Color("#fbe6c0")
-	m.xf = Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO)
-	m.add_lathe(PackedVector2Array([Vector2(0, 1), Vector2(4.4, 0.6), Vector2(4.9, -3.6), Vector2(4.7, -6.6), Vector2(3.8, -7.8), Vector2(0, -8)]), 28)
-	m.tint = c
-	var p := PackedVector2Array()
-	for i in 10: p.append(Vector2(sin(PI / 2 * i / 9.0) * 8.0, -0.6 + cos(PI / 2 * i / 9.0) * 8.4))
-	p.append_array([Vector2(7.7, -1.9), Vector2(6.4, -2.4), Vector2(0, -1.8)])
-	m.add_lathe(p, 36)
-	m.tint = Color.WHITE
-	for q in [[0.0, 0.35, 3.0], [1.25, 0.75, 2.2], [-1.25, 0.75, 2.2], [0.0, 1.55, 2.0], [PI, 0.5, 3.0]]:      # around, up, size
-		var d := Vector3(sin(q[0]) * cos(q[1]), sin(q[1]), cos(q[0]) * cos(q[1]))
-		var b := Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.95 else Vector3.BACK)
-		m.xf = Transform3D(Basis.from_scale(Vector3.ONE * k) * b, (Vector3(d.x * 7.7, d.y * 8.0 - 0.6, d.z * 7.7)) * k)
-		m.add_blob(Vector3(q[2], q[2], 0.7), 18)
-	_eyes(m, 1.7 * k, -4.6 * k, 4.6 * k, 1.7 * k)
+	_toadstool(m, c, Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO), [[0.0, 0.42, 3.3], [1.2, 0.5, 2.9], [-1.2, 0.5, 2.9], [0.0, 1.5, 2.6], [PI, 0.5, 3.3]], Color.WHITE)
+	_eyes(m, 1.65 * k, -4.4 * k, 4.55 * k, 1.75 * k)
 
 
 # The Propeller Mushroom: a mushroom in orange, the blades turn on top of it. The middle of its picture is 2 dots above that of a mushroom.
 const BLADES := Vector3(0, 8.0, 0)
 
 func _propeller(m: HdMesh, _how: String) -> void:
-	m.tint = Color("#fbe6c0")
-	m.xf.origin = Vector3(0, -2, 0)
-	m.add_lathe(PackedVector2Array([Vector2(0, 1), Vector2(4.4, 0.6), Vector2(4.9, -3.6), Vector2(4.7, -6.6), Vector2(3.8, -7.8), Vector2(0, -8)]), 28)
-	m.tint = Color("#ff6a0a")
-	var p := PackedVector2Array()
-	for i in 10: p.append(Vector2(sin(PI / 2 * i / 9.0) * 8.0, -0.6 + cos(PI / 2 * i / 9.0) * 8.4))
-	p.append_array([Vector2(7.7, -1.9), Vector2(6.4, -2.4), Vector2(0, -1.8)])
-	m.add_lathe(p, 36)
-	m.tint = Color("#ffe88a")
-	for a: float in [0.0, 1.25, -1.25, PI]:
-		var d := Vector3(sin(a) * cos(0.4), sin(0.4), cos(a) * cos(0.4))
-		m.xf = Transform3D(Basis.looking_at(-d, Vector3.UP), Vector3(d.x * 7.7, d.y * 8.0 - 2.6, d.z * 7.7))
-		m.add_blob(Vector3(2.9, 2.9, 0.7), 18)
+	_toadstool(m, Color("#ff6a0a"), Transform3D(Basis.IDENTITY, Vector3(0, -2, 0)), [[0.0, 0.42, 3.1], [1.25, 0.45, 2.8], [-1.25, 0.45, 2.8], [PI, 0.42, 3.1]], Color("#ffe88a"))
 	m.tint = Color("#7a2a06")
 	m.xf = Transform3D(Basis.IDENTITY, Vector3(0, 6.0, 0))
 	m.add_lathe(PackedVector2Array([Vector2(0, 1.6), Vector2(1.5, 1.6), Vector2(1.7, 0), Vector2(1.7, -1.2), Vector2(0, -1.2)]), 16)
@@ -703,31 +706,70 @@ func _splinter(m: HdMesh, how: String) -> void:
 	m.tint = c; m.xf.origin = Vector3(-0.2, 0.2, 0.6); m.add_plate(line, 1.8, 0.8, 3)
 
 
+# Puffy, with round points: a star of straight lines whose outline is smoothed, swollen towards the middle.
 func _star(m: HdMesh, _how: String) -> void:
+	const AROUND := 120; const ROWS := 9
+	var sharp := PackedFloat32Array(); var line := PackedFloat32Array()
+	for i in AROUND:
+		var a := fposmod(TAU * i / AROUND, TAU / 5.0)
+		a = minf(a, TAU / 5.0 - a)          # 0 at a point, 36 degrees between two
+		var tip := Vector2(9.9, 0); var dent := Vector2.from_angle(TAU / 10.0) * 5.3
+		sharp.append((tip.x * dent.y - tip.y * dent.x) / (cos(a) * (dent.y - tip.y) - sin(a) * (dent.x - tip.x)))
+	for i in AROUND:
+		var sum := 0.0; var weight := 0.0
+		for k in range(-6, 7):
+			var w := exp(-k * k / 10.0)
+			sum += sharp[posmod(i + k, AROUND)] * w; weight += w
+		line.append(sum / weight)
 	m.tint = Color("#ffcf1c")
 	for face: float in [1.0, -1.0]:
-		for i in 10:
-			var a := PI / 2 + TAU * i / 10.0; var b := PI / 2 + TAU * (i + 1) / 10.0
-			var p := Vector3(cos(a), sin(a), 0) * (8.6 if i % 2 == 0 else 4.7); var q := Vector3(cos(b), sin(b), 0) * (4.7 if i % 2 == 0 else 8.6)
-			var top := Vector3(0, 0, 4.2 * face)
-			var n := (p - top).cross(q - top).normalized()
-			if n.z * face < 0.0: n = -n
-			var soft := (n + Vector3(0, 0, face) * 0.8).normalized()
-			var f := m.vert(top, Vector3(0, 0, face)); m.vert(q, soft); m.vert(p, soft)
-			m.idx.append_array([f, f + 1, f + 2] if face > 0.0 else [f, f + 2, f + 1])
-	_eyes(m, 1.4, 0.4, 4.1, 1.8)
+		var at := []
+		for r in ROWS:
+			var row := PackedVector3Array(); var far := sin(PI / 2 * r / (ROWS - 1.0))
+			for i in AROUND + 1:
+				var d := Vector2.from_angle(PI / 2 + TAU * i / AROUND) * line[i % AROUND] * far
+				row.append(Vector3(d.x, d.y, face * 4.3 * pow(1.0 - pow(far, 2.2), 0.55)))
+			at.append(row)
+		var first := m.v.size()
+		for r in ROWS:
+			for i in AROUND + 1:
+				var out: Vector3
+				if r == 0: out = Vector3(0, 0, face)
+				elif r == ROWS - 1: out = Vector3(at[r][i].x - at[0][0].x, at[r][i].y, face * 1.2).normalized()
+				else:
+					out = ((at[r + 1][i] as Vector3) - at[r - 1][i]).cross((at[r][(i + 1) % AROUND] as Vector3) - at[r][posmod(i - 1, AROUND)]).normalized()
+					if out.z * face < 0.0: out = -out
+				m.vert(at[r][i], out)
+		m.grid(first, ROWS, AROUND + 1, face > 0.0)
+	_eyes(m, 1.55, 0.5, 4.15, 2.1)
 
 
 func _flower(m: HdMesh, how: String) -> void:
 	var c := [Color("#f0381a"), Color("#ffb01c"), Color("#fff6d8")] if how == "" else [Color("#2a86f0"), Color("#8fe0ff"), Color("#f4ffff")]
-	m.tint = Color("#22a03a")
-	m.add_stroke(PackedVector2Array([Vector2(0, 0), Vector2(0.2, -4), Vector2(0, -8)]), 1.8, 1.8, 0.8)
-	for s: float in [-1.0, 1.0]:
-		m.xf = Transform3D(Basis(Vector3.BACK, s * 0.55), Vector3(s * 3.4, -5.4, 0.6))
-		m.add_blob(Vector3(3.7, 1.7, 1.1), 16)
-	for i in 3:
-		m.tint = c[i]
-		m.xf.basis = Basis.IDENTITY
-		m.xf.origin = Vector3(0, 2.8, 0.4 + i * 1.0)
-		m.add_blob([Vector3(8.0, 5.3, 2.0), Vector3(6.0, 3.9, 1.7), Vector3(4.0, 2.7, 1.5)][i], 30)
-	_eyes(m, 1.3, 2.8, 3.8, 1.4)
+	m.tint = Color("#2bab3e")
+	m.add_stroke(PackedVector2Array([Vector2(0, 0), Vector2(0.25, -2.6), Vector2(0.2, -5.2), Vector2(0, -8)]), 1.7, 1.7, 0.8)
+	for s: float in [-1.0, 1.0]:              # a leaf: folded along its middle, it bends up and out
+		for half: float in [-1.0, 1.0]:
+			m.tint = Color("#3cc24a") if half > 0.0 else Color("#1c8f34")
+			var first := m.v.size()
+			for i in 13:
+				var t := i / 12.0
+				var middle := Vector3(s * (0.4 + 7.3 * t), -7.3 + 3.9 * sin(t * 1.35), 1.0 + 0.9 * sin(PI * t))
+				var way := Vector3(s * 7.3, 3.9 * 1.35 * cos(t * 1.35), 0).normalized()
+				var side := Vector3(-way.y, way.x, 0) * s * half
+				var wide := 1.95 * pow(sin(PI * pow(t, 0.75)), 0.8)
+				var out := (Vector3(0, 0, 1.0) + side * 0.55).normalized()
+				m.vert(middle, (out + Vector3(0, 0, 0.6)).normalized())
+				m.vert(middle + side * wide - Vector3(0, 0, wide * 0.45), out)
+			m.grid(first, 13, 2, s * half > 0.0)
+	var face := Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(8.1, 2.7, 5.6))      # seen from the front: rings one in the other
+	m.xf = Transform3D(face, Vector3(0, 2.8, 0.4))
+	m.tint = c[0]
+	m.add_lathe(PackedVector2Array([Vector2(0.70, 0.40), Vector2(0.75, 0.58), Vector2(0.82, 0.68), Vector2(0.90, 0.62), Vector2(0.97, 0.36), Vector2(1.0, 0.0), Vector2(0.95, -0.35), Vector2(0.75, -0.6), Vector2(0, -0.6)]), 48)
+	m.tint = c[1]
+	m.add_lathe(PackedVector2Array([Vector2(0.47, 0.60), Vector2(0.51, 0.80), Vector2(0.58, 0.90), Vector2(0.66, 0.82), Vector2(0.71, 0.62), Vector2(0.73, 0.36)]), 48)
+	m.tint = c[2]
+	m.add_lathe(PackedVector2Array([Vector2(0, 1.24), Vector2(0.16, 1.21), Vector2(0.30, 1.11), Vector2(0.41, 0.95), Vector2(0.47, 0.76), Vector2(0.49, 0.56)]), 40)
+	m.xf = Transform3D.IDENTITY
+	_eyes(m, 1.35, 2.85, 3.35, 1.55)
+
