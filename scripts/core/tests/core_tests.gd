@@ -67,6 +67,7 @@ func _ready() -> void:
 	test_blocks_under_run_ahead()
 	test_corrections()
 	test_fire_clothes()
+	test_walk()
 	test_rooms_turned_over()
 	test_view()
 	test_options()
@@ -1085,3 +1086,27 @@ func test_rooms_turned_over() -> void:
 	w.turn(0.0, Vector3.ZERO)
 	check(a.position == Vector3(10, 0, 0), "and back")
 	w.free()
+
+
+## Goombas and Koopas: 8 or 16 pictures of the DS, each shown for several steps, become an even walk.
+func test_walk() -> void:
+	var a = load("res://scripts/core/hd/wii/actors.gd").new()
+	for long: int in [3, 5, 8]:
+		var r := {}
+		var most := 0.0; var least := 1.0; var before := -1.0; var ends_right := true
+		for i in long * 40:
+			a._step = 1000 + i
+			var p: float = a._walk(r, i / long % 8, 8)
+			if i > long * 3:
+				var by := fposmod(p - before + 0.5, 1.0) - 0.5
+				most = maxf(most, by); least = minf(least, by)
+				if i % long == 0: ends_right = ends_right and is_equal_approx(fposmod(p, 1.0), i / long % 8 / 8.0)
+			before = p
+		check(most - least < 0.002 and is_equal_approx(snappedf(most, 0.0001), snappedf(1.0 / 8.0 / long, 0.0001)), "a picture for %d steps: even, %.4f to %.4f" % [long, least, most])
+		check(ends_right, "and in time with the DS")
+	var stands := {}
+	for i in 100: a._step = i; a._walk(stands, mini(i / 4, 5), 8)
+	var here: float = a._walk(stands, 5, 8)
+	a._step = 130
+	check(is_equal_approx(a._walk(stands, 5, 8), here), "who stands still does not walk on")
+	a.free()

@@ -278,6 +278,22 @@ func shadow_spots() -> Array:
 	return [now, last]
 
 
+# How far through its pair of steps somebody is. The DS shows each of its few pictures for several steps: a figure that jumped from one to the
+# next stood still in between. So it walks on evenly, for as long as the picture before this one was shown.
+func _walk(r: Dictionary, n: int, all: int) -> float:
+	var was: int = r.get("picture", -1)
+	if was != n:
+		var by := wrapi(n - was, -all / 2, all / 2) if was >= 0 else 0
+		var long: int = _step - r.get("picture_from", _step)
+		if by != 0 and long > 0 and long <= 24:
+			r.picture_long = maxf(float(long) / absi(by), 1.0)
+			r.picture_by = signi(by)
+		r.picture = n
+		r.picture_from = _step
+	var part := clampf(float(_step - r.picture_from) / r.get("picture_long", 6.0), 0.0, 1.0)
+	return fposmod(n + part * r.get("picture_by", 1), all) / all
+
+
 # Chooses figure and movement for a picture. False while the figure is not ready.
 func _pose(r: Dictionary) -> bool:
 	var figure := ""; var tall := 16.0; var n: int = r.number
@@ -295,7 +311,7 @@ func _pose(r: Dictionary) -> bool:
 			figure = "kuribo_model"; tall = 19.0
 			r.wings = _step - int(r.get("flown", -99)) <= 4
 			r.clip = "walk"
-			r.phase = (n % 8) / 8.0 if n < 8 or n >= 26 else 0.0
+			r.phase = _walk(r, n % 8, 8) if n < 8 or n >= 26 else 0.0
 			if n == 8: r.squash = Vector3(1.2, 0.5, 1.1)
 			elif n == 9: r.squash = Vector3(1.4, 0.3, 1.2)
 			elif n == 13: r.squash = Vector3(1.05, 0.86, 1.05); r.faces = false
@@ -310,7 +326,7 @@ func _pose(r: Dictionary) -> bool:
 				r.wings = n in [29, 37, 38]          # the head of the flying one; its body with the wings comes as extra parts 29 to 36. 37, 38: it turns
 				figure = "x:koopa_red" if r.shade == "red" else "x:koopa_fly" if r.wings else "nokonoko"; tall = 30.0
 				r.clip = "fly" if r.wings else "walk"
-				r.phase = n / 16.0 if n < 16 else r.get("flap", 0.0) if r.wings else 0.0
+				r.phase = _walk(r, n, 16) if n < 16 else r.get("flap", 0.0) if r.wings else 0.0
 				var from: String = library.source_of(figure)
 				if not r.wings: r.phase = fposmod(r.phase + KOOPA[from][0], 1.0)
 				r.back = KOOPA[from][1]
