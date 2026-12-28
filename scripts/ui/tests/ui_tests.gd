@@ -2419,7 +2419,7 @@ func _four_players() -> void:
 	app.leave_game()
 	app.show_only(MainMenu.at_state(MainMenu.S.WITH))
 	await frames(2)
-	_menu()._hover(3)
+	_menu()._hover(2)
 	_menu()._accept()
 	_menu()._accept()
 	eq([_menu().state, _menu().sel], [MainMenu.S.PLAYER, 1], "Co-op leads to the number of players, with two chosen")
