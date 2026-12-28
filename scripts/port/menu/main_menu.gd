@@ -1059,8 +1059,10 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("render", UiSettings.SHARES.map(UiSettings.share_words), deluxe and CoreOptions.upscale() == 0, Callable(), only)
 			# Only what this PC can really do. Nothing is said about features the card or the build does not have.
 			# The one exception: a card that could, with a newer driver.
-			var no_dlss := GfxUpscale.why_not()
-			if no_dlss == "" or GfxUpscale.worth_telling(no_dlss):
+			var no_dlss := GfxUpscale.why_not_now()
+			if no_dlss == GfxUpscale.WAIT:
+				if "NVIDIA" in GfxCard.name(): add_row.call("dlss", [UiText.t("opt.dlss.wait")], false, Callable(), only if only != "" else UiText.t("opt.ready.soon"))
+			elif no_dlss == "" or GfxUpscale.worth_telling(no_dlss):
 				var why := no_dlss if no_dlss != "" else UiText.t("opt.ready.soon") if GfxReady.waiting() or CoreOptions.upscale() > 0 and GfxUpscale.is_preparing() else GfxUpscale.trouble
 				add_row.call("dlss", t.call(["off", "opt.dlss.1", "opt.dlss.2", "opt.dlss.3", "opt.dlss.4"]) if no_dlss == "" else [UiText.t("off")], deluxe and no_dlss == "", Callable(), only if only != "" else why)
 			var no_neural := GfxUpscale.neural_why_not() if no_dlss == "" else no_dlss

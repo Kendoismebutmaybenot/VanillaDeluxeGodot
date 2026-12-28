@@ -151,7 +151,7 @@ const TABLES := {"en": {
 	"opt.quality.0": "Low", "opt.quality.1": "Medium", "opt.quality.2": "High", "opt.quality.3": "Ultra",
 	"opt.only.3d": "Only for the styles in 3D: Deluxe and Wii U. Choose one of them under Style, or press F8.",
 	"opt.dlss": "NVIDIA DLSS", "opt.dlss.help": "DLAA smooths edges at full size. The others draw a smaller picture and enlarge it, for slow cards or 4K. No added delay.",
-	"opt.ready.soon": "Getting the graphics card ready. It starts by itself in a moment, the game goes on meanwhile.",
+	"opt.dlss.wait": "Getting ready...", "opt.ready.soon": "Getting the graphics card ready. It starts by itself in a moment, the game goes on meanwhile.",
 	"opt.dlss.1": "DLAA", "opt.dlss.2": "Quality", "opt.dlss.3": "Balanced", "opt.dlss.4": "Performance",
 	"opt.neural": "DLSS 5 Look", "opt.neural.help": "NVIDIA's neural network paints over the picture. It changes the look of the game, is slow and adds delay. Needs DLSS.",
 	"opt.neural.1": "Style A", "opt.neural.2": "Style B", "opt.neural.3": "Style C",

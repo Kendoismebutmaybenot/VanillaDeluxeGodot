@@ -150,7 +150,7 @@ const TABLE := {
 	"opt.quality.0": "低", "opt.quality.1": "中", "opt.quality.2": "高", "opt.quality.3": "极高",
 	"opt.only.3d": "只用于 3D 风格：Deluxe 和 Wii U。请在“风格”里选择其中一个，或按 F8。",
 	"opt.dlss": "NVIDIA DLSS", "opt.dlss.help": "DLAA 以完整尺寸平滑边缘。其他选项先绘制较小的画面再放大，适合较慢的显卡或 4K。不增加延迟。",
-	"opt.ready.soon": "正在准备显卡。稍后会自动开始，游戏可以继续玩。",
+	"opt.dlss.wait": "正在准备...", "opt.ready.soon": "正在准备显卡。稍后会自动开始，游戏可以继续玩。",
 	"opt.dlss.1": "DLAA", "opt.dlss.2": "质量", "opt.dlss.3": "平衡", "opt.dlss.4": "性能",
 	"opt.neural": "DLSS 5 画风", "opt.neural.help": "NVIDIA 的神经网络会重新绘制画面。它会改变游戏的外观，速度较慢并增加延迟。需要 DLSS。",
 	"opt.neural.1": "风格 A", "opt.neural.2": "风格 B", "opt.neural.3": "风格 C",

@@ -107,6 +107,14 @@ static func why_not() -> String:
 	return ngx().why_not(SUPER_RESOLUTION)
 
 
+## The same for a menu: it never waits. WAIT as long as NVIDIA's software is starting, which takes up to some seconds the first time. Asked
+## at once, the picture stood still and the sound with it when the options were opened in an Original style (video of 28 Dec).
+const WAIT := "wait"
+static func why_not_now() -> String:
+	if test_why != "" or RenderingServer.get_current_rendering_method() != "forward_plus" or not GfxNative.is_vulkan() or ngx() == null: return why_not()
+	return WAIT if is_starting() else why_not()
+
+
 ## "" when neural rendering can run: a GeForce RTX 50, and the player's own nvngx_dlssnr.dll beside the program.
 static func neural_why_not() -> String:
 	var why := why_not()
