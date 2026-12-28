@@ -34,6 +34,7 @@ var _world: Node3D
 var _kept := {}                  # what the scene had before
 var _looked := Vector3(INF, 0, 0)
 var _look_again := 0
+var _there := 0                  # how many moving things there were
 var _lamps := {}                 # OmniLight3D -> it was visible
 var _near := []                  # the lamps around the camera
 
@@ -64,10 +65,12 @@ func show_moment(t: float) -> void:
 		_looked.x = INF
 	_look_again -= 1
 	var eye: Vector3 = scene.camera.global_position
-	if absf(eye.x - _looked.x) > LOOK_EVERY or _look_again <= 0:
+	var there: int = scene.movers_there()
+	if absf(eye.x - _looked.x) > LOOK_EVERY or _look_again <= 0 or there != _there:
+		_there = there
 		_looked = eye
 		_look_again = 20
-		geometry.look_for(_world, scene.actors, eye)
+		geometry.look_for(_world, scene.actors, eye, scene.movers())
 		_find_lamps()
 	var ready := geometry.work(LATER_WORK if active else FIRST_WORK)
 	if active or ready:

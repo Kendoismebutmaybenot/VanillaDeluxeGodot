@@ -167,7 +167,7 @@ void main() {
 	float shown = length(at - eye);
 	for (int i = 0; i < 6 && me.any && me.far < shown - 3.0; i++) me = find(eye, look, me.far + 0.05, FAR, EVERYTHING);
 	vec2 motion = texelFetch(motion_picture, px, 0).rg;
-	if (depth <= 0.0 || !me.any) {           // sky and clouds
+	if (depth <= 0.0) {           // sky and clouds
 		imageStore(light_out, px, vec4(1.0, 1.0, 1.0, 0.0));
 		imageStore(gloss_out, px, vec4(0.0));
 		imageStore(motion_out, px, vec4(motion, 0.0, 0.0));
@@ -176,7 +176,7 @@ void main() {
 	vec4 nr = unpack_normal_rough(texelFetch(normal_picture, px, 0));
 	vec3 n = nr.xyz;
 	if (dot(n, look) > -0.02) n = normalize(n - look * (dot(n, look) + 0.02));
-	bool mine = abs(me.far - length(at - eye)) < 3.0;       // else something that is not in the ray scene yet
+	bool mine = me.any && abs(me.far - length(at - eye)) < 3.0;       // else something that is not in the ray scene yet
 	uint flags = mine ? parts[me.part].flags : FIGURE;
 	if (mine && (flags & MOVES) != 0u) {      // where exactly this spot of the figure was in the last picture
 		uint i = (parts[me.part].old_first + me.triangle) * 9;

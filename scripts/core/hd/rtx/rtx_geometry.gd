@@ -67,6 +67,8 @@ var parts := {}                  # node -> Part
 var used := 0                    # triangles in use, for tests
 var turn := 0.0                  # angle of the coins
 
+const AWAY := Transform3D(Basis(), Vector3(0, -90000, 0))     # of what has just been hidden, until look_for() comes again
+var _movers := []                # see look_for()
 var _free := []                  # [first, count], sorted
 var _shader := RID()
 var _pipeline := RID()
@@ -130,8 +132,12 @@ func free_all() -> void:
 
 # ---------------------------------------------------------------- what belongs to the scene
 ## scenery and figures: nodes to search. eye: where the camera is.
-func look_for(scenery: Node, figures: Node, eye: Vector3) -> void:
+## movers: scenery that moves by itself: platforms, slabs, blocks that live, doors.
+func look_for(scenery: Node, figures: Node, eye: Vector3, movers: Array = []) -> void:
 	var wanted := {}
+	_movers = movers
+	for m: Node3D in movers:
+		if m.is_visible_in_tree(): _find(m, wanted, false, true)
 	if scenery: _find(scenery, wanted, false)
 	if figures: _find(figures, wanted, true)
 	for node in parts.keys():
@@ -164,12 +170,13 @@ func new_step() -> void:
 	_steps += 1.0
 
 
-func _find(n: Node, into: Dictionary, figure: bool) -> void:
+func _find(n: Node, into: Dictionary, figure: bool, only_seen := false) -> void:
+	if only_seen and n is Node3D and not n.visible: return
 	if n is MeshInstance3D or n is MultiMeshInstance3D:
 		var m: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n.multimesh else null)
 		if m is ArrayMesh and not n is HdPieces and m.get_surface_count() and (figure or _look(_material(n, m, 0)) != ""):
 			if not figure or n.is_visible_in_tree(): into[n] = figure
-	for c in n.get_children(): _find(c, into, figure)
+	for c in n.get_children(): _find(c, into, figure, only_seen)
 
 
 func _material(n: GeometryInstance3D, m: Mesh, surface: int) -> Material:
@@ -271,11 +278,13 @@ func work(usec: int) -> bool:
 	if corners == RID():
 		if parts.is_empty(): return false
 		_make_room()
+	var todo := []
 	for node in parts:
-		var p: Part = parts[node]
-		if not p.stale or not is_instance_valid(node): continue
+		if parts[node].stale and is_instance_valid(node): todo.append([_count(node), parts[node]])
+	todo.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])      # high towers have more stones than there is room: rather one kind of stone is missing than the wall behind everything
+	for q: Array in todo:
 		if Time.get_ticks_usec() > end: return false
-		_build(p)
+		_build(q[1])
 	return true
 
 
@@ -357,7 +366,7 @@ func _new_blas(first: int, count: int, often: bool) -> RID:
 
 func _in_background(n: Node) -> bool:
 	while n:
-		if n is HdBackground: return true
+		if n is HdBackground or n in _movers: return true
 		n = n.get_parent()
 	return false
 
@@ -549,7 +558,8 @@ func place(feed: HdFeed, pieces: HdPieces, t: float) -> void:
 			for one in p.instances:
 				var at: Transform3D = one.get_meta(&"at")
 				one.transform = Transform3D(at.basis * turned, at.origin)
-		elif p.kind == Kind.STILL and not p.fixed: p.instances[0].transform = node.global_transform
+		elif p.kind == Kind.STILL and not p.fixed:
+			p.instances[0].transform = node.global_transform if node.is_visible_in_tree() else AWAY
 	good = not _instances.is_empty() and rd.tlas_build(tlas, _instances) == OK
 
 
@@ -604,9 +614,7 @@ func _take_pieces(feed: HdFeed, pieces: HdPieces) -> void:
 	var total := 0
 	for i in b.size() / HdFeed.Batch.SIZE:
 		var o := i * HdFeed.Batch.SIZE
-		var object := b[o + HdFeed.Batch.OBJECT]
-		if b[o + HdFeed.Batch.KIND] > HdPieces.Kind.CUTOUT or b[o + HdFeed.Batch.VERTICES] == 0 or object != 0 and pieces.hidden_objects.has(object): continue
-		if pieces.hide_blocks and (pieces._is_block(feed, b, l.d3_batch_f, i) or feed.block_pictures.has(b[o + HdFeed.Batch.MODEL])): continue
+		if b[o + HdFeed.Batch.KIND] > HdPieces.Kind.CUTOUT or not pieces.draws(feed, b, l.d3_batch_f, i) or HdWipe.is_wipe(b, o, l.d3_batch_f): continue
 		jobs.append(o)
 		total += b[o + HdFeed.Batch.INDICES] / 3
 	if _pieces == null:

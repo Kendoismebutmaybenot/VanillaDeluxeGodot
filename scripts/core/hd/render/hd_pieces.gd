@@ -89,6 +89,15 @@ func _thing(id: int) -> Thing:
 	return t
 
 
+## Is this batch drawn here? The ray tracing asks, too: what is not drawn must not stand in the way of the light.
+func draws(feed: HdFeed, b: PackedInt32Array, f: PackedFloat32Array, i: int) -> bool:
+	var o := i * HdFeed.Batch.SIZE
+	if b[o + HdFeed.Batch.VERTICES] == 0 or b[o + HdFeed.Batch.KIND] > Kind.SOFT: return false
+	if hidden_objects.has(b[o + HdFeed.Batch.OBJECT]) and b[o + HdFeed.Batch.OBJECT] != 0 or hidden_models.has(b[o + HdFeed.Batch.MODEL]): return false
+	if hide_liquids and (HdLiquids.draws(b[o + HdFeed.Batch.OBJECT_KIND]) or HdLiquids.is_sheet(b, o, f)): return false
+	return not (hide_blocks and (_is_block(feed, b, f, i) or feed.block_pictures.has(b[o + HdFeed.Batch.MODEL])))
+
+
 func update(feed: HdFeed) -> void:
 	var l := feed.lists
 	if not l.has("d3_batch"):
@@ -107,13 +116,7 @@ func update(feed: HdFeed) -> void:
 		var o := i * HdFeed.Batch.SIZE
 		var kind := b[o + HdFeed.Batch.KIND]
 		var vertices := b[o + HdFeed.Batch.VERTICES]
-		if vertices == 0 or kind > Kind.SOFT or hidden_objects.has(b[o + HdFeed.Batch.OBJECT]) and b[o + HdFeed.Batch.OBJECT] != 0:
-			continue
-		if hidden_models.has(b[o + HdFeed.Batch.MODEL]): continue
-		if hide_liquids and (HdLiquids.draws(b[o + HdFeed.Batch.OBJECT_KIND]) or HdLiquids.is_sheet(b, o, f)):
-			continue
-		if hide_blocks and (_is_block(feed, b, f, i) or feed.block_pictures.has(b[o + HdFeed.Batch.MODEL])):
-			continue
+		if not draws(feed, b, f, i): continue
 		if wipe and HdWipe.is_wipe(b, o, f):
 			wipe.take(feed, b, o, _pictures.get(l.d3_tex[b[o + HdFeed.Batch.TEXTURE] * 3]) if b[o + HdFeed.Batch.TEXTURE] >= 0 else null)
 			continue

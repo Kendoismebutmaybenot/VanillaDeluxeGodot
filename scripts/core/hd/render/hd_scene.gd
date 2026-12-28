@@ -563,6 +563,15 @@ func _receive() -> void:
 		actors.receive(l)
 
 
+## Scenery that moves by itself, for the ray tracing, and how many things of it are there now.
+func movers() -> Array: return [doors, loose_pipes, mushrooms, stand_ins, slabs, soft_clouds]
+func movers_there() -> int:
+	var n := 0
+	for m: Node3D in movers():
+		if m.visible: for c in m.get_children(): n += int(c is Node3D and c.visible)
+	return n
+
+
 func show_moment(t: float, window: Vector2) -> void:
 	if _on_map:
 		map.show_moment(feed, t)
