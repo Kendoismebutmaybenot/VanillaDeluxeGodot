@@ -27,6 +27,7 @@ var _touching := false
 var _touch_used := true         # false: this press was not part of a game step yet
 const HOLD := 6                 # steps that a wide picture stays when its parts are missing
 var _held := 0
+var wide_comes := false         # there is a wide picture of this step, what draws it is only being made
 var whole_dots := false         # clouds and hills far behind move from dot to dot as on the DS, instead of gliding
 var counters_gone := false      # the wide picture of a level comes without coins and time, the UI shows them at its edges
 var _before := {}               # layers of the step before the last one
@@ -67,6 +68,7 @@ func _show_clean(core: RefCounted, lists: Dictionary) -> void:
 	var had := counters_gone
 	counters_gone = false
 	var shown := false
+	wide_comes = false
 	if (look > 0 or wide) and ClassicDraw.available():
 		if _clean == null:
 			_clean = ClassicView.new()
@@ -92,6 +94,7 @@ func _show_clean(core: RefCounted, lists: Dictionary) -> void:
 			if to.x >= 1.0 and to.y >= 1.0:
 				shown = _clean.show_parts(core, block, look, Vector2i(to), core.get_screen(main) if look == 0 else PackedByteArray(), hosted and wide and ClassicView.has_counters(block))
 				counters_gone = shown and hosted and wide and ClassicView.has_counters(block)
+				wide_comes = wide and not shown and not _clean.too_slow
 	elif _clean:
 		_clean.rest()
 	# Inside a level the picture never jumps to the small one because of a few steps without parts

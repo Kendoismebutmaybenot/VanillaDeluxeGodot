@@ -11,6 +11,7 @@ var _index := PackedInt32Array()
 var _picture: Texture2D
 var _repeat := RenderingServer.CANVAS_ITEM_TEXTURE_REPEAT_DISABLED
 var _closed := false          # all black: then the game draws no mask
+var _light := Vector2.ZERO    # how dark (-1) or white (1) the game makes its whole picture: now, one step ago
 
 
 ## Among all pieces of the game only this one belongs to no object and is many screens wide.
@@ -41,6 +42,14 @@ func begin(feed: HdFeed) -> void:
 	_closed = w.size() > 5 and w[0] != 0 and w[5] >= 4096
 
 
+## Once per step, in levels and on the map: the game goes dark by itself when the player chooses another world or leaves.
+func look(feed: HdFeed) -> void:
+	var w: PackedInt32Array = feed.lists.get("w_wipe", PackedInt32Array())
+	var now := 0.0
+	if w.size() > 9: now = w[9] / 16.0 if w[0] == 0 or w[2] != 0 or w[9] <= -16 else -clampf(w[5] / 4096.0, 0.0, 1.0)      # mode 0: no mask, it turns the light down
+	_light = Vector2(now, _light.x)
+
+
 func take(feed: HdFeed, b: PackedInt32Array, o: int, picture: Texture2D) -> void:
 	var l := feed.lists
 	var n := b[o + HdFeed.Batch.VERTICES]
@@ -67,6 +76,12 @@ func take(feed: HdFeed, b: PackedInt32Array, o: int, picture: Texture2D) -> void
 
 
 func show_moment(feed: HdFeed, t: float, window: Vector2) -> void:
+	_draw_mask(feed, t, window)
+	var light := lerpf(_light.y, _light.x, t)
+	if light != 0.0: RenderingServer.canvas_item_add_rect(_item, Rect2(Vector2.ZERO, window), Color(Color.BLACK if light < 0.0 else Color.WHITE, absf(light)))
+
+
+func _draw_mask(feed: HdFeed, t: float, window: Vector2) -> void:
 	if not _item.is_valid():
 		_item = RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(_item, get_canvas())

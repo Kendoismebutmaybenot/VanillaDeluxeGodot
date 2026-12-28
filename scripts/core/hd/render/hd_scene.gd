@@ -110,7 +110,7 @@ func start() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		light.show_finish(is_visible_in_tree())
-		wipe.visible = is_visible_in_tree() and not _on_map
+		wipe.visible = is_visible_in_tree()
 
 
 func set_quality(value: int) -> void:
@@ -414,8 +414,8 @@ func is_coming() -> bool:
 
 ## The game's own picture is black: a level begins, or the player goes through a pipe or a door.
 func is_black() -> bool:
-	if _map_steps > 0: return _map_steps < MAP_BEGINS
 	var w: PackedInt32Array = feed.lists.get("w_wipe", PackedInt32Array())
+	if _map_steps > 0: return _map_steps < MAP_BEGINS or w.size() > 5 and w[0] != 0 and w[5] >= 3300      # from one world to the next the map only goes dark
 	return w.size() > 9 and (w[0] != 0 and w[5] >= 4096 or w[9] <= -16)
 
 
@@ -468,7 +468,8 @@ func _choose_place(on_map: bool) -> void:
 	light._finish.visible = not on_map and light._finish.material != null and light.air == null and quality >= HdLight.Quality.MEDIUM
 	if on_map: map.choose_air(light)
 	light.lay_over((map.air if map.air_now() == map.environment else null) if on_map else light.air)
-	wipe.visible = not on_map and is_visible_in_tree()
+	wipe.visible = is_visible_in_tree()
+	wipe.clear()            # the closed mask of a level would lie over the map
 	light._place.environment = map.air_now() if on_map else light.environment
 	light._place.camera_attributes = null if on_map or not light._blur.dof_blur_far_enabled else light._blur
 	if on_map: _settle()
@@ -483,6 +484,7 @@ func step(core: RefCounted) -> void:
 		_open_area()
 	if _area == "": _look_ahead(core)
 	_receive()
+	wipe.look(feed)
 	var here := HdMap.on_map(feed)
 	_map_steps = _map_steps + 1 if here else 0
 	if here:
@@ -524,6 +526,7 @@ func _receive() -> void:
 func show_moment(t: float, window: Vector2) -> void:
 	if _on_map:
 		map.show_moment(feed, t)
+		wipe.show_moment(feed, t, window)
 		return
 	if world and not _ready_world and _coming == "": LookGuard.drawn(style_name)
 	camera.follow(feed, t, window)

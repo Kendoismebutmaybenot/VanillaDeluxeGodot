@@ -69,7 +69,7 @@ var _card_since := -1            # the game waits at the card since then
 var _card_over := false
 ## A place opens out of black. If its scenery is not ready by then (a pipe, a door) the game waits there, still black. Online nothing can wait: there it stays black for a moment while the game goes on.
 const CURTAIN_MS := 2500
-const CURTAIN_MAP_MS := 4000
+const CURTAIN_MAP_MS := 7000
 const CURTAIN_ONLINE_MS := 700
 var _curtain_since := -1
 var _curtain_over := false        # it took too long here: the DS picture is shown until the scenery is there
@@ -409,6 +409,7 @@ func _choose_picture() -> void:
 	# After Classic it knows only an old moment (a level left since then, a closing mask): not before it saw the game again
 	var ready := wanted and deluxe != null and deluxe.can_show() and not _warming and _fed > 1 and not only_ds
 	view.visible = not ready
+	_bridge(wanted and deluxe != null and not only_ds and not _warming, ready)
 	_wait_at_card(wanted and deluxe != null and not only_ds and deluxe.on_card())
 	_draw_curtain(wanted and deluxe != null and not ready and not only_ds and deluxe.comes() and (not _warming or deluxe.on_map()))
 	if deluxe:
@@ -421,6 +422,16 @@ func _choose_picture() -> void:
 		var wide := not ready and view.wants_wide()
 		var parts := wide or not ready and CoreOptions.classic_look() > 0 and ClassicDraw.available()
 		core.set_output((LISTS if wanted and deluxe else 0) | (0 if ready else PICTURES) | (CLASSIC if parts else 0), WIDE if wanted else CoreView.WIDEST if wide else 256 if parts else 0)
+
+
+## Between two places the 3D picture goes away, and the wide picture of the DS needs a few steps until it is there: only the small one is.
+## The window shows black for that long, as the game does itself then.
+const BRIDGE := 20                # steps
+const BRIDGE_WIDE := 180          # when a wide picture is on its way
+var _bridge_from := -1            # step at which the 3D picture went away
+func _bridge(on: bool, ready: bool) -> void:
+	if ready: _bridge_from = steps_done
+	elif not on or not view.wants_wide() or view.logical_size.x > CoreView.DS.x or steps_done < _bridge_from: _bridge_from = -1
 
 
 func _wait_at_card(here: bool) -> void:
@@ -460,7 +471,7 @@ func _draw_curtain(waits: bool) -> void:
 ## The DS picture is not for the eyes now: an old one, or one that would jump to the new look in a moment. The window shows black.
 const CARD_NEW := 4              # steps: its first pictures still show the map
 func is_covered() -> bool:
-	return _curtain_since >= 0 or _card_from >= 0 and steps_done - _card_from < CARD_NEW
+	return _curtain_since >= 0 or _bridge_from >= 0 and not deluxe.visible and steps_done - _bridge_from < (BRIDGE_WIDE if view.wide_comes else BRIDGE) or _card_from >= 0 and steps_done - _card_from < CARD_NEW
 
 
 ## Ray traced light in Deluxe, docs/RTX.md. It looks after areas, styles and characters by itself.
