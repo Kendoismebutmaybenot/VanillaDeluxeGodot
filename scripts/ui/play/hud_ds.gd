@@ -26,6 +26,7 @@ static func counters(d: MenuDraw, area: Rect2, p: float, st: GameState) -> void:
 		MenuDsParts.number(d, st.time, 3, right + Vector2(-TIME, 0) * p, p)
 
 
+const MEGA := 3
 static func level(d: MenuDraw, area: Rect2, p: float, hud: HudView) -> void:
 	var st := hud.st
 	var left := area.position
@@ -45,6 +46,8 @@ static func level(d: MenuDraw, area: Rect2, p: float, hud: HudView) -> void:
 		var to := area.size.x / p - 68.0
 		step = minf(36.0, (to - from) / n)
 		middle.x = area.position.x + clampf(area.size.x / p / 2.0, from + step * n / 2.0, to - step * n / 2.0) * p
+	var who: Array = st.keys.get("players", [])
+	if n == 1 and not who.is_empty() and int(who[0].get("power", 0)) == MEGA: middle = right + Vector2(-26.0, 66.0) * p       # his bar is up there in the middle
 	for i in n: _item(d, middle + Vector2((i - (n - 1) / 2.0) * step * p, 0), p, hud, i, step / 36.0)
 
 

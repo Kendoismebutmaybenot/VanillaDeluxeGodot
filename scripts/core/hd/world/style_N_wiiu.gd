@@ -84,6 +84,7 @@ func open(from: HdCourse, style := "N_wiiu") -> void:
 	shapes.files = course.files
 	_others = HdProps.not_ground(course.behaviour, course.tileset, look)
 	_values = _soil()
+	course.cells = _with_sides(is_ground)
 	for c: Vector2i in course.cells: _learn(c)
 	_ground_again()
 	things = HdThings.new()
@@ -122,6 +123,7 @@ func _open_distance(files: String) -> void:
 	_far = d
 	var view := course.views[0] if not course.views.is_empty() else Rect2i(0, 0, 4096, 512)
 	_home = Vector2(view.position.x, -view.end.y + 96.0)
+	_far.set_meta("far", true)
 	add_child(_far)
 	if background:
 		background.queue_free()
@@ -173,7 +175,7 @@ func _go_on(only: Dictionary) -> void:
 
 func _seen(c: Vector2i) -> bool:
 	var r := Rect2i(c * 16, Vector2i(16, 16))
-	return course.views.any(func(v: Rect2i) -> bool: return v.intersects(r))
+	return course.views.any(func(v: Rect2i) -> bool: return v.intersects(r)) or course.turned.any(func(v: Rect2i) -> bool: return v.intersects(r))
 
 
 func _ground_again(only := {}) -> void:

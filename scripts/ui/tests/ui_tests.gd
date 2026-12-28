@@ -56,7 +56,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -2840,6 +2840,23 @@ func _one_menu() -> void:
 		ok(CoreInput.shared().read_pads()[0] & CoreInput.START == (0 if one else CoreInput.START) or app.top() != null, "and the game %s it" % ["does not see" if one else "sees"])
 		fake.down.clear()
 	CoreInput.start_is_menu = false
+
+
+## The menu over the game in every shape of window: its buttons stay above the help bar.
+func _pause_shapes() -> void:
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1920, 1200), Vector2i(1024, 768), Vector2i(2560, 1080)]:
+		for look: int in [UiStyles.ORIGINAL, UiStyles.WIIU, UiStyles.DELUXE]:
+			await _make(size, "level")
+			UiStyles.use(look)
+			game.d["may"] = 3
+			await frames(2)
+			app.open_menu()
+			await frames(2)
+			var s: PauseScreen = app.top()
+			ok(s.items[-1].rect.end.y <= s.V.y - s.y0() - 80.0 + 20.0 and s.items[0].rect.position.y >= 60.0, "%s, %s: %s to %s" % [size, UiStyles.IDS[look], s.items[0].rect.position.y, s.items[-1].rect.end.y])
+			app.resume()
+			await frames(1)
+	UiStyles.use(UiStyles.ORIGINAL)
 
 
 ## Save states: the page with the eight places, F5 and F7, and what is said when it does not work.

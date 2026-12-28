@@ -38,9 +38,10 @@ extern "C" void state_place(void) {
     if (hw_place[3] == 0 || gCurrentKind != 3 || (s32) gCourseFrames < hw_place[2] || (s32) gCourseFrames > hw_place[3] || GetObjectBySlot(0) == NULL) return;
     SlotPlayer *p = GetObjectBySlot(0);
     // Flies there, 7 pixels per step: what the camera passes in one jump is never created. Faster ways jump over pipes and walls,
-    // and the last 320 pixels are slow again
+    // and the last 320 pixels are slow again, but not with 60 to 99. From 100 on: 60, and slow at the end
     s32 dx = (hw_place[0] << 12) - p->mPos.x, dy = (-hw_place[1] << 12) - p->mPos.y;
-    const s32 most = (hw_place[4] > 0 && (dx > 320 << 12 || dx < -(320 << 12)) ? hw_place[4] : 7) << 12;
+    const s32 far = dx > 320 << 12 || dx < -(320 << 12), fast = hw_place[4];
+    const s32 most = (fast <= 0 ? 7 : fast >= 100 ? (far ? 60 : 7) : far || fast >= 60 ? fast : 7) << 12;
     dx = dx > most ? most : dx < -most ? -most : dx, dy = dy > most ? most : dy < -most ? -most : dy;
     p->mPos.x += dx, p->mPos.y += dy, p->mVelocity.x = p->mVelocity.y = 0, p->mInvulnerableTimer = 60;
 }

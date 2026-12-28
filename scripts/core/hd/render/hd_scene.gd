@@ -521,7 +521,7 @@ func step(core: RefCounted) -> void:
 	feed.changes = world.course.all_around(feed.tiles_unlike(world.course.cells, world.course.behaviour)) if world else {}
 	if actors and "small" in actors:
 		actors.small.world = world
-		if world and not feed.changes.is_empty(): actors.small.tiles_change(feed.changes, world)
+		if world and not feed.changes.is_empty() and feed.mirror == 0.0: actors.small.tiles_change(feed.changes, world)
 	if world and world.props:
 		world.props.turned = feed.switches & 8 != 0
 		world.props.stairs = feed.switches >> 4 & 7
@@ -569,7 +569,10 @@ func show_moment(t: float, window: Vector2) -> void:
 	wipe.show_moment(feed, t, window)
 	stage.line_up(camera.position)
 	stage.show_moment(t, feed)
+	var turned := lerpf(feed.last_turn, feed.turn, t)
+	var middle := Vector3(feed.turn_middle.x, -feed.turn_middle.y, 0)
 	if world:
+		world.turn(turned, middle, feed.mirror)
 		world.look_at_view(camera.position, lerpf(feed.last_time, feed.time, t))
 		if world.background:
 			world.background._sky.position.z = -camera.position.z * 20.0   # behind the farthest hills with this long lens
@@ -697,6 +700,7 @@ func _built(area: String, w: HdWorld, style: String, asked := -1) -> void:
 	_made_lock.unlock()
 	if w == null:
 		push_warning("Deluxe: no level file %s" % area)
+	elif actors and actors.has_method("expect") and w.course: actors.expect(w.course.models)
 	if area != _area and area != _coming and not _same_level(area, _area):   # built ahead for a level that is over
 		if w:
 			w.free()

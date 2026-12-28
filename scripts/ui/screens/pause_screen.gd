@@ -27,7 +27,7 @@ func build() -> void:
 	if app.view.st.scene in ["level", "map"] and open.why_not() == "" and not open.is_guest():
 		list.insert(1, ["join", Color8(30, 150, 110), func(): app.push(JoinScreen.new())])
 	if app.can_states(): list.insert(1, ["states", Color8(200, 150, 20), func(): app.push(StateScreen.new())])
-	row = minf(ROW, (V.y - 106.0 - 110.0) / list.size())      # the line of the buttons below stays free
+	row = minf(ROW, (MenuDraw.H - 106.0 - 110.0) / list.size())      # the line of the buttons below stays free, also in a 16:10 window
 	for e in list:
 		add(UiItem.make(e[0], UiText.t("pause." + e[0]), e[1], e[2]))
 	prompts = [["updown", "select"], ["accept", "ok"], ["back", "pause.resume"]]

@@ -66,6 +66,7 @@ func open(from: HdCourse, style := "H_miniature") -> void:
 	_build_rest(func(c: Vector2i) -> bool: return is_ground(course.cells[c]) and course.behaviour.get(course.cells[c], 0) != 0 and not HdGround.one_way(course.behaviour[course.cells[c]]))
 	_build_sand()
 	back = new_back()
+	back.set_meta("far", true)
 	add_child(back)
 	var view := course.views[0] if not course.views.is_empty() else Rect2i(0, 0, 4096, 512)
 	var longest: int = view.end.x   # through the longest camera zone, see hd_world.gd

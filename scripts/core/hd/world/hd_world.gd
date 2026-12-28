@@ -44,7 +44,7 @@ func open(from: HdCourse, style := HdTheme.DEFAULT) -> void:
 	var cells := _with_sides(is_ground)
 	ground.ids = cells
 	ground.pictures = course.pictures
-	ground.seen = course.views
+	ground.seen = course.views + course.turned
 	add_child(ground)
 	var values := _soil()
 	ground.build(cells, values, is_ground, look)
@@ -185,6 +185,20 @@ func look_at_view(camera: Vector3, time: float) -> void:
 	for name in ["coin", "mark", "gold"]: look.material(name).set_shader_parameter("clock", time)
 
 
+## A ? switch turns the whole room over (castles of World 8). The distance stays, as on the DS. 0 = as always. mirror: the game shows the copy
+## of the room that lies so far to the right.
+var _turned := {}               # child -> its own place
+func turn(angle: float, middle: Vector3, mirror := 0.0) -> void:
+	if angle == 0.0 and mirror == 0.0 and _turned.is_empty(): return
+	var by := Transform3D(Basis(Vector3.BACK, -angle), Vector3.ZERO)
+	var around := Transform3D(Basis.IDENTITY, middle) * by * Transform3D(Basis.IDENTITY, -middle - Vector3(mirror, 0, 0))
+	for c in get_children():
+		if not c is Node3D or c == background or c.has_meta("far"): continue
+		if not _turned.has(c): _turned[c] = c.transform
+		c.transform = around * _turned[c]
+	if angle == 0.0 and mirror == 0.0: _turned.clear()
+
+
 ## Material for a full screen rectangle over the finished picture, null when the style needs none.
 func finish_material() -> Material:
 	return look.material("finish") if look.get_at("materials.finish") != null else null
@@ -248,7 +262,7 @@ func light_for_tests(parent: Node) -> void:
 
 
 ## The DS shows 256 dots, so beside a room of that width (towers, bonus rooms) its level has nothing. A wide window shows more: there the
-## rock of the room's edge goes on, up to whatever lies next to it. An open edge stays open.
+## rock of the room's edge goes on, or the wall that stands just outside, up to whatever lies next to it. An open edge stays open.
 const WIDEST_ZONE := 352         # dots a wide window shows
 const SIDE := 8                  # tiles
 ## Walls of single stones: how wide and high each is, and its tiles. Everywhere else the tile of the edge is earth like the rest.
@@ -262,13 +276,16 @@ func _with_sides(is_ground: Callable) -> Dictionary:
 		var ends := [[floori(z.position.x / 16.0), -1], [ceili(z.end.x / 16.0) - 1, 1]]
 		for y in range(floori(z.position.y / 16.0) - 1, ceili(z.end.y / 16.0) + 1):
 			for e: Array in ends:
-				var from := Vector2i(e[0], y)
-				var id: int = course.cells.get(from, -1)
-				if id < 0 or not is_ground.call(id): continue
-				for n in range(1, SIDE + 1):
-					var at := from + Vector2i(e[1] * n, 0)
-					if course.cells.has(at): break
-					out[at] = id
+				var id := -1
+				for n in SIDE + 1:
+					var at := Vector2i(e[0] + e[1] * n, y)
+					var there: int = course.cells.get(at, -1)
+					if there < 0:
+						if id >= 0: out[at] = id
+						continue
+					# The room's own edge, or a thin wall right behind it (2-3): it goes on. Behind an open edge anything else ends it.
+					if id >= 0 and out.has(at - Vector2i(e[1], 0)) and not course.cells.has(at - Vector2i(e[1], 0)): break
+					id = there if is_ground.call(there) else -1
 	if STONES.has(course.tileset): _lay_stones(out, STONES[course.tileset])
 	return out
 

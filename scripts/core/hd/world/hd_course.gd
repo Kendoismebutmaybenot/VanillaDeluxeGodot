@@ -13,11 +13,13 @@ var cells := {}          ## Vector2i -> tile id
 var behaviour := {}      ## tile id -> the game's tile value (0 = not solid)
 var tileset := ""        ## name of the ground tileset, "nohara" for grassland
 var views: Array[Rect2i] = []  ## camera areas in level pixels
+var turned: Array[Rect2i] = []  ## rooms lying turned over beside the real one: a ? switch turns that one over, and these are shown (World 8)
 var start := Vector2(-1, -1)   ## where the level begins, level pixels, y down. x -1 = not known
 var back := -1           ## picture numbers of the two backgrounds
 var front := -1
 var pictures: HdPictures  ## for tiles without an own shape
 var files := Callable()   ## reads a file of the player's ROM
+var models: Array[String] = []  ## names of the DS models that its enemies and things need, those near the beginning first
 var _objects := []
 
 
@@ -49,13 +51,30 @@ static func open(area: String, files: Callable, tables: Callable) -> HdCourse:
 		c.views.append(Rect2i(view.decode_u16(k), view.decode_u16(k + 2), view.decode_u16(k + 4), view.decode_u16(k + 6)))
 	var doors: PackedByteArray = block.call(5)          # 20 bytes each. The first one is the start of the level
 	if doors.size() >= 20: c.start = Vector2(doors.decode_u16(0), doors.decode_u16(2))
+	c.models = _models_of(block.call(6), c.start)
 	c._place(files.call("/course/%s_bgdat.bin" % area))
+	c._find_turned()
 	c.behaviour[2001] = 0x80000   # HdFeed.RED_BLOCK
 	c.behaviour[2002] = 0x20004   # HdFeed.BLUE_COIN
 	if c.tileset == "obakeyasiki":   # steps that only a switch brings: the game takes them away at the start
 		for at: Vector2i in c.cells.keys():
 			if c.cells[at] in [436, 447]: c.cells.erase(at)
 	return c
+
+
+const LevelModels := preload("res://scripts/core/hd/wii/level_models.gd")
+static func _models_of(things: PackedByteArray, from: Vector2) -> Array[String]:
+	var far := {}                     # model -> how far from the beginning, tiles
+	for k in range(0, things.size() - 11, 12):
+		var type := things.decode_u16(k)
+		if type == 0xffff: break
+		if not LevelModels.OF.has(type): continue
+		var away := Vector2(things.decode_u16(k + 2), things.decode_u16(k + 4)).distance_to(from / 16.0) if from.x >= 0.0 else float(k)
+		for n: String in LevelModels.OF[type]: far[n] = minf(far.get(n, INF), away)
+	var out: Array[String] = []
+	out.assign(far.keys())
+	out.sort_custom(func(a: String, b: String) -> bool: return far[a] < far[b])
+	return out
 
 
 ## The same from the running game: tileset = name like "nohara", ids and values row by row from the cell at, as in
@@ -69,6 +88,20 @@ static func from_tiles(name: String, at: Vector2i, cols: int, ids: PackedInt32Ar
 		c.cells[at + Vector2i(i % cols, i / cols)] = ids[i]
 		if values[i]: c.behaviour[ids[i]] = values[i]
 	return c
+
+
+## A camera area with exactly the same solid cells once more beside it, turned over, where no camera goes.
+func _find_turned() -> void:
+	for v in views:
+		var other := Rect2i(v.position + Vector2i(v.size.x, 0), v.size)
+		if v.size.x > 1024 or views.any(func(w: Rect2i) -> bool: return w.intersects(other)): continue
+		var from := v.position / 16; var size := v.size / 16
+		var same := 0; var all := 0
+		for y in size.y: for x in size.x:
+			var here := cells.has(from + Vector2i(x, y))
+			if here: all += 1
+			if here and cells.has(from + Vector2i(size.x * 2 - 1 - x, size.y - 1 - y)): same += 1
+		if all > 20 and same * 10 >= all * 9: turned.append(other)
 
 
 ## A level that is a ring sideways: its ends are laid on again on the other side, as far as a wide picture can look.

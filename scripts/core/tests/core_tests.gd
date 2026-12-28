@@ -67,6 +67,7 @@ func _ready() -> void:
 	test_blocks_under_run_ahead()
 	test_corrections()
 	test_fire_clothes()
+	test_rooms_turned_over()
 	test_view()
 	test_options()
 	test_profile()
@@ -1056,4 +1057,31 @@ func test_fire_clothes() -> void:
 	check(not after[-1] and after.count(true) == 0, "a palette seen in the middle of a change is not fire for good")
 	for i in 100: look.call(7, 2)        # the game put another one into the same place
 	check(look.call(7, 2), "and it can mean something else later")
+	w.free()
+
+
+## The castles of World 8 have rooms that a ? switch turns over: the copies are found, and in no other level.
+func test_rooms_turned_over() -> void:
+	if not RomStore.is_ready() and OS.get_environment("VD_ROM") != "": RomStore.load_rom_path(OS.get_environment("VD_ROM"))
+	if not RomStore.is_ready(): return
+	var rom = load("res://scripts/port/nds_rom.gd").new()
+	if rom.open(FileAccess.get_file_as_bytes(OS.get_environment("VD_ROM"))) != "": return
+	var found := {}
+	for world in "ABCDEFGH":
+		for level in range(1, 13):
+			for area in range(1, 5):
+				var name := "%s%02d_%d" % [world, level, area]
+				var c := HdCourse.open(name, rom.get_file, RomStore.level_table) if rom.get_file("/course/%s.bin" % name).size() > 0 else null
+				if c and not c.turned.is_empty(): found[name] = c.turned
+	print("rooms that can be turned over: ", found)
+	check(found.has("H12_1") and Rect2i(512, 576, 512, 192) in found.H12_1, "the first room of the last castle")
+	var w := HdWorld.new()
+	var a := Node3D.new(); var far := Node3D.new(); far.set_meta("far", true); a.position = Vector3(10, 0, 0)
+	w.add_child(a); w.add_child(far)
+	w.turn(PI / 2.0, Vector3.ZERO)
+	check(a.position.distance_to(Vector3(0, -10, 0)) < 0.01 and far.position == Vector3.ZERO, "clockwise, and the distance stays: %s" % a.position)
+	w.turn(0.0, Vector3.ZERO, 4.0)
+	check(a.position.distance_to(Vector3(6, 0, 0)) < 0.01, "then the copy to the right is shown")
+	w.turn(0.0, Vector3.ZERO)
+	check(a.position == Vector3(10, 0, 0), "and back")
 	w.free()
