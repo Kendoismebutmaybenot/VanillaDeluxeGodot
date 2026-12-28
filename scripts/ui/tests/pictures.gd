@@ -89,7 +89,7 @@ func _all(size: Vector2i) -> void:
 		RomStore.files = keep
 		MenuDraw.refresh()
 	await _menu(size, "title", MainMenu.S.TITLE, Callable(), 2.5)
-	for i in 4:
+	for i in MainMenu.MODES.size():
 		await _menu(size, "game%d" % i, MainMenu.S.GAME, func(m): m._hover(i))
 	await _menu(size, "files", MainMenu.S.FILES)
 	await _menu(size, "player", MainMenu.S.PLAYER)
@@ -99,7 +99,7 @@ func _all(size: Vector2i) -> void:
 			if n == "online_missing":
 				f.problem = "Start the game from the YouGame app to play with YouGame friends."
 			app.make_providers = func(): return [f]
-			m._hover(1)
+			m._hover(2)
 			m._accept()
 			if n == "online_code":
 				m.online._press(1)
@@ -156,6 +156,7 @@ func _all(size: Vector2i) -> void:
 		_fresh(size, "level", true)
 		app.open_menu()
 		await _shot("pause")
+	await _quick(size)
 	if _want("bug"):
 		_fresh(size, "level", true)
 		await _shot("bug_before")
@@ -163,6 +164,82 @@ func _all(size: Vector2i) -> void:
 		await _shot("bug")
 		(app.top() as ReportScreen)._type("Mario got stuck in the pipe at the end of World 2-3, right after I threw the shell.")
 		await _shot("bug_text")
+
+
+## Quick play and open games with made-up answers of the core.
+class Looks extends NetProviderVisit:
+	var answer := {}
+	func now() -> Dictionary: return answer
+	func seek(_c := "", _r := false) -> void: state = State.WORKING
+	func leave() -> void: state = State.OFF
+	func poll() -> void: pass
+
+
+const VISITORS := [{"seat": 1, "count": 1, "name": "Cora", "ping": 48.0, "rival": false, "who": "a"}, {"seat": 2, "count": 1, "name": "Player", "ping": 71.0, "rival": false, "who": "b"}]
+
+func _open_game(size: Vector2i, scene: String, seen: Dictionary, who: int) -> void:
+	_fresh(size, scene, true)
+	app.open_play.set_process(false)
+	app.open_play.who = who
+	app.open_play.seen = {"role": "host", "open": who, "code": "K7QX9M" if who > 0 else "", "visitors": [], "names": ["Player", "", "", ""], "free": 3}.merged(seen, true)
+	(app.view.game as FakeGame).friend = app.open_play._friend()
+
+
+func _quick(size: Vector2i) -> void:
+	if _want("quick"):
+		for n in [0, 2]:
+			_fresh(size)
+			var f := Looks.new()
+			f.answer = {"found": n}
+			QuickScreen.stand_in = func() -> NetProviderVisit: return f
+			app.push(QuickScreen.make())
+			await _shot("quick_%d" % n)
+		_fresh(size)
+		QuickScreen.stand_in = func() -> NetProviderVisit: return Looks.new()
+		app.push(QuickScreen.make("K7QX9M"))
+		await _shot("quick_code")
+		_fresh(size)
+		app.show_only(MainMenu.at_state(MainMenu.S.GAME))
+		OpenPlay.ask_first(app, Callable())
+		await _shot("quick_address")
+		app.pop()
+		app.push(AskScreen.ask(UiText.t("join.again"), Callable()))
+		await _shot("quick_return")
+	if _want("wait"):
+		for n in ["catching_up", "waiting", "too_long", "again"]:
+			_open_game(size, "level", {"role": "guest", "state": n, "was_in": n == "again", "behind": 900.0, "stands": true, "names": ["Anna", "", "", ""], "seat": 1, "count": 1, "ping": 40.0}, 0)
+			app.online_with = NetProviderVisit.new()
+			var w := WaitScreen.for_game(app.open_play)
+			app.push(w)
+			if n == "catching_up": app.open_play.seen.behind = 260.0
+			await _shot("wait_" + n)
+			app.online_with = null
+	if _want("join"):
+		_open_game(size, "level", {"role": "off"}, 0)
+		app.push(JoinScreen.new())
+		await _shot("join_0")
+		_open_game(size, "level", {}, 1)
+		app.push(JoinScreen.new())
+		await _shot("join_1")
+		_open_game(size, "level", {"visitors": VISITORS}, 2)
+		app.push(JoinScreen.new())
+		app.top().focus_id("guest0")
+		await _shot("join_2")
+		(app.top() as JoinScreen)._ask(0)
+		await _shot("join_ask")
+	if _want("open"):
+		_open_game(size, "level", {}, 1)
+		await _shot("open_friends")
+		_open_game(size, "map", {}, 2)
+		app.toast(UiText.t("quick.host"), 9.0)
+		await _shot("open_anyone")
+		_open_game(size, "level", {"visitors": VISITORS}, 2)
+		app.toast(UiText.t("join.said.in") % "Cora", 9.0)
+		await _shot("open_company")
+		_open_game(size, "level", {"visitors": VISITORS}, 2)
+		(app.view.game as FakeGame).d.merge({"kind": 3, "turn": 1, "may": 3}, true)
+		app.open_menu()
+		await _shot("open_pause")
 
 
 ## The controls page with made-up devices and made-up presses.

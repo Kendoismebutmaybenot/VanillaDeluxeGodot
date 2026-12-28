@@ -75,6 +75,7 @@ func update(d: Dictionary) -> Array[String]:
 		for i in 3:
 			star_coins[i] = i < stars.size() and bool(stars[i])
 	var players = d.get("players")
+	if d.has("open") and players is Array: players = players.filter(func(q: Variant) -> bool: return not (q is Dictionary and q.get("away", false)))      # an open game has four places
 	battle = d.battle if d.get("battle") is Array and d.battle.size() == 3 else []
 	var before := crew
 	var waited := waits

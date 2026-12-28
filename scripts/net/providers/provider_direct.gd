@@ -40,6 +40,7 @@ func _open(as_name: String) -> bool:
 		_fail(link.error())
 		return false
 	link.command("name " + NetLink.clean(as_name if player_name == "Player" else player_name))
+	OpenPlay.prepare(link, as_name if player_name == "Player" else player_name)      # co-op becomes an open game, see OpenPlay
 	_ask_outside()
 	if Config.upnp():
 		link.command("upnp 1")

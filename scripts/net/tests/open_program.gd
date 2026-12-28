@@ -1,0 +1,224 @@
+extends Node
+## Open games with whole programs on one PC: start it once for each player, with the same made-up address book
+## (core/net/tests/book_server.cpp). Nothing leaves this PC.
+##   VD_NAME=name of this copy  VD_OUT=its folder  VD_MEET=common folder  VD_BOOK=127.0.0.1:port  VD_ROM=path of the ROM  VD_SAVE=a .sav for file 1
+##   VD_STEPS="file 0; join 2; company 1 40; play 20; shot a; leave"
+## Steps: file N (own game) | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
+##   company N SECONDS | play SECONDS | leave | cut SECONDS | kill | menu SECONDS | page (who can join) | shot NAME | wait SECONDS | mark NAME | until NAME SECONDS
+##   host SECONDS (until this PC keeps the game) | room N | enter | again (as at the start of the program) | closed SECONDS (until no game runs) | bad "30 5 0.02"
+
+const Pad := preload("res://scripts/net/tests/net_program.gd").FakePad
+
+var name_now := OS.get_environment("VD_NAME")
+var out := OS.get_environment("VD_OUT")
+var meet := OS.get_environment("VD_MEET")
+var app: UiApp
+var pad := Pad.new()
+var failed := 0
+var luck := RandomNumberGenerator.new()
+var _toast := ""
+var _step := 0
+var _bits := 0
+
+
+func say(text: String) -> void: print("[%s %.1f] %s" % [name_now, Time.get_ticks_msec() / 1000.0, text])
+
+
+func check(good: bool, what: String) -> bool:
+	if not good: failed += 1
+	say(("ok: " if good else "FAILED: ") + what)
+	return good
+
+
+func until(what: String, seconds: float, done: Callable) -> bool:
+	var end := Time.get_ticks_msec() + seconds * 1000.0
+	var began := Time.get_ticks_msec()
+	while Time.get_ticks_msec() < end:
+		if done.call(): return check(true, "%s after %.1f s" % [what, (Time.get_ticks_msec() - began) / 1000.0])
+		await get_tree().process_frame
+	return check(false, "%s. %s" % [what, visit()])
+
+
+func visit() -> Dictionary: return app.open_play.seen
+
+
+func _ready() -> void:
+	luck.seed = hash(name_now)
+	var offline := ConfigFile.new()
+	offline.set_value("direct", "upnp", false)
+	offline.set_value("direct", "stun", [])
+	offline.set_value("discord", "app_id", "")
+	offline.set_value("open", "space", "vd-test-program")
+	offline.set_value("open", "book", OS.get_environment("VD_BOOK") if OS.get_environment("VD_BOOK") != "" else "127.0.0.1:9")
+	NetConfig.use(offline)
+	UiSettings.path = out + "/user/settings.json"
+	OpenPlay.path = out + "/user/online.json"
+	RomCheck.keep_path = OS.get_environment("VD_ROM")
+	SaveVault.folder = out + "/user/saves"
+	CoreProfile.folder = out + "/user/controls"
+	CoreOptions.settings_file = out + "/user/core_options.cfg"
+	DirAccess.make_dir_recursive_absolute(out + "/user/saves")
+	if OS.get_environment("VD_SAVE") != "":
+		DirAccess.make_dir_recursive_absolute(SaveVault.path("vanilla").get_base_dir())
+		DirAccess.copy_absolute(OS.get_environment("VD_SAVE"), SaveVault.path("vanilla"))
+	CoreInput._shared = CoreInput.new()
+	CoreInput._shared.start(pad, null)
+	UiSettings.load_file()
+	UiSettings.values.met = 1
+	app = (load("res://scenes/ui/main.tscn") as PackedScene).instantiate()
+	app.skip_start = true
+	add_child(app)
+	await get_tree().process_frame
+	if OS.get_environment("VD_STYLE") != "": UiStyles.use(int(OS.get_environment("VD_STYLE")))
+	if OS.get_environment("VD_STEPS").contains("again"): pass
+	app.show_only(MainMenu.at_state(MainMenu.S.GAME))
+	for s in OS.get_environment("VD_STEPS").split(";", false):
+		var w := s.strip_edges().split(" ", false)
+		say("- " + s.strip_edges())
+		await _do(w)
+	say("finished, %d failed" % failed)
+	app.leave_game()
+	get_tree().quit(1 if failed else 0)
+
+
+func _process(_d: float) -> void:
+	if app == null: return
+	if app._toast != _toast and app._toast_t > 0.0:
+		_toast = app._toast
+		say("line: " + _toast)
+	pad.bits = _bits
+
+
+func _file(n: String) -> String: return meet + "/" + n
+
+
+func _do(w: PackedStringArray) -> void:
+	var n := float(w[1]) if w.size() > 1 and w[1].is_valid_float() else 0.0
+	match w[0]:
+		"file":
+			app.start_file("vanilla", int(n), 0)
+			await until("the own game runs", 30.0, func() -> bool: return app.view.game != null and app.view.st.scene in ["map", "level"])
+		"join":
+			app.open_play.choose(int(n))
+			if w.size() > 2: app.open_play.let_rivals(w[2] == "1")
+			await until("the game is open", 10.0, func() -> bool: return app.open_play.role() == "host")
+		"quick":
+			QuickScreen.stand_in = Callable()
+			app.quick_play()
+			if n > 0 and app.top() is QuickScreen: (app.top() as QuickScreen).until = n
+		"code", "again":
+			var c := ""
+			if w[0] == "code":
+				await until("there is a code", 60.0, func() -> bool: return FileAccess.file_exists(_file("code")))
+				c = FileAccess.get_file_as_string(_file("code"))
+				var m := MainMenu.at_state(MainMenu.S.ONLINE)
+				app.show_only(m)
+				m.online.with_code.call_deferred(c)
+			else:
+				app.open_play.ask_again()
+				check(app.top() is AskScreen, "he is asked whether he wants to go back")
+				await shot("again")
+				if app.top() is AskScreen: app.top().accept(app.top().items[0])
+		"tell":
+			await until("the code can be found", 40.0, func() -> bool: return visit().get("code_known", false) and visit().get("code", "") != "")
+			var f := FileAccess.open(_file("code.new"), FileAccess.WRITE)
+			f.store_string(visit().code)
+			f.close()
+			DirAccess.rename_absolute(_file("code.new"), _file("code"))
+		"in": await until("he plays along", n, func() -> bool: return app.open_play.is_guest() and visit().get("state", "") == "playing" and app.stack.is_empty())
+		"host": await until("this PC keeps the game", n, func() -> bool: return app.open_play.role() == "host")
+		"company": await until("%s others are here" % w[1], float(w[2]), func() -> bool: return app.open_play.others().size() == int(n))
+		"closed": await until("no game runs", n, func() -> bool: return app.view.game == null)
+		"play": await _play(n)
+		"menu":
+			app.open_menu()
+			await get_tree().create_timer(n).timeout
+			app.resume()
+		"page":
+			app.open_menu()
+			var p: UiScreen = app.top()
+			if p.item("join"): p.accept(p.item("join"))
+			check(app.top() is JoinScreen, "the page is open")
+		"shut": app.resume()
+		"leave":
+			app.leave_game()
+			await get_tree().create_timer(1.0).timeout
+		"cut":
+			app.open_play.link.command("visit cut 1")
+			await get_tree().create_timer(n).timeout
+			if app.open_play.link: app.open_play.link.command("visit cut 0")
+		"bad": app.open_play.link.command("visit simulate " + " ".join(w.slice(1)))
+		"kill": OS.kill(OS.get_process_id())
+		"wait": await get_tree().create_timer(n).timeout
+		"mark": FileAccess.open(_file(w[1]), FileAccess.WRITE).close()
+		"until": await until("the sign " + w[1], float(w[2]), func() -> bool: return FileAccess.file_exists(_file(w[1])))
+		"shot": await shot(w[1])
+		"style": app.choose_style(int(n))
+		"room", "enter": await _room(w[0] == "room", int(n))
+		_: check(false, "unknown step " + w[0])
+
+
+## A co-op room with a long invitation in a file for each friend, from the menu to the running game
+func _room(host: bool, pcs: int) -> void:
+	var m := MainMenu.at_state(MainMenu.S.ONLINE)
+	app.show_only(m)
+	await get_tree().process_frame
+	var o := m.online
+	if host:
+		o.open()
+		var i := o.list.find_custom(func(q: NetProvider) -> bool: return q.id() == "direct")
+		o._use(i)
+		o.game = 1
+		o._press(0)
+		await until("the room is open", 20.0, func() -> bool: return o.page == MenuOnline.Page.ROOM and o.p.invitation() != "")
+		for k in range(1, pcs):
+			var f := FileAccess.open(_file("way.new"), FileAccess.WRITE)
+			f.store_string(o.p.invitation(k))
+			f.close()
+			DirAccess.rename_absolute(_file("way.new"), _file("way%d" % k))
+	else:
+		o.open()
+		await until("there is an invitation", 60.0, func() -> bool: return FileAccess.file_exists(_file("way" + name_now.right(1))))
+		o._join_with(FileAccess.get_file_as_string(_file("way" + name_now.right(1))))
+	await until("all are in the room", 40.0, func() -> bool: return o.page == MenuOnline.Page.ROOM and (o.p.members.size() == pcs if host else true))
+	await get_tree().create_timer(0.5).timeout
+	if host:
+		await until("all are ready", 40.0, func() -> bool: return o.all_ready())
+		o.press_room()
+	else: o._toggle()
+	await until("the game runs", 60.0, func() -> bool: return app.view.game != null and app.open_play.on() and (host or visit().get("state", "") == "playing"))
+
+
+## Walks and jumps, on the map into the course under him. The game must go on all the time.
+func _play(seconds: float) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000)
+	var last := -1
+	var stood := Time.get_ticks_msec()
+	var longest := 0
+	var first := int(app.view.st.keys.get("frame", 0))
+	var next := 0
+	var places := {}
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+		if app.view.game == null:
+			check(false, "the game went on: %s" % (str(app.top().get("text")) if app.top() else ""))
+			return
+		var step := int(app.view.st.keys.get("frame", 0))
+		places[app.view.st.scene] = true
+		if step != last:
+			longest = maxi(longest, Time.get_ticks_msec() - stood)
+			stood = Time.get_ticks_msec()
+			last = step
+		if Time.get_ticks_msec() >= next:
+			next = Time.get_ticks_msec() + luck.randi_range(80, 700)
+			var kind := int(app.view.st.keys.get("kind", 0))
+			_bits = (1 if luck.randf() < 0.5 else 0) | ([0x10, 0x10, 0x10, 0x20, 0][luck.randi_range(0, 4)]) | (0x800 if luck.randf() < 0.5 else 0) if kind == 3 else (1 if luck.randf() < 0.4 else 0x10 if luck.randf() < 0.4 else 0)
+	_bits = 0
+	var now := int(app.view.st.keys.get("frame", 0))
+	check(now - first > seconds * 40.0, "played %d steps in %.0f s, the longest stop was %d ms, scenes %s, again %s" % [now - first, seconds, longest, ",".join(places.keys()), visit().get("again", 0)])
+
+
+func shot(word: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [out, name_now, word])

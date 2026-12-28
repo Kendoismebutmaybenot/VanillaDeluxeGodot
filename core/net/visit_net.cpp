@@ -127,7 +127,7 @@ AheadConfig sConfig;
 std::atomic<int> sShown;                      // counts what the display should hear about at once
 uint8_t sGeneration;                          // counts the hosts of this game
 uint8_t sPlayers = 1;                         // at this PC, as wished
-struct Event { int number; std::string what, name; };
+struct Event { int number, seat; std::string what, name; };
 std::deque<Event> sEvents;                    // for the small lines on the screen
 int sEventNumber;
 std::string sSeen[SEATS];                     // who sat where when the last event was made
@@ -255,8 +255,8 @@ void note(const char *format, ...) {
     va_end(v);
     if (sHub.notes.size() < 400) sHub.notes.push_back(t);
 }
-void event(const char *what, const std::string &name) {
-    sEvents.push_back({++sEventNumber, what, name});
+void event(const char *what, const std::string &name, int seat) {
+    sEvents.push_back({++sEventNumber, seat, what, name});
     while (sEvents.size() > 8) sEvents.pop_front();
     sShown++;
 }
@@ -331,7 +331,8 @@ void drop_guest(int peer, Micros now, bool say = false, Bye why = Bye::Closed, b
     if (!g.on) return;
     if (say && g.here) goodbye(peer, why, now);
     if (g.by_letter) sList.done(g.shared);
-    remember(g, now);
+    if (say && why == Bye::Removed) { for (size_t i = 0; i < sGone.size(); i++) if (same_who(sGone[i].who, g.who)) sGone.erase(sGone.begin() + (long) i--); }
+    else remember(g, now);
     sHost.members++;
     g.lost = lost, g.here = false, g.since = now;
     if (!lost) g.forget = true;
@@ -458,7 +459,7 @@ void take_from_guest(int peer, Reader &r, Micros at) {
         if (free_seats() < g.count) return;
         g.lost = false, g.here = true, g.since = at;
         note("a player is back");
-        event("back", g.name);
+        event("back", g.name, g.old_seat);
         sHost.members++;
     }
     if (!is_somebody(g.who) && is_somebody(who)) memcpy(g.who, who, 16), sHost.members++;
@@ -514,7 +515,7 @@ void hear_letter(const OpenList::Ask &a, Micros now) {
     for (int k = 0; k < HUB_PEERS; k++) if (sGuest[k].on && same_who(sGuest[k].who, a.letter.who) && is_somebody(a.letter.who)) drop_guest(k, now);
     for (auto &g : sGone) if (same_who(g.who, a.letter.who) && now - g.at < 600000000) seat = g.seat, leads |= g.leads && sHost.partners;
     if (a.letter.build != state_program_id() || a.letter.rom != sRom) v = Verdict::OtherVersion;
-    else if (std::find(sBlocked.begin(), sBlocked.end(), who) != sBlocked.end() || free_seats() == 0 || sHost.open == 0) v = Verdict::Full;      // whoever is blocked does not learn it
+    else if (std::find(sBlocked.begin(), sBlocked.end(), who) != sBlocked.end() || free_seats() == 0 || (sHost.open == 0 && seat < 0)) v = Verdict::Full;      // whoever is blocked does not learn it
     else if (sHost.open == 1 && a.letter.code != sCode) v = Verdict::Full;
     else if (a.letter.rival && (!sHost.rivals || has_rival())) v = Verdict::Full;
     else if (is_hard(sHub.router().kind) && is_hard(c.router.kind) && !is_open() && !c.open) v = Verdict::NoWay;
@@ -543,8 +544,8 @@ void see_names(std::string name[SEATS]) {      // small lines for the screen: wh
     for (int p = 0; p < SEATS; p++) {
         if (name[p] == sSeen[p]) continue;
         const bool rival = visit_rival(p) != 0;
-        if (!sSeen[p].empty() && sSeen[p] != sName) event("out", sSeen[p]);
-        if (!name[p].empty() && name[p] != sName) event(rival ? "rival" : "in", name[p]);
+        if (!sSeen[p].empty() && sSeen[p] != sName) event("out", sSeen[p], p);
+        if (!name[p].empty() && name[p] != sName) event(rival ? "rival" : "in", name[p], p);
         sSeen[p] = name[p];
     }
 }
@@ -656,7 +657,8 @@ void take_records(Reader &r, uint32_t final) {
 void new_host(int peer, uint8_t generation) {
     auto &v = sVisit;
     std::string name;
-    for (size_t i = 0; i < v.mates.size(); i++) if (v.mates[i].peer == peer) name = v.mates[i].name, v.mates.erase(v.mates.begin() + (long) i--);
+    int seat = -1;
+    for (size_t i = 0; i < v.mates.size(); i++) if (v.mates[i].peer == peer) name = v.mates[i].name, seat = v.mates[i].seat, v.mates.erase(v.mates.begin() + (long) i--);
     note("another PC keeps the game now");
     if (v.peer >= 0 && v.peer != peer) sHub.remove_player(v.peer);
     v.peer = peer;
@@ -667,7 +669,7 @@ void new_host(int peer, uint8_t generation) {
     memset(v.applied, 0, sizeof v.applied);
     for (auto &x : v.sums) x = {};
     for (auto &m : v.mates) m.lost = false, m.heard = 0;
-    event("host", name);
+    event("host", name, seat);
 }
 void take_from_host(int peer, uint8_t generation, Reader &r, Micros at) {
     auto &v = sVisit;
@@ -958,7 +960,7 @@ void receive(Micros now) {
             if (kind == FROM_GUEST && sGuest[peer].on && !sGuest[peer].leaves && generation <= sGeneration) take_from_guest(peer, r, at);
             else if (kind == FROM_HOST && sGuest[peer].on && sGuest[peer].lost && (int8_t) (generation - sGeneration) > 0 && sHost.moved != peer) {
                 sHost.moved = peer;           // the display asks whether he wants to go back to them
-                event("moved", sGuest[peer].name);
+                event("moved", sGuest[peer].name, sGuest[peer].old_seat);
             }
         } else if (sRole == Role::Guest && !sVisit.ended) {
             if (kind == FROM_HOST) take_from_host(peer, generation, r, at);
@@ -1016,6 +1018,7 @@ void find_name(const char *kind, const std::string &name) {
 }
 void open_book() {                            // with the lock
     if (sBookOpen || !sMail.udp.open(0, true)) return;
+    if (getenv("VD_MUTE") && sSpace.empty()) sSpace = "vd-test-mute", sOwnBook = true;       // a test that forgot it never reaches players
     static const char *const first[] = {"router.bittorrent.com:6881", "dht.transmissionbt.com:6881", "router.utorrent.com:6881", "dht.libtorrent.org:25401"};
     if (!sOwnBook) for (auto *f : first) find_name("book ", f);
     for (auto &s : sStun) {
@@ -1157,7 +1160,7 @@ void host_work(int64_t now) {                 // with the lock, before the sched
     }
     if (sHost.open == 0 && !sHost.remote && !sHost.ghosts) {
         bool any = false;
-        for (auto &g : sGuest) any |= g.on && g.here;
+        for (auto &g : sGuest) any |= g.on && (g.here || g.lost);
         if (!any) { sRole = Role::Off, sCloseAt = us + 3000000, sShown++; return; }
     }
     // What the others have pressed
@@ -1223,7 +1226,7 @@ void host_after(int64_t now, int did) {       // with the lock, after the schedu
         for (int k = 0; k < HUB_PEERS; k++) {
             Guest &g = sGuest[k];
             if (!g.on || !g.rival || g.seat < 0 || g.leaves) continue;
-            event(sHost.fight == 1 ? "won" : "lost", g.name);
+            event(sHost.fight == 1 ? "won" : "lost", g.name, g.seat);
             drop_guest(k, us, true, sHost.fight == 1 ? Bye::LostFight : Bye::WonFight);
         }
         sHost.fight = 0;
@@ -1354,7 +1357,7 @@ void take_over() {                            // with the lock
     h.clock_step = ahead_due_step(counts_now()), h.clock_at = us;
     for (auto &s : was.past) if ((int32_t) (s.step - final) > 0) h.own_live.push_back(s);
     sKeepsFile = false;
-    event("mine", "");
+    event("mine", "", was.host_seat);
     sLocal = false;
     v = Visit();
 }
@@ -1545,7 +1548,7 @@ std::string visit_status() {
         o += "]";
     }
     o += ",\"events\":[";
-    for (size_t i = 0; i < sEvents.size(); i++) add("%s{\"n\":%d,\"what\":\"%s\",\"name\":", i ? "," : "", sEvents[i].number, sEvents[i].what.c_str()), o += text(sEvents[i].name) + "}";
+    for (size_t i = 0; i < sEvents.size(); i++) add("%s{\"n\":%d,\"what\":\"%s\",\"seat\":%d,\"name\":", i ? "," : "", sEvents[i].number, sEvents[i].what.c_str(), sEvents[i].seat), o += text(sEvents[i].name) + "}";
     o += "]";
     static const bool talks = getenv("VISIT_LOG") != nullptr;
     if (talks) {
@@ -1620,10 +1623,15 @@ int visit_net_command(const char *line) {
         sHost.members++;
         if (who > 0 && sCode.empty()) sCode = game_code(), sList.under_code(sCode);
         if (!sHost.rivals) for (int k = 0; k < HUB_PEERS; k++) if (sGuest[k].on && sGuest[k].rival) drop_guest(k, now, true, Bye::Removed);
-        if (who <= 0) {
-            for (int k = 0; k < HUB_PEERS; k++) if (sGuest[k].on) sGuest[k].lost = false, drop_guest(k, now, true, Bye::Removed);
-            sCode.clear(), sList.under_code(""), sList.listed(false);
-            if (!sHost.remote) sRole = Role::Off, sCloseAt = now + 3000000;
+        if (who <= 0) {                       // nobody new. Who plays along stays until he leaves or is sent home, and he can come back
+            bool any = sHost.remote != 0;
+            for (int k = 0; k < HUB_PEERS; k++) {
+                if (!sGuest[k].on) continue;
+                if (sGuest[k].seat >= 0 || sGuest[k].lost) any = true;
+                else drop_guest(k, now, true, Bye::Removed);
+            }
+            sList.listed(false);
+            if (!any) sCode.clear(), sList.under_code(""), sRole = Role::Off, sCloseAt = now + 3000000;
         }
     } else if (word == "remove" || word == "block") {
         const int seat = atoi(rest.c_str());
@@ -1717,6 +1725,16 @@ void visit_net_after(uint32_t step) {
     sSum[step % SUMS] = state_checksum(), sSumStep[step % SUMS] = step;
 }
 
+static uint32_t sPads[SEATS], sToldBits;
+void visit_net_held(int player, uint32_t pad) { if (player >= 0 && player < SEATS) sPads[player] = pad; }
+// A controller that nobody touches says nothing new, but that the game is open now has to reach the next step
+static void tell_bits(int64_t now) {
+    const uint32_t bits = own_bits();
+    if (bits == sToldBits) return;
+    sToldBits = bits;
+    for (int i = 0; i < visit_net_seats(); i++) ahead_stamp((uint32_t) (visit_net_seat() + i), sPads[i] | visit_net_bits(i), -1, -1, now);
+}
+
 int visit_net_work(int64_t now) {
     if (sPrepare) {                           // a room: the host's game begins on the map of his file, and his friends join as soon as they have it
         std::string settings;
@@ -1741,6 +1759,7 @@ int visit_net_work(int64_t now) {
         return catch_up(now);
     }
     if (sRole == Role::Host) { Hold hold; host_work(now); }
+    tell_bits(now);
     const int did = ahead_work(now);
     if (sRole == Role::Host) { Hold hold; host_after(now, did); }
     return did;

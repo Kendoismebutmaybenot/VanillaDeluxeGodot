@@ -78,6 +78,14 @@ var _warm_told := -1
 var _waits := false
 var _left := false
 var online := false               # a game with a friend: nothing may stop its time, and it has no save file
+## Somebody at another PC has joined the running game: as in an online game nothing may stop its time. The save file stays the own one.
+var company := false:
+	set(on):
+		if company == on: return
+		company = on
+		if not _running: return
+		if on and paused or not on and _no_input: set_paused(true)      # with a menu open the game goes on behind it as soon as he is there, and stops when he left
+		_hold()
 var _no_input := false
 var _rom := PackedByteArray()
 var _slowest := 0.0               # recent time needed for the steps of one frame, in microseconds
@@ -256,6 +264,7 @@ func stop() -> void:
 	core.stop()
 	core = null
 	online = false
+	company = false
 	CoreInput.shared().keep_seats(false)
 	_no_input = false
 
@@ -280,16 +289,22 @@ func is_running() -> bool:
 
 
 func set_paused(on: bool) -> void:
-	if online:            # the common game goes on. Only the own buttons are let go
+	if common():          # the common game goes on. Only the own buttons are let go
+		if paused: clock.reset()
+		paused = false
 		_no_input = on
 		if view:
 			view.release_touch()
 		return
+	_no_input = false
 	paused = on
 	clock.reset()
 	_hold()
 	if view:
 		view.release_touch()
+
+
+func common() -> bool: return online or company
 
 
 func _process(_delta: float) -> void:
@@ -308,7 +323,7 @@ func _process(_delta: float) -> void:
 		_choose_picture()
 		var held := _curtain_holds()
 		if held != _held_there: _hold()
-		if (held or _card_since >= 0) and not online and not ahead.active: return
+		if (held or _card_since >= 0) and not common() and not ahead.active: return
 	if ahead.active:
 		_draw_ahead()
 		return
@@ -467,7 +482,7 @@ func _wait_at_card(here: bool) -> void:
 		_card_over = false
 	else:
 		if _card_from < 0: _card_from = steps_done
-		var busy := not online and not _card_over and (deluxe.is_coming() or _warming)
+		var busy := not common() and not _card_over and (deluxe.is_coming() or _warming)
 		if not was and busy and steps_done - _card_from >= CARD_STEPS:
 			_card_since = Time.get_ticks_msec()
 		elif was and (not busy or Time.get_ticks_msec() - _card_since > CARD_MS):
@@ -485,7 +500,7 @@ func _draw_curtain(waits: bool) -> void:
 		_curtain_over = false
 	elif not was and not _curtain_over and deluxe.is_black():
 		_curtain_since = Time.get_ticks_msec()
-	elif was and Time.get_ticks_msec() - _curtain_since > (CURTAIN_ONLINE_MS if online else CURTAIN_MAP_MS if not deluxe.feed.in_level() else CURTAIN_MS):
+	elif was and Time.get_ticks_msec() - _curtain_since > (CURTAIN_ONLINE_MS if common() else CURTAIN_MAP_MS if not deluxe.feed.in_level() else CURTAIN_MS):
 		_curtain_since = -1
 		_curtain_over = true
 	if was == (_curtain_since >= 0): return
@@ -525,7 +540,7 @@ func _choose_upscale(ready: bool) -> void:
 		return
 	if mode > 0 and not GfxReady.ask(self, false): return
 	var quality: int = [-1, GfxUpscale.Quality.DLAA, GfxUpscale.Quality.QUALITY, GfxUpscale.Quality.BALANCED, GfxUpscale.Quality.PERFORMANCE][mode]
-	if mode > 0 and not _upscale_ready and online:     # nothing that could take the time of a common game
+	if mode > 0 and not _upscale_ready and common():     # nothing that could take the time of a common game
 		if _upscale_told != mode: eased.emit(tr("DLSS starts after this online game."))
 		_upscale_told = mode
 		return
@@ -556,9 +571,9 @@ func shows_deluxe() -> bool:
 func _hold() -> void:
 	# A game that already runs is never stopped for it, and a small PC needs too long to wait for
 	var wait := _warming and steps_done == 0 and not GfxStart.is_small() and Time.get_ticks_msec() - _warm_since < WARM_HOLD_MS
-	_waits = wait and not online
+	_waits = wait and not common()
 	_held_there = _curtain_holds()
-	ahead.hold((paused or wait or _held_there or _card_since >= 0) and not online, _held_there and not paused and not wait)
+	ahead.hold((paused or wait or _held_there or _card_since >= 0) and not common(), _held_there and not paused and not wait)
 
 
 var _held_there := false

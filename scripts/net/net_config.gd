@@ -23,6 +23,16 @@ static func lab() -> String:
 	return str(_get_value("direct", "lab", "")).strip_edges()
 
 
+## Open games: the name of the list they are in. "" = that of the players. Every test uses one of its own
+static func space() -> String:
+	return str(_get_value("open", "space", "")).strip_edges()
+
+
+## Address of a made-up address book for tests, "" = the public one
+static func book() -> String:
+	return str(_get_value("open", "book", "")).strip_edges()
+
+
 static func upnp() -> bool:
 	return bool(_get_value("direct", "upnp", true))
 

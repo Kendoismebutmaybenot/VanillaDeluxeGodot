@@ -146,8 +146,15 @@ func _pause(d: MenuDraw, v: Vector2) -> void:
 
 ## Online: signal bars with the friend's name, and the message of the game while it waits.
 func _friend(d: MenuDraw, v: Vector2, top := 14.0) -> void:
+	if friend.get("sign", "") != "":         # the own game is open and nobody is here yet
+		var sw := MenuDraw.text_w(friend.sign, 0.28) + 58.0
+		var s := Rect2((v.x - sw) / 2.0, top, sw, 34)
+		d.plate(s, MenuDraw.DARK, 0.5)
+		d.icon("globe", Vector2(s.position.x + 24, s.get_center().y), 24)
+		d.text(friend.sign, Vector2(s.position.x + 42, s.get_center().y), 0.28, MenuDraw.WHITE2, 0, 1)
+		return
 	var n := MenuOnline.quality(friend.ping, friend.loss)
-	var word := MenuOnline.short(friend.name)
+	var word: String = friend.name if friend.get("whole", false) else MenuOnline.short(friend.name)
 	if n in [1, 2]:
 		word += ": " + UiText.t("online.quality%d" % n)
 	var w := MenuDraw.text_w(word, 0.3) + 78.0

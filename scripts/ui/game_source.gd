@@ -7,6 +7,7 @@ const NO_TOUCH := Vector2i(-1, -1)
 
 var online: NetProvider           # set before start() when this is an online game
 var online_file := -1             # co-op as the host: the own file 0 to 2 that keeps the progress
+var visit := {}                   # what the core says about the open game, see OpenPlay. {} = it is not one
 var cheevos: Cheevos              # set before start() when achievements may count in this game
 var on_style := Callable()          # the key for the next style was pressed
 var on_note := Callable()          # (text): something the player should be told in one line
@@ -15,6 +16,10 @@ var on_crash := Callable()        # called with the reason when the game ended b
 
 ## Starts the game with a ROM and the save of a mode. Nodes go below `host`. Returns "" or what went wrong.
 func start(_mode: String, _rom_path: String, _host: Node) -> String: return ""
+## The core of the running game for commands of the netcode, null = none
+func line() -> Object: return null
+## Somebody at another PC plays along: from now on nothing stops the time of the game.
+func in_company(_yes: bool) -> void: pass
 ## Loads file 0 to 2 of the save, new or not, with Mario (0) or Luigi (1), and goes straight to the world map. Called right
 ## after start(). False when this is not possible: then the game shows its own title and file screens.
 func open_file(_file: int, _player: int) -> bool: return false
@@ -75,6 +80,7 @@ func place_name() -> String: return "?"
 func need_pictures(_on: bool) -> void: pass
 ## Number of the first player on this PC, 0 = player 1. Online the players of the first PC come first, then those of the next one.
 func first_player() -> int:
+	if visit.get("role", "off") in ["host", "guest"]: return maxi(0, int(visit.get("seat", 0)))
 	if online == null or online.link == null: return 0
 	var g: Dictionary = online.link.status().get("game", {})
 	if not g.has("own"): return online.own_first()
@@ -83,10 +89,13 @@ func first_player() -> int:
 		if int(q.place) < int(g.own): n += maxi(1, int(q.get("seats", 1)))
 	return n
 ## How many play on this PC. In co-op all of them in one picture.
-func players_here() -> int: return online.own_seats() if online else CoreInput.shared().party
+func players_here() -> int:
+	if visit.get("role", "off") in ["host", "guest"]: return maxi(1, int(visit.get("count", 1)))
+	return online.own_seats() if online else CoreInput.shared().party
 ## The other PC of an online game, for the small display: {name, ping (milliseconds), loss (0..1), message}. Of several the one with
 ## the worst connection. {} = offline.
 func connection() -> Dictionary:
+	if visit.get("role", "off") in ["host", "guest"]: return visit.get("friend", {})      # written by OpenPlay
 	if online == null or online.link == null:
 		return {}
 	var s := online.link.status()

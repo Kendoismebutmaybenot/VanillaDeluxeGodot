@@ -259,7 +259,7 @@ extern "C" const char *hw_state_json(void) {
     // Everybody who is in the level. look: 0 = one of the brothers, 1 = Yellow Toad, 2 = Blue Toad (as hw_paint)
     const u32 many = coop_players > 2 ? coop_players : 2;
     n += snprintf(text + n, sizeof text - n, "\"may\":%u,\"saves\":%u,", start_menu_may(), start_menu_saves());  // for the menu of the interface
-    if (coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"together\":%d,", coop_players);
+    if (coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"together\":%d,", visit_on ? visit_here(0) + visit_here(1) + visit_here(2) + visit_here(3) : coop_players);
     if (visit_on) {  // open game: the first player who leads, and the fight with a rival: his place or -1, his tries, how it ended
         int tries, ended, rival = visit_fight(&tries, &ended);
         n += snprintf(text + n, sizeof text - n, "\"open\":%d,\"rival\":[%d,%d,%d],", visit_first() + 1, rival, tries, ended);

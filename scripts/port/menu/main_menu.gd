@@ -14,7 +14,7 @@ enum S { TITLE, GAME, FILES, PLAYER, ONLINE, OPTIONS, REMAP, SOUND, LOOK, MINI, 
 
 const M := MenuDraw.M
 const BAND := MenuDraw.BAND_T
-const MODES := [["story", Color8(70, 180, 40), "im_marioIcon_01"], ["mvl", Color8(30, 150, 110), "vs"],
+const MODES := [["story", Color8(70, 180, 40), "im_marioIcon_01"], ["quick", Color8(226, 74, 40), "globe"], ["mvl", Color8(30, 150, 110), "vs"],
 	["mini", Color8(40, 150, 160), "im_star_02"], ["options", Color8(110, 90, 210), "im_kinoko_02"]]
 const CATS := [["video", Color8(40, 120, 220)], ["audio", Color8(220, 120, 40)], ["controls", Color8(40, 160, 90)],
 	["game", Color8(170, 60, 160)], ["cheats", Color8(200, 60, 60)], ["save", Color8(90, 90, 100)]]
@@ -126,7 +126,7 @@ func build() -> void:
 	if state == S.TITLE and RomStore.is_ready():
 		for i in 2:
 			_character(i, 300)
-		_ahead = [[S.GAME, 0, 0], [S.FILES, file, 0], [S.PLAYER, 0, 0], [S.OPTIONS, 0, 0], [S.GAME, 3, 0], [S.GAME, 1, 0], [S.PLAYER, 1, 0], [S.OPTIONS, 0, 1], [S.OPTIONS, 0, 2], [S.OPTIONS, 0, 3], [S.OPTIONS, 0, 4], [S.OPTIONS, 0, 5], [S.REMAP, 0, 2]]
+		_ahead = [[S.GAME, 0, 0], [S.FILES, file, 0], [S.PLAYER, 0, 0], [S.OPTIONS, 0, 0], [S.GAME, 4, 0], [S.GAME, 2, 0], [S.PLAYER, 1, 0], [S.OPTIONS, 0, 1], [S.OPTIONS, 0, 2], [S.OPTIONS, 0, 3], [S.OPTIONS, 0, 4], [S.OPTIONS, 0, 5], [S.REMAP, 0, 2]]
 
 
 func _exit_tree() -> void:
@@ -597,8 +597,8 @@ func _ellipse(d: MenuDraw, at: Vector2, radius: Vector2, col: Color) -> void:
 func _build_game() -> void:
 	_header = UiText.t("menu.game")
 	for i in MODES.size():
-		_p(Rect2(M, BAND + i * 86, 470, 76), 1, "sel" if i == sel else "", func(d: MenuDraw):
-			d.button(UiText.t("menu." + MODES[i][0]), MODES[i][1], Rect2(0, 0, 470, 76), i == sel, 0.58, MODES[i][2]),
+		_p(Rect2(M, BAND + i * 70, 470, 62), 1, "sel" if i == sel else "", func(d: MenuDraw):
+			d.button(UiText.t("menu." + MODES[i][0]), MODES[i][1], Rect2(0, 0, 470, 62), i == sel, 0.54, MODES[i][2]),
 			_accept, _hover.bind(i)).sig = [i, i == sel]
 	var x := V.x - M - 640
 	_p(Rect2(x, BAND - 4, 640, 276), 2, "pop", _draw_preview.bind(sel), Callable(), Callable(), "prev%d" % sel).live = true
@@ -632,20 +632,28 @@ func _draw_preview(d: MenuDraw, i: int) -> void:
 func _preview(d: MenuDraw, i: int) -> void:
 	var r := Rect2(10, 10, 620, 256)
 	d.card(r.grow(10), 26)
-	match i:
-		0:
+	match MODES[i][0]:
+		"story":
 			if not MenuBack.picture_of(d, r, 0, UiStyles.now(), now):      # the real one has its own blocks
 				for n in 3:
 					d.icon("block" if n == 1 else "brick", Vector2(330 + n * 48, 92), 48)
 				for n in 3:
 					d.icon("im_coin_01", Vector2(482 + n * 46, 92 - 3.0 * sin(now * 3.0 + n)), 42, Color.WHITE, absf(cos(now * 2.6 + n * 0.5)) * 0.92 + 0.08)
 			_draw_character(d, 0, Vector2(140, 232), 0.17, false)
-		1:
+		"quick":                               # one runs, the others float in
+			MenuBack.view(d, r, 0, now)
+			_draw_character(d, 0, Vector2(110, 236), 0.18, false)
+			for n in 3:
+				var c := Vector2(286 + n * 132, 128 + 9.0 * sin(now * 1.7 + n * 1.9))
+				_draw_character(d, n + 1, c + Vector2(0, 48), 0.095, false)
+				d.circle(c, 62, Color(0.75, 0.92, 1.0, 0.26))
+				d.circle(c - Vector2(24, 26), 12, Color(1, 1, 1, 0.6))
+		"mvl":
 			MenuBack.view(d, r, 1, now)
 			_draw_character(d, 0, Vector2(150, 236), 0.19, false)
 			_draw_character(d, 1, Vector2(490, 236), 0.19, false)
 			d.text("VS", Vector2(320, 132), 1.5, [Color8(255, 246, 130), Color8(255, 120, 0)], 1, 1)
-		2:
+		"mini":
 			d.fill(r, 16, [[0.0, Color8(78, 200, 240)], [1.0, Color8(24, 104, 190)]])
 			for n in 6:
 				d.circle(Vector2(90 + n * 108, 210), 74, Color(1, 1, 1, 0.07))
@@ -654,7 +662,7 @@ func _preview(d: MenuDraw, i: int) -> void:
 				var up := absf(sin(now * 2.2 + n * 0.8)) * 16.0
 				d.soft(Rect2(74 + n * 115, 206, 72, 8), 4, 14, Color(0, 0.05, 0.2, 0.42 - up * 0.012))
 				d.icon(["im_coin_01", "im_kinoko_02", "im_star_02", "im_fireFlower_02", "im_mameKinoko_02"][n], Vector2(110 + n * 115, 202 - h / 2.0 - up), h)
-		3:
+		"options":
 			d.fill(r, 16, [[0.0, Color8(142, 124, 240)], [1.0, Color8(76, 62, 176)]])
 			var tiles := [["video", _word("look") + ", " + _word("layout")], ["audio", UiText.t("opt.master") + " " + _word("master")],
 				["controls", _device_word()], ["game", UiText.t("opt.lang") + ": " + _word("lang")]]
@@ -1005,7 +1013,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "render", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["powers", "cheevo", "wiiu", "wii", "discord"]}
+const FEW := {"video": ["look", "style", "quality", "render", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["join", "powers", "cheevo", "wiiu", "wii", "discord"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1103,6 +1111,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("wall", t.call(["opt.wall.paper", "opt.wall.black", "opt.wall.scene"]))
 			add_row.call("split", t.call(["opt.split.side", "opt.split.over"]))
 			add_row.call("touch", t.call(["opt.touch.big", "opt.touch.even", "opt.touch.stack"]))
+			add_row.call("join", t.call(["join.0", "join.1", "join.2"]))
 			add_row.call("powers", t.call(["off", "on"]))
 			add_row.call("boot", t.call(["opt.boot.title", "opt.boot.last"]))
 			add_row.call("lang", t.call(["opt.lang.auto", "opt.lang.en", "opt.lang.zh"]))
@@ -1272,6 +1281,9 @@ func _use_row(r: Dictionary, dir: int) -> void:
 		v = clampi(r.value + (dir if dir != 0 else 1), 0, 10)
 	if v == r.value:
 		UiSound.play("no")
+		return
+	if r.id == "join" and v == OpenPlay.ANYONE and UiSettings.num("met") == 0:      # said once, before strangers can come
+		OpenPlay.ask_first(app, func() -> void: UiSettings.put("join", v); _moved())
 		return
 	if r.id == "which":
 		game = v
@@ -1458,10 +1470,10 @@ func _accept() -> void:
 			UiSound.play("decide")
 			match sel:
 				0: _go(S.FILES, file)
-				1:
-					_go(S.WITH, 0)
-				2: _go(S.MINI, 0)
-				3:
+				1: app.quick_play()
+				2: _go(S.WITH, 0)
+				3: _go(S.MINI, 0)
+				4:
 					cat = 0
 					_go(S.OPTIONS, 0)
 		S.MINI:
@@ -1521,7 +1533,7 @@ func nav(a: StringName, _repeat := false) -> void:
 				_go(S.GAME, 0)
 		S.GAME:
 			if step.has(a) and not side:
-				sel = posmod(sel + step[a], 4)
+				sel = posmod(sel + step[a], MODES.size())
 				_moved()
 			elif a == &"accept":
 				_accept()
@@ -1592,8 +1604,8 @@ func back() -> void:
 		S.TITLE: app.push(AskScreen.ask(UiText.t("menu.quit.sure"), app.quit))
 		S.GAME: _go(S.TITLE)
 		S.FILES: _go(S.GAME, 0)
-		S.MINI: _go(S.GAME, 2)
-		S.WITH: _go(S.GAME, 1)
+		S.MINI: _go(S.GAME, 3)
+		S.WITH: _go(S.GAME, 2)
 		S.PLAYER: _go(S.FILES, file)
 		S.WHO:
 			if picked.is_empty(): _go(S.PLAYER)
@@ -1612,7 +1624,7 @@ func back() -> void:
 			if from_game and root < 0:
 				app.pop()
 			else:
-				_go(S.GAME, 3)
+				_go(S.GAME, 4)
 		S.REMAP:
 			if controls_page.back():
 				return

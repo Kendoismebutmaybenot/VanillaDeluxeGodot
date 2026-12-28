@@ -154,6 +154,14 @@ func activity() -> Dictionary:
 		if code != "" or others.size() > 0:
 			out.party = {"id": "vd-" + (code + "party").sha256_text().left(24), "size": [clampi(p.players(), 1, most), most]}
 		if code != "" and p.is_host() and app.online_with == null and p.players() < most: out.secrets = {"join": code}
+	var open := app.open_play
+	if open.on():                        # others come and go while the game runs
+		var here: Array[String] = []
+		for o in open.others(): here.append(o.name)
+		if not here.is_empty(): out.state = "Online with " + (here[0] if here.size() == 1 else ", ".join(here.slice(0, -1)) + " and " + here[-1])
+		if open.code() != "" and (open.company() or int(open.seen.get("open", 0)) > 0):
+			out.party = {"id": "vd-" + (open.code() + "party").sha256_text().left(24), "size": [clampi(together.size(), 1, 4), 4]}
+			if open.role() == "host" and int(open.seen.get("open", 0)) > 0 and int(open.seen.get("free", 0)) > 0 and open.seen.get("code_known", false): out.secrets = {"join": open.code()}
 	for k in ["details", "state"]:
 		if out.has(k): out[k] = (out[k] as String).left(LONGEST)
 	return out

@@ -247,6 +247,11 @@ func set_paused(on: bool) -> void:
 		player.paused = on
 
 
+func line() -> Object: return gate if player and gate.core else null
+func in_company(yes: bool) -> void:
+	if player: player.company = yes
+
+
 ## Before the runner's steps of this drawn frame: the stylus.
 func advance(_delta: float, pens: Array[Vector2i], input: bool) -> void:
 	gate.blocked = not input
@@ -301,7 +306,7 @@ func main_on_top() -> bool:
 	return _main_on_top
 
 
-func turn() -> int: return _seen if player and not player.paused and online == null else -1
+func turn() -> int: return _seen if player and not player.paused and online == null and not player.company else -1
 
 
 func main_picture() -> Texture2D:

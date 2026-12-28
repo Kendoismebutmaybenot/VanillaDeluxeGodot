@@ -40,7 +40,9 @@ func _book() -> NetNotes:
 
 func leave() -> void:
 	_put_away()
-	if state != State.OFF: link.command("soon 0")
+	if state != State.OFF:
+		link.command("soon 0")
+		if _joins != "": link.command("visit leave")
 	_joins = ""; _place = 0; _gone = 0; _tried.clear(); _taken.clear()
 	known = false
 	super()
@@ -84,6 +86,7 @@ func _answer(text: String, n: String) -> void:
 
 
 # ---------------------------------------------------------------- friend
+## The same code leads into the room and into its game when that has begun already: both are looked for at once.
 func join(text: String) -> void:
 	var c := NetNotes.find_code(text)
 	if c == "":
@@ -95,6 +98,7 @@ func join(text: String) -> void:
 	_joins = c
 	_since = Time.get_ticks_msec()
 	_seen = 0
+	link.command("visit code %s 1" % c)
 	_book().seek(c, "host", _found)
 	notes.seek(c, "answer 1", func(_t: String) -> void: pass)      # learns the way for the own answer
 
@@ -133,12 +137,19 @@ func _next_place() -> void:
 
 func _friend_notes() -> void:
 	var now := Time.get_ticks_msec()
+	var game := _running()
+	if game.get("code_found", false):            # it runs already. The note of the room may still lie in the book
+		if game.get("error", "") != "": _give_up({"full": "online.code.full", "version": "online.code.other"}.get(game.error, "online.code.no_way"))
+		return
 	if _place > 0:
 		if answer() != "": notes.put(_joins, "answer %d" % _place, answer())
 		if _gone > 0 and now - _gone > 2000: _next_place()
 		elif now - _seen > NO_WAY: _give_up("online.code.no_way")
 	elif notes.trouble() != "": _give_up("online.code.blocked")
 	elif now - _since > NOT_FOUND: _give_up("online.code.none")
+
+
+func _running() -> Dictionary: return link.status().get("visit", {}) if link else {}
 
 
 func _give_up(why: String) -> void:
@@ -151,13 +162,29 @@ func _give_up(why: String) -> void:
 
 
 # ----------------------------------------------------------------
+func start() -> void:
+	link.command("visit use_code " + code)       # friends find the running game with the same letters
+	super()
+
+
 func poll() -> void:
+	if _joins != "" and state == State.WORKING and _running().get("role", "") == "guest":        # in a game that runs
+		_put_away()
+		link.command("leave")
+		_joins = ""
+		members.clear()
+		settings = {"mode": "coop"}
+		state = State.PLAYING
+		started.emit()
+		return
 	if _joins != "" and link and link.status().get("error", "") == TAKEN: _next_place()
 	super()
 	if notes == null or state == State.OFF: return
 	if state == State.PLAYING: _put_away()
 	elif _host: _host_notes()
-	elif state == State.IN_ROOM: _put_away()
+	elif state == State.IN_ROOM:
+		_put_away()
+		link.command("visit leave")
 	elif _joins != "": _friend_notes()
 
 

@@ -13,6 +13,7 @@ var cheevos := Cheevos.new()        # RetroAchievements
 var mode_now := ""
 var _again := Callable()           # starts the same game again after a crash
 var discord := DiscordStatus.new()
+var open_play := OpenPlay.new()     # others join the running game, and come back to it
 var _minigames := false
 var online_with: NetProvider        # set while an online game runs
 var online_game := ""
@@ -40,7 +41,7 @@ func _ready() -> void:
 	if LaunchSetup.asked():             # set-up without a window: nothing of the program itself starts
 		set_process(false)
 		set_process_input(false)
-		for n: Node in [view, bug, cheevos, discord, _toast_view, egg]: n.free()
+		for n: Node in [view, bug, cheevos, discord, open_play, _toast_view, egg]: n.free()
 		add_child(LaunchSetup.new())
 		return
 	# Questions of the game on the map ("Save?", "Saved.") lie in a window of the style, not in the dark box of the DS
@@ -71,6 +72,8 @@ func _ready() -> void:
 	add_child(cheevos)
 	discord.app = self
 	add_child(discord)
+	open_play.app = self
+	add_child(open_play)
 	cheevos.note.connect(func(text: String) -> void: toast(text, 5.0))
 	_toast_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_toast_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,6 +108,7 @@ func _begin() -> void:
 	if CoreNative.test_core() != "":
 		SaveVault.folder = "user://test_saves"       # a test core never touches the player's saves
 	first_screen()
+	if RomCheck.remembered(): open_play.ask_again()
 	var kept := get_node_or_null("/root/VdReport")
 	if kept and kept.unclean:
 		toast(UiText.t("bug.last"))
@@ -272,6 +276,7 @@ func toast(text: String, seconds := TOAST) -> void:
 
 func quit() -> void:
 	UiSettings.save_file()
+	open_play.closed()
 	if view.game:
 		view.game.stop()
 	await cheevos.finish(3.0)
@@ -392,6 +397,21 @@ func start_online(provider: NetProvider, game: String, file := -1) -> void:
 func playing_minigames() -> bool: return _minigames or online_with != null and online_game == "minigames"
 
 
+## One press: somebody's open game, or after a short search the own one, open for others. code: a friend's running game instead.
+func quick_play(code := "") -> void:
+	var search := func() -> void:
+		if view.game: end_title()
+		push(QuickScreen.make(code))
+	var go := func() -> void:
+		if view.game and (online_with or not at_title()):
+			push(AskScreen.ask(UiText.t("pause.leave.online" if online_with else "pause.leave"), func() -> void:
+				leave_game()
+				search.call()))
+		else: search.call()
+	if code != "" or online_with: go.call()
+	else: OpenPlay.ask_first(self, go)
+
+
 ## The room that is open in the menu now, null = none.
 func room() -> NetProvider:
 	for s in stack:
@@ -401,7 +421,7 @@ func room() -> NetProvider:
 
 ## Somebody pressed Join on Discord. Asks before a running game is left.
 func join_room(code: String) -> void:
-	if online_with or room(): return
+	if room() or code == open_play.code(): return
 	DisplayServer.window_request_attention()
 	var go := func() -> void:
 		if view.game: leave_game()
@@ -457,7 +477,7 @@ func open_menu() -> void:
 
 ## Save states: the campaign on this PC with one picture, in a level or on the map.
 func can_states() -> bool:
-	return view.game != null and online_with == null and view.game.consoles() < 2 and not playing_minigames() and view.st.battle.is_empty() and view.st.scene in ["level", "map"]
+	return view.game != null and online_with == null and not open_play.on() and view.game.consoles() < 2 and not playing_minigames() and view.st.battle.is_empty() and view.st.scene in ["level", "map"]
 
 
 ## Puts the running game into a place. "" or the key of the text that says why not.
@@ -553,8 +573,9 @@ func _crashed(why: String) -> void:
 	if view.game == null:
 		return
 	_drop_all()
+	var back := OpenPlay.lost_game() if open_play.company() else ""      # the others play on without him
 	push(AskScreen.choose((why + "\n" if why != "" else "") + UiText.t("crash.saved"), [
-		[UiText.t("crash.again"), Color8(70, 180, 40), func(): _close_game(); _again.call()],
+		[UiText.t("crash.back" if back != "" else "crash.again"), Color8(70, 180, 40), func(): _close_game(); quick_play(back) if back != "" else _again.call()],
 		[UiText.t("crash.menu"), Color8(40, 120, 220), leave_game]], 0, UiText.t("crash.head")))
 
 
@@ -576,6 +597,7 @@ func end_title() -> void:
 
 func _close_game() -> void:
 	CoreMic.shared().close()
+	open_play.closed()
 	if online_with:
 		online_with.leave()
 		online_with = null

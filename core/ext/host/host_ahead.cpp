@@ -176,6 +176,7 @@ static void take_inputs(void) {
             for (int i = 0; i < many && visit_net_listens(); i++) {
                 uint32_t pad = in.pad[i];
                 if (many == 1) for (int k = 1; k < 4; k++) pad |= in.pad[k] & 0x7fff;       // one player on this PC, with any controller
+                visit_net_held(i, pad & (seat + i == 0 ? 0x3fffff : 0x7fff));
                 ahead_stamp((uint32_t) (seat + i), (pad & (seat + i == 0 ? 0x3fffff : 0x7fff)) | visit_net_bits(i), in.pen[i][0], in.pen[i][1], in.time);
             }
         } else {

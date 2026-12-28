@@ -47,6 +47,7 @@ bool visit_net_remote(void);                      // somebody at another PC play
 bool visit_net_starts_itself(void);               // the scheduler is started here, not by the display's command: a visitor, or a room
 bool visit_net_listens(void);                     // buttons can be given to ahead_stamp() now: a visitor's scheduler begins later
 int visit_net_keeps_file(void);                   // 1 = the game is saved in the file of this PC
+void visit_net_held(int player, uint32_t pad);          // what he holds now, without those bits
 uint32_t visit_net_bits(int player);              // to be added to the buttons of player 0, 1 .. at this PC
 int visit_net_seat(void);                         // the first player at this PC
 int visit_net_seats(void);
