@@ -973,6 +973,31 @@ func _walk() -> void:
 		e.button_index = MOUSE_BUTTON_WHEEL_DOWN
 		e.pressed = true
 		send(e)
+	# The list of the options stands still under the pointer, only the wheel and the arrows move it
+	var more := UiSettings.num("more")
+	UiSettings.put("more", 1)
+	var o := _open("options0") as MainMenu
+	await frames(1)
+	var count_o := o._rows_of(o.cat).size()
+	var line := func(n: int) -> Vector2: return Vector2(o._list_x() + 80.0, MainMenu.BAND + 4 + n * 56 + 30) * o.k
+	ok(count_o > MainMenu.ROWS + 4, "a long list")
+	for n in [0, 5, 4, 5, 3, 5]:
+		mouse_to(line.call(n))
+		await frames(1)
+		eq([o._top_row(count_o), o.row], [0, n], "the pointer on line %d chooses it, the list stays" % n)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	for n in 2: send(wheel)
+	eq([o._top_row(count_o), o.row], [2, 7], "the wheel moves the list, the line under the pointer is chosen")
+	mouse_to(line.call(0))
+	await frames(1)
+	eq([o._top_row(count_o), o.row], [2, 2], "and it stands there")
+	for n in 40: send(wheel)
+	eq(o._top_row(count_o), count_o - MainMenu.ROWS, "down to its end")
+	key(KEY_UP)
+	eq(o._top_row(count_o), clampi(o.row - 2, 0, count_o - MainMenu.ROWS), "with keys it follows the chosen row")
+	UiSettings.put("more", more)
 	var g := _open("game") as MainMenu
 	click((g.pieces[4].r as Rect2).get_center() * g.k)
 	eq(_menu().state, MainMenu.S.OPTIONS, "one click on Options opens it")

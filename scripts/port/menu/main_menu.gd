@@ -1179,9 +1179,9 @@ func _list(count: int, draw: Callable, click: Callable, key: Callable, watch := 
 		var left: float = p.r.position.x
 		p.act = func(): click.call(n, _last_mouse.x / k - left, w - 28)
 	if top > 0:
-		_p(Rect2(x + w / 2.0 - 20, BAND - 20, 40, 22), 0, "bob", func(d: MenuDraw): d.triangle(Vector2(20, 11), 12, Vector2.UP, MenuDraw.YELLOW, Color8(80, 50, 0)))
+		_p(Rect2(x + w / 2.0 - 20, BAND - 20, 40, 22), 0, "bob", func(d: MenuDraw): d.triangle(Vector2(20, 11), 12, Vector2.UP, MenuDraw.YELLOW, Color8(80, 50, 0)), _roll.bind(-3))
 	if top + ROWS < count:
-		_p(Rect2(x + w / 2.0 - 20, BAND + 334, 40, 22), 0, "bob2", func(d: MenuDraw): d.triangle(Vector2(20, 11), 12, Vector2.DOWN, MenuDraw.YELLOW, Color8(80, 50, 0)))
+		_p(Rect2(x + w / 2.0 - 20, BAND + 334, 40, 22), 0, "bob2", func(d: MenuDraw): d.triangle(Vector2(20, 11), 12, Vector2.DOWN, MenuDraw.YELLOW, Color8(80, 50, 0)), _roll.bind(3))
 
 
 ## See-through panel of a list, with a mark that shows which part of it is visible.
@@ -1196,8 +1196,27 @@ func _draw_panel(d: MenuDraw, w: float, count: int, top: int) -> void:
 		d.rrect(Rect2(w - 10, 20 + h * top / count, 5, h * ROWS / count), 2.5, Color(1, 1, 1, 0.9))
 
 
+## The first row that is seen. With keys and controllers the chosen row stays near the middle. With the mouse the list stands still under the
+## pointer, else it ran away as soon as the pointer moved (video of 28 Dec): only the wheel and the two arrows move it.
 func _top_row(count: int) -> int:
-	return clampi(row - 2, 0, maxi(0, count - ROWS))
+	_rows_there = count
+	if _held < 0: return clampi(row - 2, 0, maxi(0, count - ROWS))
+	_held = clampi(_held, 0, maxi(0, count - ROWS))
+	if row < _held or row >= _held + ROWS: _held = clampi(row - 2, 0, maxi(0, count - ROWS))
+	return _held
+
+
+var _held := -1             # first row, while the mouse is used. -1: it follows the chosen row
+var _rows_there := 0
+
+
+func _roll(by: int) -> void:
+	var top := _top_row(_rows_there)
+	var to := clampi(top + by, 0, maxi(0, _rows_there - ROWS))
+	if to == top: return
+	row += to - top                # the line under the pointer
+	_held = to
+	_moved()
 
 
 ## Help for the chosen row, in the free part of the upper band.
@@ -1259,6 +1278,7 @@ func _row_back(d: MenuDraw, on: bool, enabled: bool, w: float) -> void:
 
 
 func _click_row(r: Dictionary, n: int, x: float, w: float) -> void:
+	_held = _top_row(_rows_there)
 	row = n
 	if r.act.is_valid() or r.words.size() < 2:
 		_use_row(r, 0)
@@ -1460,6 +1480,7 @@ func _go(s: int, new_sel := -1) -> void:
 
 func _hover(i: int) -> void:
 	if state in [S.OPTIONS, S.REMAP, S.SOUND, S.LOOK]:
+		_held = _top_row(_rows_there)
 		if i != row:
 			row = i
 			_moved()
@@ -1526,6 +1547,7 @@ func _accept() -> void:
 
 
 func nav(a: StringName, _repeat := false) -> void:
+	_held = -1
 	var step := {&"left": -1, &"up": -1, &"right": 1, &"down": 1}
 	var side := a in [&"left", &"right"]
 	if a == &"back":
@@ -1674,7 +1696,8 @@ func mouse_down(px: Vector2) -> void:
 
 
 func mouse_wheel(d: int) -> void:
-	if state in [S.OPTIONS, S.REMAP, S.SOUND, S.LOOK, S.GAME]:
+	if state in [S.OPTIONS, S.SOUND] and _rows_there > ROWS: _roll(d)
+	elif state in [S.OPTIONS, S.REMAP, S.SOUND, S.LOOK, S.GAME]:
 		nav(&"down" if d > 0 else &"up")
 
 
