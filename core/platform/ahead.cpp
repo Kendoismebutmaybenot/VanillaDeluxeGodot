@@ -460,7 +460,11 @@ int ahead_work(int64_t now) {
             if (sStampNumber - sStampTaken > STAMPS) sStampTaken = sStampNumber - STAMPS;
             const AheadStamp &s = sStamp[(sStampTaken + 1) % STAMPS];
             if (!(sConfig.local >> s.player & 1)) continue;
-            set_entry(s.player, s.step, s.pad, s.held, s.touch_x, s.touch_y, s.pen != 0, s.time);
+            uint32_t step = s.step, pad = s.pad;
+            // A visitor of an open game: what the host has said about a step is final, also when this PC stood still and is late with its own press.
+            // What is held counts from the next step on
+            if ((sConfig.remote >> s.player & 1) && (int32_t) (step - sDone[s.player]) <= 0) step = sDone[s.player] + 1, pad = s.held;
+            set_entry(s.player, step, pad, s.held, s.touch_x, s.touch_y, s.pen != 0, s.time);
             if (!sReacting) {
                 LARGE_INTEGER t;
                 QueryPerformanceCounter(&t);

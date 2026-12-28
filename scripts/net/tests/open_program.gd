@@ -3,7 +3,7 @@ extends Node
 ## (core/net/tests/book_server.cpp). Nothing leaves this PC.
 ##   VD_NAME=name of this copy  VD_OUT=its folder  VD_MEET=common folder  VD_BOOK=127.0.0.1:port  VD_ROM=path of the ROM  VD_SAVE=a .sav for file 1
 ##   VD_STEPS="file 0; join 2; company 1 40; play 20; shot a; leave"
-## Steps: file N (own game) | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
+## Steps: file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
 ##   company N SECONDS | play SECONDS | leave | cut SECONDS | kill | menu SECONDS | page (who can join) | shot NAME | wait SECONDS | mark NAME | until NAME SECONDS
 ##   host SECONDS (until this PC keeps the game) | room N | enter | again (as at the start of the program) | closed SECONDS (until no game runs) | bad "30 5 0.02"
 
@@ -60,7 +60,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out + "/user/saves")
 	if OS.get_environment("VD_SAVE") != "":
 		DirAccess.make_dir_recursive_absolute(SaveVault.path("vanilla").get_base_dir())
-		DirAccess.copy_absolute(OS.get_environment("VD_SAVE"), SaveVault.path("vanilla"))
+		for mode in ["vanilla", "deluxe"]:
+			DirAccess.make_dir_recursive_absolute(SaveVault.path(mode).get_base_dir())
+			DirAccess.copy_absolute(OS.get_environment("VD_SAVE"), SaveVault.path(mode))
 	CoreInput._shared = CoreInput.new()
 	CoreInput._shared.start(pad, null)
 	UiSettings.load_file()
@@ -95,8 +97,8 @@ func _file(n: String) -> String: return meet + "/" + n
 func _do(w: PackedStringArray) -> void:
 	var n := float(w[1]) if w.size() > 1 and w[1].is_valid_float() else 0.0
 	match w[0]:
-		"file":
-			app.start_file("vanilla", int(n), 0)
+		"file", "deluxe":
+			app.start_file("deluxe" if w[0] == "deluxe" else "vanilla", int(n), int(w[2]) if w.size() > 2 else 0)
 			await until("the own game runs", 30.0, func() -> bool: return app.view.game != null and app.view.st.scene in ["map", "level"])
 		"join":
 			app.open_play.choose(int(n))
@@ -134,6 +136,8 @@ func _do(w: PackedStringArray) -> void:
 		"company": await until("%s others are here" % w[1], float(w[2]), func() -> bool: return app.open_play.others().size() == int(n))
 		"closed": await until("no game runs", n, func() -> bool: return app.view.game == null)
 		"play": await _play(n)
+		"mode": check(app.mode_now == w[1] and app.view.game.player.core.get_lists().has("deluxe") == (w[1] == "deluxe"), "the mode is " + app.mode_now)
+		"crew": check(app.view.st.together == int(n), "%d players are in the game" % app.view.st.together)
 		"menu":
 			app.open_menu()
 			await get_tree().create_timer(n).timeout

@@ -114,7 +114,10 @@ func _ready() -> void:
 	var offline := ConfigFile.new()
 	offline.set_value("direct", "upnp", false)
 	offline.set_value("direct", "stun", [])
+	offline.set_value("open", "space", "vd-test-program")
+	offline.set_value("open", "book", "127.0.0.1:9")          # co-op becomes an open game: not even its code leaves this PC
 	NetConfig.use(offline)
+	OpenPlay.path = out + "/user/online.json"
 	UiSettings.path = out + "/user/settings.json"
 	RomCheck.keep_path = OS.get_environment("VD_ROM")
 	SaveVault.folder = out + "/user/saves"
@@ -229,10 +232,14 @@ func _play() -> void:
 		_look()
 		await shot("4_coop")
 		var link: NetLink = app.online_with.link if app.online_with else null
-		if role != "guest" and link:             # the first guest leaves, and the others must be told at once
-			await until("this program is told that the guest left", 15.0, func() -> bool: return app.view.game == null)
+		if role != "guest" and link:             # the first guest leaves, and the game goes on for the others
+			await until("the guest is gone", 15.0, func() -> bool: return not "Ben" in app.open_play.seen.get("names", ["Ben"]))
+			var step := int(app.view.st.keys.get("frame", 0))
+			await get_tree().create_timer(4.0).timeout
+			check(app.view.game != null and int(app.view.st.keys.get("frame", 0)) - step > 180, "the game goes on")
+			app.leave_game()
+			await get_tree().create_timer(0.5).timeout
 			if role != "host": _no_files()
-			say("message: " + str(app.stack[-1].get("text")) if app.stack.size() else "")
 			return
 		if link:
 			link.command("simulate 0 0 0")      # else the made-up delay would hold back the goodbye of a program that ends

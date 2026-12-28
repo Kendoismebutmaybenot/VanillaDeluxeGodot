@@ -988,16 +988,19 @@ void seek_tick(Micros now) {
                 for (auto &a : c.all()) sHub.add_address(t.peer, a);
                 sHub.peer_router(t.peer, c.router);
             } else {
-                if (sSeek.by_code) sError = b.verdict == Verdict::OtherVersion ? "version" : b.verdict == Verdict::NoWay ? "no_way" : "full";
                 give_up(i--);
+                if (sSeek.by_code && sSeek.tries.empty()) sError = b.verdict == Verdict::OtherVersion ? "version" : b.verdict == Verdict::NoWay ? "no_way" : "full";
             }
             break;
         }
-    for (size_t i = 0; i < sSeek.tries.size(); i++) if (now - sSeek.tries[i].since > (sSeek.by_code ? COMING : TRY)) { if (sSeek.by_code) sError = "no_way"; give_up(i--); }
+    for (size_t i = 0; i < sSeek.tries.size(); i++) if (now - sSeek.tries[i].since > (sSeek.by_code ? COMING : TRY)) { give_up(i--); if (sSeek.by_code && sSeek.tries.empty()) sError = "no_way"; }
     if (!sHub.router_known(now) && now - sSeek.since < 3000000) return;       // the letter says where we are
     if (sSeek.by_code) {
         uint8_t key[32];
-        if (sSeek.tries.empty() && sList.code_game(key) && std::find(sSeek.over.begin(), sSeek.over.end(), std::string((const char *) key, 32)) == sSeek.over.end()) ask_game(key, sSeek.wish == 1, now);
+        // The host can have changed a moment ago: then the note says another one, and he is asked, too
+        bool asked = sSeek.tries.size() >= 3;
+        if (sList.code_game(key)) for (auto &t : sSeek.tries) asked |= !memcmp(t.key, key, 32);
+        if (!asked && sList.code_game(key) && std::find(sSeek.over.begin(), sSeek.over.end(), std::string((const char *) key, 32)) == sSeek.over.end()) ask_game(key, sSeek.wish == 1, now);
         return;
     }
     std::vector<std::pair<OpenGame, bool>> good;

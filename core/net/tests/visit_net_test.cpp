@@ -11,11 +11,11 @@
 //   --partners           host: a room of friends, everybody's progress counts
 //   --after SECONDS      begins only then   --stay SECONDS   leaves by the menu after so long (guest: in the game)   --vanish SECONDS   ends without a word then
 //   --cut FROM FOR       the network cable of this PC is pulled out, for so many seconds
-//   --at PLACE WHAT      in the game and at the map, card, start, middle or goal of a level: leave, vanish or cut (for 6 seconds). Not before second 8
+//   --at PLACE WHAT      in the game and at the map, card, start, middle or goal of a level: leave, vanish or cut (for 6 seconds). Not before second 4
 //   --who HEX            the secret number of this PC: with the same one a program that starts again gets its old place back
 //   --players N          guest: so many players at this PC
 //   --pause FROM TO      host: his game stands during these seconds, while nobody visits him
-//   --stall AT MS        this program stands still for so long, like a busy PC
+//   --stall AT MS        this program stands still for so long, like a busy PC. MS below 0: again and again, up to -MS
 //   --close AT           host: closes the game for others then   --remove AT      host: sends everybody home
 //   --wrong AT           guest: something in his game changes by itself: he has to notice and to catch up again
 #define WIN32_LEAN_AND_MEAN
@@ -192,7 +192,7 @@ int main(int argc, char **argv) {
             if (part(all, "moved") == "true") say("back to the others"), net_command("visit back");
             if (brief != was) say(brief.c_str()), was = brief;
         }
-        if (!at_place.empty() && s > 8 && (played || host) && visit_net_remote()) {
+        if (!at_place.empty() && s > 4 && (played || host) && visit_net_remote()) {
             static int scene = -1, since;
             if (state_scene() != scene) scene = state_scene(), since = state_turn();
             const int turns = state_turn() - since;
@@ -209,7 +209,10 @@ int main(int argc, char **argv) {
         if (s > vanish) { say("vanishes"); if (log) fclose(log); fflush(nullptr); TerminateProcess(GetCurrentProcess(), 0); }
         if (s > close_at && !closed) closed = true, say("closes the game"), net_command("visit open 0 0");
         if (s > remove_at && !removed) removed = true, say("sends them home"), net_command("visit remove 1"), net_command("visit remove 2"), net_command("visit remove 3");
-        if (s > stall[0] && !stalled) stalled = true, say("stands still"), Sleep((DWORD) stall[1]);
+        if (s > stall[0] && !stalled) {
+            if (stall[1] < 0) stall[0] = s + 1 + rnd(3000) / 1000.0, Sleep((DWORD) (rnd((uint32_t) -stall[1])));      // again and again, up to so long
+            else stalled = true, say("stands still"), Sleep((DWORD) stall[1]);
+        }
         static int cutting;
         if (s > cut[0] && !cutting) cutting = 1, say("the cable is out"), net_command("visit cut 1");
         if (s > cut[0] + cut[1] && cutting == 1) cutting = 2, say("the cable is in"), net_command("visit cut 0");

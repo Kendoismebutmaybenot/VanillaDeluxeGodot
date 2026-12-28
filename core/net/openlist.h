@@ -111,6 +111,7 @@ private:
     int code_shelf_ = 0;
     uint8_t code_key_[32] = {};                             // what the note under the code is closed with
     bool code_found_ = false;
+    int64_t code_number_ = 0;
     uint8_t code_game_[32] = {};
     std::vector<Asked> asked_;
     std::vector<Answer> answers_;

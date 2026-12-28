@@ -4,7 +4,7 @@ Several players in one game: Mario vs. Luigi for two (two views, as on two conso
 
 ## How to start
 - On one PC: Select a File, then **2, 3 or 4 Players**, then every player chooses a character (`CoreInput.places`: his controller moves that one). The first controller is player 1 and so on, the keyboard is the one after the last controller. A choice on the page Controls, Players always counts.
-- Online: Play Together, Online, Game: **Co-op, File 1 to 3**. Up to four players on any number of PCs (1 + 1 + 1 + 1, 2 + 2, 3 + 1, 2 + 1 ...), with the seats of the minigames (docs/ONLINE.md). The host's file travels to the friends, and only the host's file keeps the progress.
+- Online: Play Together, Online, Game: **Co-op, File 1 to 3**. Up to four players on any number of PCs (1 + 1 + 1 + 1, 2 + 2, 3 + 1, 2 + 1 ...), with the seats of the minigames (docs/ONLINE.md). The host's file travels to the friends, and only the host's file keeps the progress. The game goes on when somebody leaves, and others can join it while it runs: docs/QUICKPLAY.md.
 
 ## Who is who, for the display
 | What | Where |
