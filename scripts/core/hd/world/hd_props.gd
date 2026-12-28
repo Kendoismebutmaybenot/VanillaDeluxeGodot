@@ -11,10 +11,10 @@ const CELL := 16
 ## tileset ("*" = all) -> kind -> tile ids. A pair [a, b] means all from a to b.
 const KINDS := {
 	"*": {"sign_door": [[58, 63]], "iron_door": [[96, 101]], "ring": [28], "outline": [29, 30], "clamp": [102], "vine": [22, 23], "flagpole": [20, 21], "dotted_coin": [38, 39], "outline_coin": [32, 33]},
-	"toride": {"bulb": [870], "track": [[834, 837], 849, 854, 865]},
+	"toride": {"track": [[834, 837], 849, 854, 865, 870]},
 	"yakata": {"sign_door": [334, 335, 350, 351, 366, 367], "molten": [293, 309]},
 	"yakata2": {"gate": [[372, 377], [388, 393], [880, 888], [901, 904]]},
-	"yakata_nise": {"bulb": [870], "track": [[832, 865]]},
+	"yakata_nise": {"track": [[832, 865], 870]},
 	"yakata_boss": {"studs": [361, 363], "stones": [450, 451]},
 	"sabaku_boss": {"stones": [458, 461]},
 	"yakata_bossW7": {"turned": [[333, 335], [349, 351]], "tower_wall": [[774, 834], [848, 850]]},
@@ -103,7 +103,9 @@ static func kinds_of(tileset: String, behaviour := {}) -> Dictionary:
 static func not_ground(behaviour: Dictionary, tileset: String, look: HdTheme) -> Dictionary:
 	var out := {}
 	for id in look.get_at("tiles.bridge", []): out[int(id)] = true
-	for id in KINDS.get(tileset, {}).get("board", []): out[id] = true
+	for kind in ["board", "track"]:             # rails have a tile value, it tells the lift where to go
+		for x in KINDS.get(tileset, {}).get(kind, []):
+			for id in (range(x[0], x[1] + 1) if x is Array else [x]): out[id] = true
 	for id: int in behaviour:
 		if kind_of_value(behaviour[id]) != "": out[id] = true
 	return out
@@ -1090,15 +1092,18 @@ func _track(group: Dictionary, box: Rect2i) -> void:
 	var w := img.get_width()
 	var h := img.get_height()
 	var dark := {}
+	var light := 0
 	for y in h: for x in w:
 		var c := img.get_pixel(x, y)
-		if c.a > 0.5 and not (c.r > 0.35 and c.r > c.g * 1.6): dark[Vector2i(x, y)] = true   # black lines, white ones in dark places
+		if c.a > 0.5 and not (c.r > 0.35 and c.r > c.g * 1.6):
+			dark[Vector2i(x, y)] = true   # black lines, white ones in dark places
+			light += int(_bright(c) > 0.7)
 	var ends := _areas(img, func(c: Color) -> bool: return c.a > 0.5 and c.r > 0.35 and c.r > c.g * 1.6, func(_p: Color, _q: Color) -> bool: return true)
 	for e in ends:   # the outline of a dot is dark, too
 		var r: Rect2i = (e[0] as Rect2i).grow(2)
 		for p: Vector2i in dark.keys():
 			if r.has_point(p): dark.erase(p)
-	_with("rail")
+	_with("pane" if light * 2 > dark.size() else "rail")
 	_m.tint = Color("#ffffff")
 	while not dark.is_empty():
 		var start: Vector2i = dark.keys()[0]
