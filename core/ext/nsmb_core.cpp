@@ -6,6 +6,7 @@
 #include "../input/gc_adapter.h"
 #include "../platform/host_save.h"
 #include "discord_pipe.h"
+#include "screen_light.h"
 #include "gd.h"
 #include "../hw/snd_out.h"
 #include "link_client.h"
@@ -750,6 +751,20 @@ const gd::MethodDef discord_methods[] = {
     {"register", discord_register_, 1, {BYTES}, BOOL},
 };
 
+// ---------------------------------------------------------------- the screen
+// light(place on the desktop) -> [0 not known, 1 as always, 2 in HDR mode; the brightest it can do in nits]
+void screen_light_(void *, const void *const *args, Var &ret) {
+    const int32_t *at = (const int32_t *) args[0];
+    float peak;
+    const int kind = screen_light(at[0], at[1], &peak);
+    gd::Packed out(DOUBLES);
+    out.resize(2);
+    ((double *) out.data())[0] = kind;
+    ((double *) out.data())[1] = peak;
+    ret = out.var();
+}
+const gd::MethodDef screen_methods[] = {{"light", screen_light_, 1, {VEC2I}, DOUBLES}};
+
 // ---------------------------------------------------------------- start and end
 void *make_nothing() { return malloc(1); }  // the objects have no data of their own
 void free_nothing(void *p) { free(p); }
@@ -758,12 +773,14 @@ void free_nothing(void *p) { free(p); }
 const gd::ClassDef core_class = {"NsmbCore", make_nothing, free_nothing, core_methods, COUNT(core_methods)};
 const gd::ClassDef adapter_class = {"NsmbAdapter", make_nothing, free_nothing, adapter_methods, COUNT(adapter_methods)};
 const gd::ClassDef discord_class = {"NsmbDiscord", make_nothing, free_nothing, discord_methods, COUNT(discord_methods)};
+const gd::ClassDef screen_class = {"NsmbScreen", make_nothing, free_nothing, screen_methods, COUNT(screen_methods)};
 
 void initialize(void *, GDExtensionInitializationLevel level) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
     gd::add_class(core_class);
     gd::add_class(adapter_class);
     gd::add_class(discord_class);
+    gd::add_class(screen_class);
 }
 
 void deinitialize(void *, GDExtensionInitializationLevel level) {
@@ -775,6 +792,7 @@ void deinitialize(void *, GDExtensionInitializationLevel level) {
     free(game.save);
     game.save = nullptr;
     discord_close();
+    gd::remove_class(screen_class);
     gd::remove_class(discord_class);
     gd::remove_class(adapter_class);
     gd::remove_class(core_class);

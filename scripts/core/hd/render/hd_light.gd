@@ -208,8 +208,9 @@ func lay_over(what: HdAir) -> void:
 func give_air(camera: Camera3D, air := self.air) -> void:
 	var list: Array[CompositorEffect] = []
 	if camera.compositor:
-		list = camera.compositor.compositor_effects.filter(func(x: CompositorEffect) -> bool: return not x is HdAir)
-	if air and air.enabled: list.push_front(air)
+		list = camera.compositor.compositor_effects.filter(func(x: CompositorEffect) -> bool: return not (x is HdAir or x is HdShine))
+	if HdShine.needed(): list.push_front(HdShine.needed())
+	if air and air.enabled: list.push_front(air)         # first: its glow comes from the light before it is cut
 	if camera.compositor == null and list.is_empty(): return
 	var c := Compositor.new()
 	c.compositor_effects = list

@@ -517,8 +517,8 @@ func _choose_rays(ready: bool) -> void:
 
 ## DLSS in Deluxe. Off, or on a PC that cannot do it, nothing here touches the viewport.
 func _choose_upscale(ready: bool) -> void:
-	var share := CoreOptions.deluxe_share() / 100.0 if ready else 0.25 if _warming or _preparing else 1.0     # nobody sees the preparation
-	if upscale and upscale.enabled: upscale.keep_scale(share)
+	var share := CoreOptions.share_of(CoreOptions.deluxe_share(), get_viewport_rect().size * get_viewport().get_stretch_transform().get_scale()) if ready else 0.25 if _warming or _preparing else 1.0     # nobody sees the preparation
+	if upscale and upscale.enabled: upscale.keep_scale(minf(share, 1.0))
 	elif get_viewport().scaling_3d_scale != share: get_viewport().scaling_3d_scale = share
 	var mode := CoreOptions.upscale() if ready else 0
 	if mode == 0 and upscale == null or mode > 0 and (GfxUpscale.is_starting() or GfxUpscale.why_not() != ""):

@@ -236,6 +236,12 @@ func _greet() -> bool:
 	if UiSettings.num("graphics") != 1:       # Classic runs well everywhere: nothing to say before Deluxe is wanted
 		return false
 	var line := GfxFit.greeting()
+	if not _greeted and GfxHdr.should_ask():
+		_greeted = true
+		push(AskScreen.choose(UiText.t("opt.hdr.ask"), [
+			[UiText.t("yes"), Color8(70, 180, 40), func(): UiSettings.put("hdr", 1); GfxStart.again(get_tree())],
+			[UiText.t("no"), Color8(90, 90, 100), func(): CoreOptions.set_hdr_asked(); _prepare_deluxe()]], 1))
+		return true
 	if _greeted or not GfxStart.would_help():
 		if line != "": toast(tr(line))
 		return false
@@ -827,6 +833,8 @@ func pick_file(kind: String, done: Callable) -> void:
 # --- Rest ---------------------------------------------------------------------------------------
 
 func _setting_changed(key: String) -> void:
+	if key == "hdr" and GfxStart.would_help() and not game_running():
+		push(AskScreen.choose(UiText.t("opt.hdr.next"), [[tr("Restart Now"), Color8(70, 180, 40), func(): GfxStart.again(get_tree())], [tr("Later"), Color8(40, 120, 220), Callable()]], 1))
 	if key in UiSettings.CHEATS:
 		if view.game: view.game.set_cheats(UiSettings.cheats())
 		return

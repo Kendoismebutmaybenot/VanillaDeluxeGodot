@@ -2320,6 +2320,14 @@ func _online_paste() -> void:
 ## The option pages show a few rows, and all with the last one.
 func _options_few() -> void:
 	if app == null: await _make(Vector2i(1280, 720))
+	GfxHdr.test_screen = 2                 # the longest page: a screen in HDR mode
+	for look: int in UiStyles.ORDER:
+		UiStyles.use(look); UiSettings.put("more", 0)
+		var page := _open("options") as MainMenu
+		ok(page._rows_of(0).size() <= MainMenu.ROWS + 1, "%s: the video page is short: %d" % [UiStyles.IDS[look], page._rows_of(0).size()])
+		ok(page._rows_of(0).any(func(r: Dictionary) -> bool: return r.id == "render") == (UiSettings.num("graphics") == 1), "the resolution is on it in the 3D styles")
+	GfxHdr.test_screen = -1
+	UiStyles.use(UiStyles.ORIGINAL)
 	UiSettings.put("more", 0)
 	var m := _open("options") as MainMenu
 	for c in MainMenu.CATS.size():
