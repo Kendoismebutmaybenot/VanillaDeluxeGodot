@@ -48,6 +48,7 @@ static func kind_of_value(v: int) -> String:
 		0x14000, 0x14001, 0x15000, 0x15001: return "belt"
 		0x16000: return "rope"
 		0xa000: return "pole"
+		0x9400, 0x9401, 0x9402, 0x9403, 0x9404, 0x9405, 0x9406, 0x9407: return "shelf"
 	return "fence" if v & 0xffffff00 == 0x4000000 else ""
 
 
@@ -713,6 +714,25 @@ func _cliff(group: Dictionary, box: Rect2i) -> void:
 				at += high
 				k += 3
 			y += n
+
+
+# A narrow ledge along the rough rock, on which he goes sideways or hangs
+func _shelf(group: Dictionary, box: Rect2i) -> void:
+	_cliff(group, box)
+	_with("block")
+	for c: Vector2i in group:
+		if group.has(c + Vector2i.LEFT): continue
+		var n := 1
+		while group.has(c + Vector2i(n, 0)): n += 1
+		var o := Vector2((c - box.position) * CELL)
+		var x := 0.0
+		var k := absi(c.x * 7 + c.y * 13)
+		while x < n * 16.0 - 0.5:                       # flat stones of different length
+			var long := minf(22.0 + k * 5 % 4 * 6.0, n * 16.0 - x)
+			if n * 16.0 - x - long < 10.0: long = n * 16.0 - x
+			_box(o.x + x + 0.3, o.y, long - 0.6, 4.6, 5.0, 14.0, 1.3, [Color("#efe6cf"), Color("#e4d9bf"), Color("#f4ecd8")][k % 3], 3)
+			x += long
+			k += 1
 
 
 func _studs(group: Dictionary, box: Rect2i) -> void: _blocks(group, box, 0.4, 6.0, 9.0, true, true)
