@@ -14,6 +14,7 @@
 #include "main/file_ids.h"
 
 u16 gCourseTablesRoamingValues[2] = {0x45, 0x105};
+extern "C" int hw_level_override[5];
 char gWorldFiveTag[8] = "E W5-";
 char gWorldEightTag[8] = "H W8-";
 char gWorldTwoTag[8] = "B W2-";
@@ -290,6 +291,7 @@ void LoadAndSetupCourseTables(s32 flatIndex, s32 doEntryAndPathWork) {
             }
         }
     }
+    if (hw_level_override[3] >= 0 && hw_level_override[3] & 32) roamingValues[0] = 0x105;  // PORT: tests, the ? block of the map is in this level
     if (!TryLoadCourseTables(flatIndex)) {
         return;
     }

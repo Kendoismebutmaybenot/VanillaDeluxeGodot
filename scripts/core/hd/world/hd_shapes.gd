@@ -33,26 +33,30 @@ func _c(path: String) -> Color:
 	return look.colour("colours." + path)
 
 
+func _toned(path: String) -> Color:             # for a block in another colour, "question@red"
+	return look.colour("colours." + path + _tone, _c(path)) if _tone != "" else _c(path)
+
+
 # ---------------------------------------------------------------- blocks, 16 x 16 x 16
 
 func _question() -> ArrayMesh:
 	var m := HdMesh.new()
 	var r := look.num("blocks.round", 2.0)
-	m.tint = _c("gold_dark")
+	m.tint = _toned("gold_dark")
 	m.add_plate(_square(16.0, r * 0.9), 11.0, 0.1, 1)  # closes the gaps between neighbours
 	m.add_round_box(Vector3(16, 16, 16), r, 4)
-	m.tint = _c("gold")
+	m.tint = _toned("gold")
 	var frame := look.num("blocks.frame", 1.5)
 	m.xf.origin = Vector3(0, 0, 7.6)
 	m.add_plate(_square(16.0 - frame * 2, r * 0.8), 1.8, 0.7, 3)
-	m.tint = _c("gold_dark")
+	m.tint = _toned("gold_dark")
 	for x in [-1, 1]:
 		for y in [-1, 1]:
 			m.xf.origin = Vector3(x * (6.2 - frame * 0.5), y * (6.2 - frame * 0.5), 8.4)
 			m.add_blob(Vector3(0.8, 0.8, 0.45), 24)
 	var out := m.build(null, look.material("gold"))
 	m = HdMesh.new()
-	m.tint = _c("mark_side")
+	m.tint = _toned("mark_side")
 	m.xf.origin = Vector3(0, 0, 8.45)
 	_mark(m, 3.6, 1.3)
 	m.tint = _c("mark")
@@ -152,6 +156,51 @@ func _stone() -> ArrayMesh:
 	m.xf = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 7.2, 0))
 	m.add_plate(_square(11.6, 1.0), 2.0, 0.8, 2)
 	return m.build(null, look.material("block"))
+
+
+## The seesaw: a log of 256 x 16 that lies along x, with white marks in its bark, pale ends cut like an arrow and a screw in its middle.
+func _seesaw() -> ArrayMesh:
+	const R := 7.9
+	const ROUND := 28
+	var bark := Color("#c2486c"); var pale := Color("#ffe6bf"); var cut := Color("#a8693c")
+	var m := HdMesh.new()
+	var end := func(turn: int) -> float: return 121.0 - absf(sin(TAU * turn / ROUND)) * 9.0       # how far the bark reaches there
+	for part in 3:                    # bark, the dark line, the pale end
+		m.tint = [bark, cut, pale][part]
+		for side: float in ([1.0] if part == 0 else [-1.0, 1.0]):
+			var first := m.v.size()
+			for row in 2:
+				for i in ROUND + 1:
+					var a := TAU * i / ROUND
+					var e: float = end.call(i)
+					var x: float = [-e if row == 0 else e, side * (e if row == 0 else e + 1.6), side * (e + 1.6 if row == 0 else 126.6)][part]
+					var r := R + (0.25 if part == 2 else 0.0)
+					m.vert(Vector3(x, sin(a) * r, cos(a) * r), Vector3(0, sin(a), cos(a)))
+			m.grid(first, 2, ROUND + 1, side < 0.0)
+	m.tint = pale
+	for side: float in [-1.0, 1.0]:      # the face of the cut and its round edge
+		m.xf = Transform3D(Basis(Vector3.BACK, -side * PI / 2), Vector3(side * 126.6, 0, 0))
+		m.add_lathe(PackedVector2Array([Vector2(0, 1.4), Vector2(R - 1.2, 1.4), Vector2(R - 0.2, 0.9), Vector2(R + 0.25, 0.0)]), ROUND)
+	m.tint = Color("#fff4f2")
+	for i in range(-6, 7):               # as on the DS: one mark hangs from above, the next stands below
+		for k in 2:
+			var x := i * 17.0 + 8.5 * k
+			if absf(x) < 13.0 or absf(x) > 104.0: continue
+			var a := (0.62 if k == 0 else -0.55) + 0.12 * sin(i * 2.7)
+			m.xf = Transform3D(Basis(Vector3.RIGHT, -a), Vector3(x, sin(a) * (R - 0.25), cos(a) * (R - 0.25)))
+			m.add_blob(Vector3(1.5, 3.7 - 0.6 * k, 0.75), 14)
+	m.xf = Transform3D.IDENTITY
+	var out := m.build(null, look.material("matte"))
+	m = HdMesh.new()                     # the screw it turns on
+	var lie := Basis(Vector3.RIGHT, PI / 2)
+	m.tint = Color("#dfe4f4")
+	m.xf = Transform3D(lie, Vector3(0, 0, R - 1.6))
+	m.add_lathe(PackedVector2Array([Vector2(0, 3.4), Vector2(4.6, 3.1), Vector2(6.3, 2.0), Vector2(6.6, 0.0)]), 28)
+	m.tint = Color("#2a3040")
+	for turn: float in [0.0, PI / 2]:
+		m.xf = Transform3D(Basis(Vector3.BACK, turn), Vector3(0, 0, R + 1.55))
+		m.add_round_box(Vector3(6.6, 1.7, 0.8), 0.3, 2)
+	return m.build(out, look.material("pole"))
 
 
 func _square(size: float, r: float) -> PackedVector2Array:

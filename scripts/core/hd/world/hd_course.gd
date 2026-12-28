@@ -5,6 +5,9 @@ extends RefCounted
 ## files: a function that takes a path like "/course/A01_1.bin" and returns the bytes as stored in the ROM.
 ## tables: per kind ("unt", "unt_hd", "chk") the file names by tileset number, see RomStore.level_table.
 
+## Number of a tileset -> colour of its common blocks (gBg1ScreenPaletteIndices, core/game/src/ov000/tile_map_view_display_layers.cpp)
+const BLOCKS := {1: "blue", 3: "blue", 7: "orange", 17: "silver", 18: "silver", 23: "silver", 29: "blue", 31: "orange", 35: "blue", 36: "blue", 37: "orange", 38: "orange",
+	39: "blue", 45: "blue", 47: "blue", 49: "blue", 58: "blue", 61: "blue", 73: "blue"}
 const COMMON := ["/BG_unt/A_J_jyotyu.bin", "/BG_unt/A_J_jyotyu_hd.bin", ""]
 const EXTRA := ["/BG_unt/I_S_nohara.bin", "/BG_unt/I_S_nohara_hd.bin", "/BG_chk/NoHaRaSubUnitChangeData.bin"]
 const FIRST_ID := [0, 256, 1024]
@@ -12,6 +15,7 @@ const FIRST_ID := [0, 256, 1024]
 var cells := {}          ## Vector2i -> tile id
 var behaviour := {}      ## tile id -> the game's tile value (0 = not solid)
 var tileset := ""        ## name of the ground tileset, "nohara" for grassland
+var blocks := ""         ## colour of the common blocks, see HdTheme.with_blocks
 var views: Array[Rect2i] = []  ## camera areas in level pixels
 var turned: Array[Rect2i] = []  ## rooms lying turned over beside the real one: a ? switch turns that one over, and these are shown (World 8)
 var start := Vector2(-1, -1)   ## where the level begins, level pixels, y down. x -1 = not known
@@ -34,6 +38,7 @@ static func open(area: String, files: Callable, tables: Callable) -> HdCourse:
 	var ground: PackedByteArray = block.call(3)
 	var number := ground.decode_u16(4)
 	var unit: String = tables.call("unt", number)
+	c.blocks = BLOCKS.get(number, "")
 	c.tileset = unit.get_file().get_basename().get_slice("_M_", 1)
 	var sets := [COMMON, [unit, tables.call("unt_hd", number), tables.call("chk", number)], EXTRA]
 	for i in 3:

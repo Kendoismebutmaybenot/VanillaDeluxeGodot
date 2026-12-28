@@ -52,6 +52,13 @@ static func open(names: Array, style := DEFAULT) -> HdTheme:
 	return t
 
 
+## The game has its common blocks in four colours, one for each kind of place: "" = gold and brown, "blue", "orange", "silver" (base.json, "blocks").
+func with_blocks(name: String) -> HdTheme:
+	var d = get_at("blocks." + name) if name != "" else null
+	if d is Dictionary: _mix(data, d)
+	return self
+
+
 static func styles() -> PackedStringArray:
 	var out := PackedStringArray()
 	for f in DirAccess.get_files_at(DIR):
