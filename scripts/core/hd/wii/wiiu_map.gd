@@ -349,14 +349,15 @@ func _has_fire(feed: HdFeed) -> bool:
 			var t: ImageTexture = pictures.get(key)
 			if t == null: return false
 			var img := t.get_image()
-			var white := 0; var strong := 0
+			var white := 0; var strong := 0; var all := 0
 			for y in range(0, img.get_height(), 2):
 				for x in range(0, img.get_width(), 2):
 					var c := img.get_pixel(x, y)
 					if c.a < 0.5: continue
+					all += 1
 					if minf(c.r, minf(c.g, c.b)) > 0.72: white += 1
 					elif c.r > 0.55 and c.g < 0.25 or c.g > 0.45 and c.r < 0.3: strong += 1
-			_fire[key] = white > strong
+			_fire[key] = white > strong and white * 8 > all      # not the white of an eye: that is on the same model, and it blinks
 		if _fire[key]: return true
 	return false
 
