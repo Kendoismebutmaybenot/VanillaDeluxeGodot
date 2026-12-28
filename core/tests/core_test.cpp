@@ -222,7 +222,7 @@ static void ds_dump(const std::string &path) {
 static int sWideEvery;
 static std::string sWideOut;
 static void compare_wide(int turn) {
-    if (!wide_frame() || !(wide_frame()->flags & WIDE_LEVEL)) return;
+    if (!wide_frame() || !(wide_frame()->flags & (WIDE_LEVEL | WIDE_MAP))) return;
     static std::vector<uint32_t> p;
     const WideView v = {wide_wanted, 1, 1, 0, WIDE_SIDES_MIRROR, WIDE_HUD_KEEP, 0};
     p.assign(wide_wanted * 192 + 16, 0);
@@ -233,7 +233,7 @@ static void compare_wide(int turn) {
     for (int y = 0; y < 192; y++)
         for (int x = 0; x < 256; x++) n += ((p[y * wide_wanted + x + origin] ^ hw_screen[0][y][x]) & 0xfcfcfc) != 0;
     printf("wide %d: %d pixels differ, DS picture at %d of %d, early %d\n", turn, n, origin, wide_wanted, early);
-    if (sWideOut.empty() || (!n && !early)) return;
+    if (sWideOut.empty() || (!n && !early && !(wide_frame()->flags & WIDE_MAP))) return;      // of the map every one: where its model ends
     if (FILE *f = fopen((sWideOut + "/" + std::to_string(turn) + ".wide").c_str(), "wb")) fwrite(p.data(), 4, wide_wanted * 192, f), fwrite(hw_screen[0], 4, 256 * 192, f), fclose(f);
 }
 

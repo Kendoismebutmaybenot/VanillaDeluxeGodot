@@ -59,6 +59,7 @@ s32 wide_cull_left, wide_cull_right;  // fx, 0 outside the extra pass
 
 extern s32 gClampedCameraHorizontal;  // ov008/world_map_scene.h
 s32 GetTargetMinHorizontal(s32 worldIndex);
+s32 GetTargetMaxHorizontal(s32 worldIndex);
 enum { LEVEL_SCENE = 3, TITLE_SCENE = 4, MAP_SCENE = 9, COLS = 36, ROWS = 26, MAP_WORDS = 0x1000, AROUND = 2048 };
 
 // ---------------------------------------------------------------- one prepared frame
@@ -716,8 +717,13 @@ extern "C" void wide_draw_pass(void) {  // hook: right before the game draws
             static const u8 kRoom[8] = {118, 30, 59, 30, 29, 18, 47, 49};
             const s32 world = gSaveCache.mWorldIndex & 7, along = gClampedCameraHorizontal - GetTargetMinHorizontal(world);
             const s32 left = imin(128 << 12, (kRoom[world] << 12) + (along > 0 ? along / 16 * 9 : 0));
+            // The same at the right end. The models of World 3, 7 and 8 go on beyond every picture
+            static const u8 kRight[8] = {28, 34, 128, 28, 27, 18, 128, 128};
+            const s32 before = GetTargetMaxHorizontal(world) - gClampedCameraHorizontal;
+            s32 right = imin(128 << 12, (kRight[world] << 12) + (before > 0 ? before / 16 * 9 : 0));
+            right = imax(right, imin(128, wide_wanted - 256 - (left >> 12)) << 12);  // 21:9 is wider than some maps: a small dark corner, not bars
             side->flags |= WIDE_MAP;
-            side->camera.free_left = left, side->camera.free_right = 128 << 12, side->camera.room_left = left >> 12;
+            side->camera.free_left = left, side->camera.free_right = right, side->camera.room_left = left >> 12, side->camera.room_right = right >> 12;
         }
     }
 
