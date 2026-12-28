@@ -1,3 +1,4 @@
+#include "coop.h"  // PORT: coop
 #include "ov010/model_projectile.h"
 #include "main/smoothed_value.h"
 #include "ov010/transient.h"
@@ -438,7 +439,7 @@ void SlotColliderCallback(Collider *self, Collider *other) {
         if (IsColliderOffViewTop(selfOwner->mPos.y, self, otherSlot) != 0) {
             return;
         }
-        if (otherSlot == selfOwner->mOwnerSlot) {
+        if (otherSlot == selfOwner->mOwnerSlot || coop_campaign()) {  // PORT: coop, friends do not hurt each other
             self->mContactCategoryBits = self->mContactCategoryBits & ~1;
             return;
         }
