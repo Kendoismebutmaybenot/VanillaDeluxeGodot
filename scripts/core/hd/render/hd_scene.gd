@@ -585,6 +585,7 @@ func _place_shadows() -> void:
 			var flags := feed.object(i, HdFeed.Obj.FLAGS)
 			if flags & HdFeed.ObjFlag.VISIBLE == 0 or flags & (HdFeed.ObjFlag.REACTIVE | HdFeed.ObjFlag.PLAYER) == 0:
 				continue
+			if feed.inside.has(feed.object(i, HdFeed.Obj.ID)) or feed.object(i, HdFeed.Obj.KIND) == HdFeed.PLAYER and feed.object(i, HdFeed.Obj.Z) < 0: continue      # in a pipe there is no ground
 			var half := clampf(feed.object(i, HdFeed.Obj.HALF_W), 5.0, 40.0)
 			owners.append(feed.object(i, HdFeed.Obj.ID))
 			for t in 2:
