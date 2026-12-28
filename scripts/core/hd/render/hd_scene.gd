@@ -45,7 +45,8 @@ var mushrooms := preload("res://scripts/core/hd/world/hd_mushroom_lifts.gd").new
 var loose_pipes := preload("res://scripts/core/hd/world/hd_loose_pipes.gd").new()     # pipes that Mega Mario has knocked away
 var doors := preload("res://scripts/core/hd/world/hd_doors.gd").new()                    # doors while they open
 var stand_ins := preload("res://scripts/core/hd/world/hd_stand_ins.gd").new()            # the Blockhopper, the ? block with wings, the seesaw
-var slabs := preload("res://scripts/core/hd/world/hd_slabs.gd").new()                    # stone slabs that move, in towers and castles
+var slabs := preload("res://scripts/core/hd/world/hd_slabs.gd").new()                    # stone slabs that move, in towers and castles, and platforms
+var soft_clouds := preload("res://scripts/core/hd/world/hd_soft_clouds.gd").new()        # clouds one can walk on
 var quality := HdLight.Quality.HIGH
 var _rom: NdsRom
 var _area := ""
@@ -87,6 +88,7 @@ func _init() -> void:
 	add_child(doors)
 	add_child(stand_ins)
 	add_child(slabs)
+	add_child(soft_clouds)
 
 
 func open(rom: PackedByteArray) -> void:
@@ -493,6 +495,7 @@ func _choose_place(on_map: bool) -> void:
 	doors.visible = not on_map
 	stand_ins.visible = not on_map
 	slabs.visible = not on_map
+	soft_clouds.visible = not on_map
 	if actors and "small" in actors: actors.small.scenery.visible = not on_map
 	light.sun.visible = not on_map
 	light.show_finish(is_visible_in_tree())
@@ -538,6 +541,7 @@ func step(core: RefCounted) -> void:
 	for id: int in mushrooms.step(feed, pieces._pictures, world): pieces.hidden_objects[id] = true
 	for id: int in loose_pipes.step(feed, world): pieces.hidden_objects[id] = true
 	for id: int in slabs.step(feed, world): pieces.hidden_objects[id] = true
+	for id: int in soft_clouds.step(feed, world): pieces.hidden_objects[id] = true
 	var better := func(n: String) -> bool: return actors != null and actors.library.source_of(n) != "ds"
 	pieces.hidden_models = doors.step(feed, world, better)
 	stand_ins.step(feed, world, better)
@@ -574,6 +578,7 @@ func show_moment(t: float, window: Vector2) -> void:
 	doors.show_moment(feed, t)
 	stand_ins.show_moment(feed, t)
 	slabs.show_moment(feed, t)
+	soft_clouds.show_moment(feed, t)
 	if actors:
 		actors.show_moment(feed, t)
 	liquids.show_moment(feed, t, camera.position)
