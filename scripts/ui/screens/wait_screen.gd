@@ -85,17 +85,28 @@ func back() -> void:
 const W := 840.0
 
 static func buttons(items: Array[UiItem], v: Vector2, top: float) -> void:
-	var w := 0.0
-	for i in items: w = maxf(w, MenuDraw.text_w(i.label, i.scale) + 90.0)
-	var most := (W - 60.0) / items.size() - 24.0
-	for i in items: i.scale *= minf(1.0, (most - 90.0) / maxf(1.0, MenuDraw.text_w(i.label, i.scale)))      # a long word: smaller letters, never up to the edge
-	w = clampf(w, 220.0, most)
-	for n in items.size(): items[n].rect = Rect2(v.x / 2.0 + (n - (items.size() - 1) / 2.0) * (w + 36.0) - w / 2.0, top + 498.0, w, 60)
+	const GAP := 28.0
+	const EDGE := 84.0               # between a word and the ends of its button, both together
+	var scale := 0.48
+	var room := W - 50.0 - GAP * (items.size() - 1) - EDGE * items.size()
+	var words_long := 0.0
+	for i in items: words_long += MenuDraw.text_w(i.label, scale)
+	if words_long > room: scale *= room / words_long              # long words: smaller letters in all of them, never up to the edge
+	var wide := PackedFloat32Array()
+	var x := v.x + GAP
+	for i in items:
+		wide.append(maxf(MenuDraw.text_w(i.label, scale) + EDGE, 200.0))
+		x -= wide[-1] + GAP
+	x /= 2.0
+	for n in items.size():
+		items[n].scale = scale
+		items[n].rect = Rect2(x, top + 490.0, wide[n], 60)
+		x += wide[n] + GAP
 
 
 ## A window with the four faces, who is there in colour, and one or two sentences. part: how much is done, below 0 = nothing to show.
 static func board(d: MenuDraw, v: Vector2, top: float, t: float, words_: String, more_: String, there: int, part_: float) -> void:
-	var b := Rect2((v.x - W) / 2.0, top + 198.0, W, 384.0)
+	var b := Rect2((v.x - W) / 2.0, top + 190.0, W, 384.0)
 	d.window(b)
 	for n in 4:
 		var on := n <= there
