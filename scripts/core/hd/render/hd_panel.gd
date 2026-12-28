@@ -8,7 +8,12 @@ const PLATE := Rect2(14, 40, 228, 112)   # where the DS darkens the picture
 const SHADER := preload("shaders/hd_panel.gdshader")
 
 static var dress := Callable()   # (Control): draws the window of the style in place of the dark plate, set by the interface
+static var write := Callable()   # (Control, lines of DsWords, corner of the DS picture in the window, size of a dot): the words in the letters of the style
 var shown := false
+var _words := Control.new()
+var _lines := []                 # what is written, [] = the pictures of the game are shown
+var _read := 0                   # which pictures were read
+var _said := {}                  # hash of pictures -> lines
 var _pool: Array[TextureRect] = []
 var _root := Control.new()
 var _plate := Panel.new()       # the DS makes its dark plate with a window effect, not with pictures
@@ -27,7 +32,35 @@ func _init() -> void:
 	_plate.draw.connect(func() -> void: if dress.is_valid(): dress.call(_plate))
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_plate)
+	_words.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_words.draw.connect(func() -> void: if write.is_valid() and not _lines.is_empty(): write.call(_words, _lines, Vector2((_words.size.x - DS.x * _words.size.y / DS.y) * 0.5, 0.0), _words.size.y / DS.y))
+	_root.add_child(_words)
 	visible = false
+
+
+## The large sprites are pieces of what is written. Together they are one picture that can be read. The same words are read only once
+func _look(s: PackedInt32Array, key: PackedInt64Array, sprites: HdSprites) -> void:
+	const C := HdSprites.Col
+	var all := []
+	for i in key.size():
+		var o := i * C.SIZE
+		if s[o + C.W] >= 64 and s[o + C.H] >= 32 and sprites._pictures.has(key[i]) and s[o + C.FLAGS] & HdSprites.Flag.AFFINE == 0: all.append([i, key[i], s[o + C.X], s[o + C.Y]])
+	var sig := hash([all, _root.size])
+	if sig == _read: return
+	_read = sig
+	if not _said.has(sig):
+		var page := Image.create_empty(int(DS.x), int(DS.y), false, Image.FORMAT_RGBA8)
+		for a: Array in all:
+			var t: Texture2D = (sprites._pictures[a[1]] as ShaderMaterial).get_shader_parameter("picture")
+			var img := t.get_image()
+			if img.is_compressed(): img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			page.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(roundi(a[2] / 4096.0), roundi(a[3] / 4096.0)))
+		if _said.size() > 60: _said.clear()
+		_said[sig] = DsWords.read(page)
+	_lines = _said[sig]
+	_words.queue_redraw()
 
 
 ## The large sprites of the panel, together. Empty without one.
@@ -56,6 +89,8 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 	_box.set_corner_radius_all(int(5.0 * k))
 	_box.set_border_width_all(maxi(1, int(1.2 * k)))
 	panel = panel.grow(3.0)
+	if write.is_valid(): _look(s, key, sprites)
+	_words.visible = write.is_valid() and not _lines.is_empty()
 	var n := 0
 	for i in range(key.size() - 1, -1, -1):   # the list goes from front to back
 		var o := i * HdSprites.Col.SIZE
@@ -64,6 +99,7 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 		var box := Vector2(s[o + HdSprites.Col.BOX_W], s[o + HdSprites.Col.BOX_H])
 		var middle := at + box * 0.5
 		if not sprites._pictures.has(key[i]) or not panel.has_point(middle) or at.x + box.x > 241.0: continue   # that is the touch button
+		if _words.visible and size.x >= 64.0 and size.y >= 32.0 and not s[o + HdSprites.Col.FLAGS] & HdSprites.Flag.AFFINE: continue
 		if n == _pool.size():
 			var t := TextureRect.new()
 			t.material = ShaderMaterial.new()

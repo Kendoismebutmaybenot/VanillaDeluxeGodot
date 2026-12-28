@@ -65,6 +65,7 @@ func _ready() -> void:
 	test_every_style_at_low_quality()
 	test_cards_without_msaa()
 	test_whole_fossils()
+	test_words_of_the_ds()
 	test_what_mega_mario_leaves()
 	test_dots_of_the_ds()
 	test_blocks_under_run_ahead()
@@ -171,6 +172,29 @@ func test_cards_without_msaa() -> void:
 	check(not GfxCard.none(), "a small card is one, too")
 	GfxCard.test_name = ""
 	v.free()
+
+
+## What is written in a picture of the DS is found again letter by letter, and a message can be said in Spanish.
+func test_words_of_the_ds() -> void:
+	var f := NitroFont.shared()
+	if f == null:
+		check(false, "the font of the game is there")
+		return
+	var was := UiText.language
+	for t: Array in [["You don't have enough Star", "Coins! You need 5 Star", "Coins to go through here."], ["Save?", "Yes", "No"], ["Continue", "Return to map", "Options", "Quit"]]:
+		var img := Image.create_empty(256, 96, false, Image.FORMAT_RGBA8)
+		for i in t.size(): f.draw(img, t[i], 128 - f.width(t[i]) / 2, 8 + i * 19)
+		var lines := DsWords.read(img)
+		check(lines.map(func(l: Dictionary) -> String: return l.text) == t, "read: " + " ".join(t))
+		check(range(1, lines.size()).all(func(i: int) -> bool: return lines[i].box.position.y - lines[i - 1].box.position.y == 19), "the lines keep their places")
+		UiText.language = "en"
+		check(GameWords.said(lines) == lines, "in English nothing changes")
+		UiText.language = "es"
+		var there := GameWords.said(lines)
+		check(there.all(func(l: Dictionary) -> bool: return not l.text in t or l.text == "No"), "and in Spanish: " + ", ".join(there.map(func(l: Dictionary) -> String: return l.text)))
+	UiText.language = was
+	var noise := Image.create_empty(64, 32, false, Image.FORMAT_RGBA8); noise.fill_rect(Rect2i(10, 10, 20, 14), Color.WHITE)
+	check(DsWords.read(noise).is_empty(), "a picture that is no writing stays a picture")
 
 
 ## Seimy's picture of 28 Dec: fossils cut in half in the ground of the desert. An example level with some of them, and a level to fill.
