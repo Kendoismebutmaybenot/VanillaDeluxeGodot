@@ -7,6 +7,7 @@ const Bfres := preload("bfres.gd")
 const Model := preload("model.gd")
 const Character := preload("character.gd")
 const Stages := preload("wiiu_stages.gd")
+const Paint := preload("wiiu_paint.gd")
 
 const FOLDER := "distant_view/dv_%s.szs"         # beside the folder "actor"
 const NEAR := 10.0
@@ -22,6 +23,7 @@ static var _lock := Mutex.new()
 
 var name_now := ""
 var place := {}                                   # {eye, lens, rate, shift}: see style_N_wiiu.gd
+var under := -1.0                                 # only below this line of the level (y down) and before another distance. -1 = everywhere
 var _shift := 0.0                                 # how far the horizon lies below the middle, share of half the height
 var _path := ""
 var _port: SubViewport
@@ -110,9 +112,10 @@ func _ready() -> void:
 	_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var s := ShaderMaterial.new()
 	s.shader = Shader.new()
-	s.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled, fog_disabled;\nuniform sampler2D view : source_color, filter_linear, repeat_disable;\nuniform vec4 quiet = vec4(1.0, 1.0, 1.0, 0.0);\nvoid fragment() { vec3 c = texture(view, UV).rgb; ALBEDO = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), quiet.a) * quiet.rgb; }"
+	s.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled, fog_disabled;\nuniform sampler2D view : source_color, filter_linear, repeat_disable;\nuniform vec4 quiet = vec4(1.0, 1.0, 1.0, 0.0);\nuniform float from = -1.0;\n" + Paint.CODE + "void fragment() { if (UV.y < from) discard; vec3 c = repaint(texture(view, UV).rgb); ALBEDO = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), quiet.a) * quiet.rgb; }"
 	s.set_shader_parameter("view", _port.get_texture())
 	s.set_shader_parameter("quiet", place.get("quiet", Color(1, 1, 1, 0)))
+	Paint.give(s, place.get("paint", []), place.get("power", 1.0))
 	_screen.material_override = s
 	add_child(_screen)
 
@@ -163,8 +166,14 @@ func look(camera: Vector3, home: Vector2, time: float, zone := Rect2()) -> void:
 	var away := camera.z * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5)) / tan(deg_to_rad(place.get("lens", 20.0)) * 0.5)      # as near as its lens needs for the same height
 	var on := _along(camera, home, zone, away, float(size.x) / size.y)
 	_camera.position = eye + Vector3(on.x, on.y, away)
-	var high := 2.0 * (camera.z + FAR) * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5))
-	_screen.position = Vector3(camera.x, camera.y, -FAR)
+	var stands := FAR if under < 0.0 else FAR * 0.9
+	var high := 2.0 * (camera.z + stands) * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5))
+	if under >= 0.0:
+		var from := 0.5 + (camera.y + under) / (2.0 * camera.z * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5)))      # the line in the picture, 0 = its upper edge
+		visible = from < 1.0
+		_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
+		(_screen.material_override as ShaderMaterial).set_shader_parameter("from", from)
+	_screen.position = Vector3(camera.x, camera.y, -stands)
 	_screen.scale = Vector3(high * size.x / size.y, high, 1.0)
 	_motions[_path].show(_figure.view, time * 60.0)
 

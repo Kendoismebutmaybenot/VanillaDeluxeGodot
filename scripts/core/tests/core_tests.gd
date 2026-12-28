@@ -64,6 +64,7 @@ func _ready() -> void:
 	test_sprites_when_the_camera_steps_back()
 	test_every_style_at_low_quality()
 	test_cards_without_msaa()
+	test_whole_fossils()
 	test_what_mega_mario_leaves()
 	test_dots_of_the_ds()
 	test_blocks_under_run_ahead()
@@ -163,8 +164,40 @@ func test_cards_without_msaa() -> void:
 	for card in ["AMD Radeon RX 5700 XT", "Radeon RX 5500", "AMD Radeon RX 6600", "AMD Radeon RX 9070 XT", "AMD Radeon(TM) Vega 8 Graphics", "NVIDIA GeForce RTX 4070", "Intel(R) UHD Graphics 630"]:
 		GfxCard.test_name = card
 		check(not GfxCard.msaa_breaks(), card + ": MSAA")
+	for card in ["Microsoft Basic Render Driver", "llvmpipe (LLVM 15.0.7, 256 bits)", "SwiftShader Device (Subzero)"]:
+		GfxCard.test_name = card
+		check(GfxCard.none(), card + ": no graphics card draws")
+	GfxCard.test_name = "Intel(R) UHD Graphics 630"
+	check(not GfxCard.none(), "a small card is one, too")
 	GfxCard.test_name = ""
 	v.free()
+
+
+## Seimy's picture of 28 Dec: fossils cut in half in the ground of the desert. An example level with some of them, and a level to fill.
+func test_whole_fossils() -> void:
+	const Ground := preload("res://scripts/core/hd/wii/wiiu_ground.gd")
+	var g = Ground.new()
+	g._names.assign(["a", "b", "", ""])
+	for x in 60:
+		for y in 14: g.cells[Vector2i(x, y)] = 256 + (1 if y == 0 else 2 if y == 13 else 3 if x == 0 else 4 if x == 59 else 5)
+	for at: Vector2i in [Vector2i(5, 4), Vector2i(14, 8), Vector2i(30, 5), Vector2i(44, 7)]:
+		for i in 4: g.cells[at + Vector2i(i % 2, i / 2)] = 300 + i
+	g.cells[Vector2i(20, 12)] = 256 + 3              # a tile of the left edge got into the middle
+	check(g._learn(), "the example is read")
+	var solid := {}
+	for x in 200:
+		for y in range(x / 9 % 5, 24): if not (x in range(60, 66) and y in range(9, 13)): solid[Vector2i(x, y)] = true
+	var out: Dictionary = g.pick(solid, {})
+	var whole := 0; var torn := 0; var strays := 0
+	for c: Vector2i in out:
+		if out[c] >= 300:
+			var first := c - Vector2i((out[c] - 300) % 2, (out[c] - 300) / 2)
+			if range(4).all(func(i: int) -> bool: return out.get(first + Vector2i(i % 2, i / 2), 0) == 300 + i): whole += 1
+			else: torn += 1
+		if out[c] == 259 and solid.has(c + Vector2i.LEFT) and solid.has(c + Vector2i.RIGHT): strays += 1
+	check(out.size() == solid.size(), "every cell has a tile")
+	check(torn == 0 and whole > 0, "fossils are whole: %d tiles of whole ones, %d of halves" % [whole, torn])
+	check(strays == 0, "no tile of an edge inside the ground: %d" % strays)
 
 
 func test_every_style_at_low_quality() -> void:

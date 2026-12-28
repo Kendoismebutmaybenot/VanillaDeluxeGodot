@@ -6,27 +6,43 @@ extends HdWorld
 const Ground := preload("res://scripts/core/hd/wii/wiiu_ground.gd")
 const Distance := preload("res://scripts/core/hd/wii/wiiu_distance.gd")
 const Library := preload("res://scripts/core/hd/wii/library.gd")
+const Paint := preload("res://scripts/core/hd/wii/wiiu_paint.gd")
 const CHUNK := 24
 const FRONT := 10.0            # the ground is drawn in front of what comes out of it, as in all styles
 const PLAIN := "clean"
 
 ## DS ground -> level and area of the Wii U game with the same kind of ground
-const GROUND := {"nohara": ["1-1", 1], "sabaku": ["2-1", 1], "sabaku_boss": ["2-1", 1], "kaigan": ["3-1", 1], "kaigan2": ["3-1", 1], "kaigan3": ["3-1", 1],
+const GROUND := {"nohara": ["1-1", 1], "sabaku": ["2-1", 1], "sabaku_boss": ["1-21", 1], "kaigan": ["3-1", 1], "kaigan2": ["3-1", 1], "kaigan3": ["3-1", 1],
 	"setsugen": ["4-1", 1], "setsugen2": ["4-1", 1], "jungle": ["5-1", 1], "kazan": ["6-1", 1], "kazangake": ["6-1", 1], "kazangake2": ["6-1", 1],
 	"kumo": ["7-3", 1], "kumo2": ["7-3", 1], "koopa_heigen": ["8-1", 1], "koopa_iwa": ["8-1", 1], "yougan": ["8-2", 1], "yougantate": ["8-4", 1],
-	"chika": ["1-2", 2], "chika2": ["1-2", 2], "chika3": ["1-2", 2], "chika4": ["1-2", 2], "suichu": ["3-2", 2], "dokansoto": ["1-1", 1],
+	"chika": ["1-2", 2], "chika2": ["1-2", 2], "chika3": ["1-2", 2], "chika4": ["1-2", 2], "suichu": ["3-2", 2], "dokansoto": ["1-23", 1],
 	"toride": ["1-21", 1], "toride_boss": ["1-21", 2], "yakata": ["1-23", 1], "yakata2": ["1-23", 1], "yakata_boss": ["1-23", 1], "obakeyasiki": ["4-20", 1]}
 ## 7-1 has hardly any walls to learn from. It is only used with files that were read before 1.0.5
 const OLDER := {"7-3": ["7-1", 1]}
 ## DS background -> distant view
 ## The levels of World 1 of the Wii U game name Isiyama_3 and Isiyama_2, those of the other worlds what stands here for them.
-const DISTANCE := {"nohara": "Isiyama_3", "nohara_W1_1": "Isiyama_3", "nohara2": "Isiyama_2", "nohara_VS": "Isiyama_3", "dokansoto": "Isiyama_3", "dokan_W1": "Isiyama_3",
-	"sabaku": "Sabaku", "sabaku2": "Sabaku_2", "sabaku3": "Sabaku_2", "sabaku4": "Sabaku", "sabaku5": "Sabaku", "sabaku_boss": "Sabaku", "dokan_W2": "Sabaku",
+const DISTANCE := {"nohara": "Isiyama_3", "nohara_W1_1": "Isiyama_3", "nohara2": "Isiyama_2", "nohara_VS": "Isiyama_3", "dokansoto": "Toride", "dokan_W1": "Isiyama_3",
+	"sabaku": "Sabaku", "sabaku2": "Sabaku_2", "sabaku3": "Sabaku_2", "sabaku4": "Sabaku", "sabaku5": "Sabaku", "sabaku_boss": "Toride", "dokan_W2": "Sabaku",
 	"kaigan": "Kaigan", "kaigan2": "Kaigan_2", "dokan_W3": "Kaigan", "setsugen": "Setugen", "setsugen2": "Setugen_2", "setsugen3": "Setugen", "dokan_W5": "Setugen",
-	"jungle": "Mori", "jungle2": "Mori_2", "dokan_W4": "Mori", "kazan": "Iwaba", "kazangake": "Iwaba", "kazangake2": "Iwaba_2",
+	"jungle": "Mori_2", "jungle2": "Mori", "dokan_W4": "Isiyama_3", "kazan": "Iwaba", "kazangake": "Iwaba", "kazangake2": "Iwaba_2",
 	"kumo": "KumoUe", "kumo2": "KumoUe", "koopa_heigen": "Yougan_Ue", "koopa_iwa": "Yougan_Ue", "yougan": "Yougan", "yougantate": "Yougan",
 	"chika": "Tika", "chika2": "Tika_2", "chika3": "Tika_3", "chika4": "Tika", "suichu": "Suityu",
 	"toride": "Toride", "toride_boss": "Toride", "yakata": "Siro", "yakata_boss": "Siro", "koopa_shiro": "Siro_2", "obakeyasiki": "Obake", "obake_soto": "Obake_Soto"}
+## Ground and distance of the Wii U game in the colours of the DS place: [colour over there, colour here], see wiiu_paint.gd
+const PURPLE := [["9aa32a", "8a6cd6"], ["62a01e", "7f62cc"], ["1f7a45", "6f9bd2"], ["c9d2bb", "a9cdee"]]
+const RED_EARTH := [["7d5526", "a8502b"], ["e6d3a3", "f4c08a"]]
+const STONE := [["8a4a1c", "7f869c"], ["f0d98a", "cfdcd2"]]
+const RUIN := [["9aa32a", "9a7cc8"], ["62a01e", "9274c0"], ["1f7a45", "bfa862"], ["c9d2bb", "dccd96"]]
+const PAINT := {"toride": PURPLE, "toride_boss": PURPLE, "yakata": STONE, "yakata2": STONE, "yakata_boss": [["8a4a1c", "5fa488"], ["f0d98a", "d6d49a"]], "sabaku": RED_EARTH, "sabaku_boss": RUIN, "dokansoto": [["8a4a1c", "b08c30"], ["f0d98a", "e6cf6a"]]}
+const HALL := [["47423b", "2b3a86"], ["8a2a12", "26337a"], ["d8d2cc", "7d92d8"]]
+const DAY := [["1c56a8", "58b0e8"], ["6a78a4", "d4ecf8"], ["4a2a5e", "63aebd"]]      # the forest of World 5 lies in the sun
+const ROCKS := [["8d97a3", "a8967f"], ["4f9be0", "2fa597"]]
+const DUSK := [["7a2c2c", "843c7e"], ["e58a62", "c23a2c"], ["d6d2ce", "a894b8"]]
+const POWER := {"setsugen": 0.55, "setsugen3": 0.55, "dokan_W5": 0.55}
+const PAINT_FAR := {"toride": [["4a4a48", "4a3d72"]], "toride_boss": [["4a4a48", "2f5a5a"]], "yakata": HALL, "yakata_boss": [["47423b", "3f6a66"], ["8a2a12", "8c2226"], ["d8d2cc", "c23a34"]],
+	"setsugen": DAY, "setsugen3": DAY, "dokan_W5": [["1c56a8", "8a3a80"], ["6a78a4", "bfd8ee"], ["4a2a5e", "6fa6c4"]],
+	"kazan": ROCKS, "kazangake": ROCKS, "kazangake2": ROCKS, "dokan_W6": ROCKS, "koopa_shiro": [["47504f", "5e4c44"], ["4fc8c8", "b0683a"]], "dokansoto": [["4a4a48", "2c4640"]], "koopa_iwa": DUSK, "koopa_heigen": DUSK,
+	"sabaku_boss": [["4a4a48", "6a3f36"]], "kumo2": [["4a90dc", "f2c23a"], ["a9c8f0", "ffe48e"], ["f4f8ff", "fff3c4"]]}
 ## Its camera is that of the level: a lens of 20 degrees, as near as the picture is high, and it moves along one to one. Where it stands at
 ## the beginning, and how far the horizon is shifted, was measured in 1-1 of the running Wii U game (two places of the level and the title).
 ## top: so far up something is painted, measured from the place where the camera begins. wall: left end, right end and depth of the back wall
@@ -38,6 +54,7 @@ const VIEWS := {"": {"eye": Vector3(-3870, -43, 0), "lens": 20.0, "rate": Vector
 
 var _example: RefCounted
 var _far: Distance
+var _deep: Distance           # the cave below an open landscape, seen from a line of the level on
 var _solid := {}               # cell -> true
 var _slopes := {}
 var _one_ways := {}
@@ -82,6 +99,8 @@ func open(from: HdCourse, style := "N_wiiu") -> void:
 	var shapes := Shapes.new(look)
 	shapes.tiles = Ground.of(files, at[0], at[1])
 	shapes.files = course.files
+	shapes.cave = place.begins_with("chika")
+	_paint = PAINT.get(place, [])
 	_others = HdProps.not_ground(course.behaviour, course.tileset, look)
 	_values = _soil()
 	course.cells = _with_sides(is_ground)
@@ -117,6 +136,10 @@ func _open_distance(files: String) -> void:
 	if n == "": return
 	var d := Distance.new()
 	var place := (VIEWS[""] as Dictionary).merged(VIEWS.get(n, {}), true)
+	var own := course.tileset.get_slice("_M_", 1) if "_M_" in course.tileset else course.tileset
+	for word in places(course):
+		if word.begins_with("back_"): own = word.trim_prefix("back_")
+	if PAINT_FAR.has(own): place = place.merged({"paint": PAINT_FAR[own], "power": POWER.get(own, 1.0), "quiet": Color(1, 1, 1, 0)}, true)
 	if not d.open(files, n, place) and not (n.begins_with("Isiyama") and d.open(files, "Nohara", place)):      # files that were read before 1.0.5
 		d.free()
 		return
@@ -154,6 +177,7 @@ func _learn(c: Vector2i) -> void:
 	elif value & 0x400000: _slopes[c] = value & 0xff | 64
 
 
+var _paint := []               # what the ground is painted with
 var _whole := {}               # _solid, and two cells more where the picture of the game ends: the ground goes on there and has no edge
 
 func _go_on(only: Dictionary) -> void:
@@ -226,7 +250,7 @@ func _piece(list: Array) -> MeshInstance3D:
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = pos; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = idx; a[Mesh.ARRAY_NORMAL] = nrm
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, flat(_example.texture(s)))
+		mesh.surface_set_material(mesh.get_surface_count() - 1, flat(_example.texture(s), _paint))
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -237,16 +261,18 @@ static var _flat := {}
 static var _shader: Shader
 
 ## Pictures of the Wii U game have their light painted in.
-static func flat(t: Texture2D) -> ShaderMaterial:
-	if not _flat.has(t):
+static func flat(t: Texture2D, paint := []) -> ShaderMaterial:
+	var name := [t, paint]
+	if not _flat.has(name):
 		if _shader == null:
 			_shader = Shader.new()
-			_shader.code = "shader_type spatial;\nrender_mode unshaded, cull_back, shadows_disabled, depth_draw_opaque;\nuniform sampler2D sheet : source_color, filter_linear, repeat_disable;\nvoid fragment() {\n	vec4 c = texture(sheet, UV);\n	ALBEDO = c.rgb;\n	ALPHA = c.a;\n	ALPHA_SCISSOR_THRESHOLD = 0.5;\n	ALPHA_ANTIALIASING_EDGE = 0.4;\n	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(sheet, 0));\n}"
+			_shader.code = "shader_type spatial;\nrender_mode unshaded, cull_back, shadows_disabled, depth_draw_opaque;\nuniform sampler2D sheet : source_color, filter_linear, repeat_disable;\n" + Paint.CODE + "void fragment() {\n	vec4 c = texture(sheet, UV);\n	ALBEDO = repaint(c.rgb);\n	ALPHA = c.a;\n	ALPHA_SCISSOR_THRESHOLD = 0.5;\n	ALPHA_ANTIALIASING_EDGE = 0.4;\n	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(sheet, 0));\n}"
 		var m := ShaderMaterial.new()
 		m.shader = _shader
 		m.set_shader_parameter("sheet", t)
-		_flat[t] = m
-	return _flat[t]
+		Paint.give(m, paint)
+		_flat[name] = m
+	return _flat[name]
 
 
 func set_tiles(changes: Dictionary) -> void:
@@ -269,6 +295,31 @@ func set_tiles(changes: Dictionary) -> void:
 	if not earth.is_empty(): _ground_again.call_deferred(earth)
 
 
+const CAVE := "Tika_3"
+const CAVE_BROWN := Color(1.75, 1.2, 0.68, 0.85)      # below the desert the rock is not blue: see quiet
+
+func dig(style: String) -> void:
+	if course == null or course.cave_from < 0.0: return
+	var d := Distance.new()
+	if root() == "" or not d.open(root(), CAVE, (VIEWS[""] as Dictionary).merged(VIEWS.get(CAVE, {}), true).merged({"quiet": CAVE_BROWN}, true)):
+		d.free()
+		super.dig(PLAIN if _example == null else style)
+		return
+	d.under = course.cave_from
+	d.set_meta("far", true)
+	add_child(d)
+	_deep = d
+
+
+func look_into_cave(camera: Vector3, time: float) -> void:
+	if _deep == null:
+		super.look_into_cave(camera, time)
+		return
+	var zone := Rect2(_zone_of(camera))
+	var part := Rect2(zone.position.x, _deep.under, zone.size.x, maxf(zone.end.y - _deep.under, 192.0))
+	_deep.look(camera, Vector2(part.position.x, -part.end.y + 96.0), time, part)
+
+
 func look_at_view(camera: Vector3, time: float) -> void:
 	if _far: _far.look(camera, _home, time, _zone_of(camera))
 	if background: super.look_at_view(camera, time)
@@ -281,11 +332,13 @@ func look_at_view(camera: Vector3, time: float) -> void:
 class Shapes extends HdShapes:
 	const BLOCKS := {"question": 49, "brick": 48, "used": 50, "stone": 52, "ledge": 51, "red_block": 208, "pyramid": 54}
 	const Me := preload("res://scripts/core/hd/world/style_N_wiiu.gd")
+	const BLUE := [["8a4a34", "3f7fd6"]]      # below the ground the bricks are blue, in the DS game as in the first one of all
 	var tiles: RefCounted
+	var cave := false
 
 	func mesh(name: String) -> ArrayMesh:
 		if BLOCKS.has(name) and tiles and tiles.texture(0):
-			if not _made.has(name): _made[name] = _box(BLOCKS[name])
+			if not _made.has(name): _made[name] = _box(BLOCKS[name], BLUE if cave and name == "brick" else [])
 			return _made[name]
 		return super.mesh(name)
 
@@ -301,7 +354,7 @@ class Shapes extends HdShapes:
 		part.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
 		return Color(part.get_pixel(0, 0), 1.0)
 
-	func _box(id: int) -> ArrayMesh:
+	func _box(id: int, paint := []) -> ArrayMesh:
 		var spot: Rect2 = tiles.spot(id)
 		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var nrm := PackedVector3Array()
 		for side in [[Vector3(-8, 8, 8), Vector3(16, 0, 0), Vector3(0, -16, 0), Vector3.BACK]]:
@@ -316,5 +369,5 @@ class Shapes extends HdShapes:
 		a[Mesh.ARRAY_VERTEX] = pos; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = idx; a[Mesh.ARRAY_NORMAL] = nrm
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		m.surface_set_material(0, Me.flat(tiles.texture(0)))
+		m.surface_set_material(0, Me.flat(tiles.texture(0), paint))
 		return m

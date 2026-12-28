@@ -5134,7 +5134,8 @@ BOOL SlotPlayer::AdvancePlaceAtEntrance(s32 flag) {
                     } else if (IsSameValueForPlaceAtEntrance(
                                    gScreenTransitionHolder.mScreenTransition.mLevelFlags[slot] &
                                        SCREEN_TRANSITION_FLAG_FADE_IN_BUSY,
-                                   0)) {
+                                   0) &&
+                               coop_comes_out(this)) {  // PORT: coop
                         gScreenTransitionHolder.mScreenTransition.mShapeIndex[slot] =
                             GetShapeIndexForCharacter(GetSlotCharacter(slot));
                         if (mUnk_b68 != 0) {
@@ -5178,6 +5179,7 @@ BOOL SlotPlayer::AdvanceEntranceSetupAndStart(s32 funcArgument) {
                 case SLOT_PLAYER_ENTRANCE_SETUP_BY_TYPE:
                     gSlotEntrySetupPending[slot] = 1;
                     SetupByEntranceType(gSlotEntries[slot]->mEntranceType);
+                    coop_stands_beside(this);  // PORT: coop
                     mActionFuncStep++;
                     break;
                 case SLOT_PLAYER_ENTRANCE_SETUP_FADE_IN:
@@ -5189,7 +5191,8 @@ BOOL SlotPlayer::AdvanceEntranceSetupAndStart(s32 funcArgument) {
                     }
                     break;
                 case SLOT_PLAYER_ENTRANCE_SETUP_START_ACTION:
-                    if (IsFadeInNotBusyForEntrance(gScreenTransitionHolder.mScreenTransition.mLevelFlags[slot]) != 0) {
+                    if (IsFadeInNotBusyForEntrance(gScreenTransitionHolder.mScreenTransition.mLevelFlags[slot]) != 0 &&
+                        coop_comes_out(this)) {  // PORT: coop
                         gScreenTransitionHolder.mScreenTransition.mScreenFlags[slot] |=
                             SCREEN_TRANSITION_FLAG_MAIN_SCREEN;
                         gScreenTransitionHolder.mScreenTransition.mScreenFlags[slot] &=

@@ -141,6 +141,7 @@ func _learn() -> bool:
 		for i in int(random[id][0]): _same[id + i] = id
 	var cut := _cut_off(_level in HOLLOW)
 	cut.merge(_loose())
+	cut.merge(_strays())
 	for c: Vector2i in cells:
 		if cut.has(c): continue
 		if cells.has(c + Vector2i.RIGHT) and not cut.has(c + Vector2i.RIGHT): _beside[_kind(c) << 16 | _kind(c + Vector2i.RIGHT)] = true
@@ -175,6 +176,32 @@ func _cut_off(hollow: bool) -> Dictionary:
 			if not inside.has(id): most = maxi(most, all[id])
 		var side: bool = k & 0xf0 != 0xf0 and not slope.has(c) and not slope.has(c + Vector2i.UP)
 		if side and inside.has(cells[c]) or most >= 2 and (inside.has(cells[c]) or hollow and all[cells[c]] * 10 < most): out[c] = true
+	return out
+
+
+## End pieces that got into the middle, where two blocks lie over each other: they left a step there. An example with few ceilings has one of
+## them for every four. So the left or right end of an edge is no middle of it, and what stands inside once or twice belongs to an edge.
+func _strays() -> Dictionary:
+	var count := {}; var most := 0             # tile -> its covered sides (up 8, left 4, right 2, down 1) -> how often
+	for c: Vector2i in cells:
+		var id := _kind(c); var m := _key(cells, slope, c) >> 4 & 15
+		if not count.has(id): count[id] = {}
+		count[id][m] = count[id].get(m, 0) + 1
+		if m == 15: most = maxi(most, count[id][m])
+	var out := {}; var all := {}; var bad := {}
+	for c: Vector2i in cells:
+		var here: Dictionary = count[_kind(c)]; var k := _key(cells, slope, c); var m := k >> 4 & 15
+		if m == 15:
+			var open: int = here.values().reduce(func(a: int, b: int) -> int: return a + b) - here[m]
+			if here[m] * 20 <= most and here[m] * 4 < open: out[c] = true
+		elif m & 6 == 6:
+			all[k] = all.get(k, 0) + 1
+			if here.get(m & ~4, 0) >= here[m] or here.get(m & ~2, 0) >= here[m]:
+				if not bad.has(k): bad[k] = []
+				bad[k].append(c)
+	for k: int in bad:
+		if bad[k].size() < all[k]:
+			for c: Vector2i in bad[k]: out[c] = true
 	return out
 
 
@@ -230,10 +257,10 @@ func pick(solid: Dictionary, slopes: Dictionary, only := {}) -> Dictionary:
 	var lists := {}
 	var order := (only if not only.is_empty() else solid).keys()
 	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y if a.y != b.y else a.x < b.x)
+	_tops(from, out, order, solid, slopes)
 	for c: Vector2i in order:
-		if not solid.has(c): continue
-		var list: Dictionary = _wide.get(_far(solid, slopes, c), {})
-		if list.is_empty(): list = _close.get(_key(solid, slopes, c), {})
+		if not solid.has(c) or from.has(c): continue
+		var list := _list(solid, slopes, c)
 		leaning.erase(c)
 		if list.is_empty(): list = _nearest(solid, slopes, c)
 		if list.is_empty() and slopes.has(c):
@@ -246,9 +273,213 @@ func pick(solid: Dictionary, slopes: Dictionary, only := {}) -> Dictionary:
 		out[c] = _kind(got)
 		if not leaning.has(c) and not (solid.has(c + Vector2i.UP) and solid.has(c + Vector2i.LEFT) and solid.has(c + Vector2i.RIGHT) and solid.has(c + Vector2i.DOWN)): lists[c] = list
 	_smooth(out, lists)
+	_whole(out, solid, slopes)
 	for c: Vector2i in out:
 		if random.has(out[c]): out[c] += absi(hash(c)) % int(random[out[c]][0])        # the kinds lie side by side in the picture
 	return out
+
+
+func _list(solid: Dictionary, slopes: Dictionary, c: Vector2i) -> Dictionary:
+	var list: Dictionary = _wide.get(_far(solid, slopes, c), {})
+	return list if not list.is_empty() else _close.get(_key(solid, slopes, c), {})
+
+
+## The upper edges first, each from its left end to its right one at once: of all ways to go along it the one with the fewest places where
+## two tiles do not go together. Grass and snow hang down over two tiles, so each step is a tile and the one below it.
+func _tops(from: Dictionary, out: Dictionary, order: Array, solid: Dictionary, slopes: Dictionary) -> void:
+	var run: Array[Vector2i] = []
+	var steps := []
+	for c: Vector2i in order + [NONE]:
+		if not run.is_empty() and c != run.back() + Vector2i.RIGHT:
+			_along(run, steps, from, out)
+			run.clear(); steps.clear()
+		if c == NONE or not solid.has(c) or solid.has(c + Vector2i.UP) or slopes.has(c): continue
+		var step := _steps(solid, slopes, c)
+		if step.is_empty(): continue
+		run.append(c)
+		steps.append(step)
+
+
+var _known := {}                # surroundings -> [cells of the example, their tiles, the tiles below them]
+
+func _steps(solid: Dictionary, slopes: Dictionary, c: Vector2i) -> Array:
+	var low := c + Vector2i.DOWN
+	var under := _key(solid, slopes, low) if solid.has(low) and not slopes.has(low) else -1
+	var name := [_far(solid, slopes, c), under]
+	if _known.has(name): return _known[name]
+	var at := []; var upper := []; var lower := []; var seen := {}
+	for e: Vector2i in _list(solid, slopes, c):
+		var a := _kind(e)
+		var b := _kind(e + Vector2i.DOWN) if under >= 0 and cells.has(e + Vector2i.DOWN) and _key(cells, slope, e + Vector2i.DOWN) == under else -1
+		if seen.has(a << 16 | b & 0xffff): continue
+		seen[a << 16 | b & 0xffff] = true
+		at.append(e); upper.append(a); lower.append(b)
+	if lower.any(func(x: int) -> bool: return x >= 0):          # those that say nothing about the tile below only when there is nothing better
+		for i in range(at.size() - 1, -1, -1):
+			if lower[i] >= 0: continue
+			at.remove_at(i); upper.remove_at(i); lower.remove_at(i)
+	_known[name] = [at, upper, lower, _known.size()] if not at.is_empty() else []
+	return _known[name]
+
+
+func _along(run: Array[Vector2i], steps: Array, from: Dictionary, out: Dictionary) -> void:
+	var before: Array[Vector2i] = []            # the ways up to here: what they cost, the last step. The best one first
+	var back := []
+	for i in run.size():
+		var here: Array = steps[i]
+		var now: Array[Vector2i] = []; var via := PackedInt32Array()
+		var luck := hash(run[i])
+		var last: Array = steps[i - 1] if i > 0 else []
+		for k in here[0].size():
+			var least := 0; var best := 0
+			if i > 0:
+				var known: Dictionary = _between(last, here, k)
+				least = 1 << 40
+				for w: Vector2i in before:
+					if w.x >= least: break
+					if not known.has(w.y): known[w.y] = _cost(last[1][w.y], here[1][k]) + (_cost(last[2][w.y], here[2][k]) if last[2][w.y] >= 0 and here[2][k] >= 0 else 0)
+					if w.x + known[w.y] < least:
+						least = w.x + known[w.y]
+						best = w.y
+			now.append(Vector2i(least + absi(luck ^ (k * 7919)) % 40, k))      # among equals it changes
+			via.append(best)
+		now.sort()
+		var lowest := now[0].x
+		for k in now.size(): now[k].x -= lowest
+		before = now
+		back.append(via)
+	var k := before[0].y
+	for i in range(run.size() - 1, -1, -1):
+		var e: Vector2i = steps[i][0][k]
+		from[run[i]] = e
+		out[run[i]] = steps[i][1][k]
+		if steps[i][2][k] >= 0:
+			from[run[i] + Vector2i.DOWN] = e + Vector2i.DOWN
+			out[run[i] + Vector2i.DOWN] = steps[i][2][k]
+		k = back[i][k]
+
+
+var _links := {}                # number of a list of steps << 16 | that of the next one -> for each step of it: step before -> cost
+
+func _between(last: Array, here: Array, k: int) -> Dictionary:
+	var name: int = last[3] << 16 | here[3]
+	if not _links.has(name):
+		var all := []
+		for i in here[0].size(): all.append({})
+		_links[name] = all
+	return _links[name][k]
+
+
+var _gaps := {}                 # tile << 16 | the one on its right -> see below
+var _rims := {}                 # tile -> colours along its left and its right side
+
+## How badly the picture of a tile goes on in that of the one on its right, 0 for not at all. That two stood beside each other in the example
+## says little: where blocks lie over each other there, one is cut off.
+func _gap(a: int, b: int) -> int:
+	var name := a << 16 | b
+	if _gaps.has(name): return _gaps[name]
+	for id: int in [a, b]: if not _rims.has(id): _rims[id] = [_rim(id, EDGE), _rim(id, CELL - EDGE - 1)]
+	var one: PackedVector4Array = _rims[a][1]; var two: PackedVector4Array = _rims[b][0]
+	var sum := 0.0
+	for i in mini(one.size(), two.size()): sum += (one[i] - two[i]).length()
+	var d := sum * 4000.0 / maxi(one.size(), 1)
+	_gaps[name] = int(d)
+	return _gaps[name]
+
+
+## One bad place is worse than several that are not quite right.
+func _cost(a: int, b: int) -> int:
+	var d := _gap(a, b)
+	return d + d * d / 100
+
+
+func _rim(id: int, x: float) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	var img := _image(_names[id >> 8]); var t := id & 255
+	if img == null or img.is_compressed(): return out
+	for y in range(int(EDGE) + 1, CELL - int(EDGE), 4):
+		var c := img.get_pixel(t % 32 * CELL + int(x), t / 32 * CELL + y)
+		out.append(Vector4(c.r * c.a, c.g * c.a, c.b * c.a, c.a))
+	return out
+
+
+## Inside the ground: a shell, a bone or a big stone goes over several tiles. One that was begun and not finished showed half of it, cut off
+## straight (picture by Seimy, 28 Dec). So a thing stands there with all of its tiles, or there is plain earth.
+const FULL := 127 << 15 | 127 << 8 | 255
+const SIDES := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+var _plain := {}                # tile that is often inside the ground -> how often
+var _things := {}               # tile of a thing -> where its other tiles lie, seen from it: place -> tile
+
+func _whole(out: Dictionary, solid: Dictionary, slopes: Dictionary) -> void:
+	if _plain.is_empty(): _learn_things()
+	if _things.is_empty(): return
+	var torn := []; var taken := {}
+	for c: Vector2i in out:
+		if not _things.has(out[c]): continue
+		var rest: Dictionary = _things[out[c]]
+		if rest.keys().all(func(d: Vector2i) -> bool: return out.get(c + d, -1) == rest[d]): taken[c] = true
+		elif SIDES.all(func(d: Vector2i) -> bool: return solid.has(c + d)): torn.append(c)
+	torn.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y if a.y != b.y else a.x < b.x)
+	for c: Vector2i in torn:                    # with room for all of it, it is finished
+		if taken.has(c) or not _things.has(out[c]): continue
+		var rest: Dictionary = _things[out[c]]
+		if not rest.keys().all(func(d: Vector2i) -> bool: return _far(solid, slopes, c + d) == (FULL << 16 | 0xffff) and out.has(c + d) and _free(taken, c + d)): continue
+		for d: Vector2i in rest:
+			out[c + d] = rest[d]
+			taken[c + d] = true
+	torn = torn.filter(func(c: Vector2i) -> bool: return not taken.has(c))
+	for turn in 2:
+		for c: Vector2i in torn:
+			var near := SIDES.map(func(d: Vector2i) -> int: return out.get(c + d, -1))
+			var best := -1; var least := 99
+			for id: int in _plain:
+				var n := _seams(id, near)
+				if n < least or n == least and _plain[id] > _plain[best]:
+					least = n
+					best = id
+			out[c] = best
+
+
+static func _free(taken: Dictionary, c: Vector2i) -> bool:
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			if taken.has(c + Vector2i(x, y)): return false
+	return true
+
+
+## Which tiles inside the example belong together: they are rare, and have nearly always the same one beside them.
+func _learn_things() -> void:
+	var count := {}; var most := 0
+	for c: Vector2i in _close.get(FULL, {}): count[_kind(c)] = count.get(_kind(c), 0) + 1
+	for id: int in count: most = maxi(most, count[id])
+	for id: int in count: if count[id] * 6 >= most: _plain[id] = count[id]
+	var all := {}; var deep := {}; var sides := {}          # tile -> how often, whether far inside, side -> neighbour -> how often
+	for c: Vector2i in cells:
+		var id := _kind(c)
+		if _plain.has(id): continue
+		all[id] = all.get(id, 0) + 1
+		if not deep.has(id) and _far(cells, slope, c) == (FULL << 16 | 0xffff): deep[id] = true
+		if not sides.has(id): sides[id] = {}
+		for d: Vector2i in SIDES:
+			if not sides[id].has(d): sides[id][d] = {}
+			sides[id][d][_kind(c + d)] = sides[id][d].get(_kind(c + d), 0) + 1
+	var with := {}
+	for id: int in deep:
+		with[id] = {}
+		for d: Vector2i in SIDES:
+			for n: int in sides[id][d]:
+				if deep.has(n) and sides[id][d][n] * 5 >= all[id] * 4 and sides[n][-d].get(id, 0) * 5 >= all[n] * 4: with[id][d] = n
+	for id: int in with:
+		if with[id].is_empty(): continue
+		var rest := {Vector2i.ZERO: id}
+		var look := [Vector2i.ZERO]
+		while not look.is_empty() and rest.size() <= 40:
+			var at: Vector2i = look.pop_back()
+			for d: Vector2i in with[rest[at]]:
+				if rest.has(at + d): continue
+				rest[at + d] = with[rest[at]][d]
+				look.append(at + d)
+		_things[id] = rest
 
 
 const ROUNDS := 2

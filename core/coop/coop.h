@@ -145,6 +145,8 @@ void *coop_player_object(int slot);
 void coop_after_player(void *player);
 int coop_falls_free(void *player);
 void coop_travel(void *player);   // through a pipe or door to another place of the same level
+int coop_comes_out(void *player);       // he is at the entrance: 1 = he may come out now. Out of a pipe one after the other
+void coop_stands_beside(void *player);  // the level begins: he gets a place of his own beside the first one
 int coop_waits_in_pipe(void *player);     // 1 = the first one waits in the pipe for the others
 int coop_pipe_stops_nobody(int slot);     // 1 = the world goes on while he goes into a pipe
 // The flag, coop_goal.cpp. Returns 0 when it is not the campaign for several

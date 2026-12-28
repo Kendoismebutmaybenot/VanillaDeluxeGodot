@@ -464,6 +464,7 @@ func _far_is_there() -> bool:
 	if _far_waits == 0: _far_waits = Engine.get_frames_drawn()
 	camera.follow(feed, 1.0, get_viewport().get_visible_rect().size)
 	world.look_at_view(camera.position, feed.time)
+	world.look_into_cave(camera.position, feed.time)
 	if all.any(func(x: HdTiles) -> bool: return x.busy() > 0) and Engine.get_frames_drawn() < _far_waits + 90: return false
 	_far_waits = 0
 	_far_of = world
@@ -604,6 +605,7 @@ func show_moment(t: float, window: Vector2) -> void:
 	if world:
 		world.turn(turned, middle, feed.mirror)
 		world.look_at_view(camera.position, lerpf(feed.last_time, feed.time, t))
+		world.look_into_cave(camera.position, lerpf(feed.last_time, feed.time, t))
 		if world.background:
 			world.background._sky.position.z = -camera.position.z * 20.0   # behind the farthest hills with this long lens
 
@@ -715,6 +717,7 @@ func _build(area: String, patient := false) -> void:
 			if ring > 0: course.make_ring(ring)
 			w = StyleWorld.make(style.get_slice(",", 0).strip_edges())   # some looks have a builder of their own
 			w.open(course, style)
+			w.dig(style)
 		_made_lock.lock()
 		_made[area] = w
 		_made_lock.unlock()

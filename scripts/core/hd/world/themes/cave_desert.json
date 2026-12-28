@@ -1,0 +1,10 @@
+{
+	"title": "Below the desert: warm brown rock",
+	"after": {
+		"cave": { "ring": "#8a5a2a", "ring_dark": "#2a190c", "chamber": "#6e4a26" },
+		"materials": {
+			"cavern": { "low": "#170d06", "high": "#3a2410" },
+			"cave_wall": { "colour": "#4c3118", "colour_b": "#3d2813", "deep": "#120a05", "gap_colour": "#0f0804" }
+		}
+	}
+}

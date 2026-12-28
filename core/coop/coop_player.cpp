@@ -589,6 +589,55 @@ static void push(SlotPlayer *p, s32 x) {
     gTileMapView->mTileFlags = answer;
 }
 
+// All of them came out of a pipe in the same moment and in the same place, and stood in each other at the start of a level. As in
+// New Super Mario Bros. U they come out one after the other, and stand side by side.
+enum { OUT_STEPS = 22, PLACE = 15 * PIXEL };
+static s32 sOutLast;             // the last one came out in this step
+
+static BOOL is_pipe(u32 type) {
+    return (type >= COURSE_ENTRY_TYPE_EXIT_PIPE_UP && type <= COURSE_ENTRY_TYPE_EXIT_PIPE_UP + 3) ||
+           (type >= COURSE_ENTRY_TYPE_EXIT_PIPE_UP_SHORT && type <= COURSE_ENTRY_TYPE_EXIT_PIPE_UP_SHORT + 3);
+}
+
+static BOOL takes_turns(const SlotPlayer *p) {
+    return coop_campaign() && coop_rules.camera == COOP_CAMERA_SHARED && !coop_rules.alone && gSlotEntries[p->mOwnerSlot] != NULL;
+}
+
+int coop_comes_out(void *player) {
+    SlotPlayer *p = (SlotPlayer *) player;
+    const s32 slot = p->mOwnerSlot;
+    if (!takes_turns(p) || !is_pipe(gSlotEntries[slot]->mEntranceType)) return 1;
+    for (s32 i = 0; i < slot; i++) {
+        const SlotPlayer *q = GetObjectBySlot(i);
+        if (q != NULL && gSlotEntryIds[i] == gSlotEntryIds[slot] &&
+            (q->mActionFunc == &SlotPlayer::AdvancePlaceAtEntrance || q->mActionFunc == &SlotPlayer::AdvanceEntranceSetupAndStart)) return 0;
+    }
+    const s32 since = gElapsedFrames - sOutLast;
+    if (sOutLast != 0 && since >= 0 && since < OUT_STEPS) return 0;
+    sOutLast = gElapsedFrames;
+    return 1;
+}
+
+void coop_stands_beside(void *player) {
+    static const s32 kPlace[COOP_MAX_PLAYERS] = {0, -1, 1, -2};
+    SlotPlayer *p = (SlotPlayer *) player;
+    const s32 slot = p->mOwnerSlot;
+    if (!takes_turns(p) || slot <= 0 || slot >= COOP_MAX_PLAYERS || gSlotEntries[slot]->mEntranceType != 0) return;
+    const auto answer = gTileMapView->mTileFlags;
+    const auto ground = [&](s32 x) { return GetTileValueAtFixedPos(x, p->mPos.y - 4 * PIXEL) != 0; };
+    const s32 was = p->mPos.x;
+    if (ground(was)) {
+        for (s32 n = kPlace[slot]; n != 0; n += n < 0 ? 1 : -1) {      // nearer, if there is a wall or a hole
+            p->mPos.x = was + n * PLACE;
+            const s32 side = p->mPos.x + (n < 0 ? -7 * PIXEL : 7 * PIXEL);
+            if (is_free(p) && ground(p->mPos.x) && GetTileValueAtFixedPos(side, p->mPos.y + 4 * PIXEL) == 0 && GetTileValueAtFixedPos(side, p->mPos.y + 12 * PIXEL) == 0 &&
+                p->mPos.x - 8 * PIXEL > gSlotRectLeftRightFixed[slot][0]) break;
+            p->mPos.x = was;
+        }
+    }
+    gTileMapView->mTileFlags = answer;
+}
+
 // Returns 1 when the original's rules for two players shall go on. They can hurt, so the campaign has its own.
 int coop_contact(void *first, void *second) {
     if (!coop_campaign()) return 1;

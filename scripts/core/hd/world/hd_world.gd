@@ -172,6 +172,26 @@ func set_tiles(changes: Dictionary) -> void:
 	if not earth.is_empty(): ground.change(earth)
 
 
+var cave: HdCave         # only where the level has one below the open air
+
+## Once, after open(): the cave below the landscape.
+func dig(style: String) -> void:
+	if course == null or course.cave_from < 0.0: return
+	var low := course.cave_from
+	var wide := 0
+	for v in course.views:
+		low = maxf(low, v.end.y)
+		wide = maxi(wide, v.end.x)
+	cave = HdCave.new()
+	cave.set_meta("far", true)
+	add_child(cave)
+	cave.build(course.cave_from, low, wide, style)
+
+
+func look_into_cave(camera: Vector3, _time: float) -> void:
+	if cave: cave.look_at_view(camera)
+
+
 func look_at_view(camera: Vector3, time: float) -> void:
 	var at := Vector2i(roundi(camera.x), roundi(-camera.y))
 	if not _zone.has_point(at):

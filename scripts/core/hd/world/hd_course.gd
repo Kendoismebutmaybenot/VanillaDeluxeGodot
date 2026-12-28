@@ -20,11 +20,16 @@ var views: Array[Rect2i] = []  ## camera areas in level pixels
 var turned: Array[Rect2i] = []  ## rooms lying turned over beside the real one: a ? switch turns that one over, and these are shown (World 8)
 var start := Vector2(-1, -1)   ## where the level begins, level pixels, y down. x -1 = not known
 var back := -1           ## picture numbers of the two backgrounds
+var cave_from := -1.0    ## below this line of the level, y down, its background is a cave, see HdCave. -1 = it is the same everywhere
 var front := -1
 var pictures: HdPictures  ## for tiles without an own shape
 var files := Callable()   ## reads a file of the player's ROM
 var models: Array[String] = []  ## names of the DS models that its enemies and things need, those near the beginning first
 var _objects := []
+
+## Two levels of the desert have one tall background: open desert above, a cave below. Where it begins was measured in the running game: the
+## picture goes up and down with the level one to one (2-4: its line 0 is line 272 of the level, 2-5: 256), and the cave begins in line 248.
+const CAVES := {"B04_1": 520.0, "B05_2": 504.0, "B07_2": 507.0}
 
 
 static func open(area: String, files: Callable, tables: Callable) -> HdCourse:
@@ -50,6 +55,7 @@ static func open(area: String, files: Callable, tables: Callable) -> HdCourse:
 			if x: c.behaviour[FIRST_ID[i] + k] = x
 	c.pictures = HdPictures.new(files, HdPictures.SETS.map(func(k): return tables.call(k, number)))
 	c.back = (block.call(2) as PackedByteArray).decode_u16(2)
+	c.cave_from = CAVES.get(area, -1.0)
 	c.front = (block.call(4) as PackedByteArray).decode_u16(2)
 	var view: PackedByteArray = block.call(7)
 	for k in range(0, view.size() - 15, 16):
