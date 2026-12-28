@@ -368,7 +368,7 @@ void ahead_shift_clock(int64_t counts) {
 
 // ---------------------------------------------------------------- stamps
 uint32_t ahead_stamp(uint32_t player, uint32_t held, int touch_x, int touch_y, int64_t time) {
-    if (player >= AHEAD_PLAYERS) return 0;
+    if (player >= AHEAD_PLAYERS || !sRunning) return 0;      // without a clock no press has a step
     if (touch_x < 0) touch_x = touch_y = -1;
     Locked lock;
     Local &l = sLocal[player];

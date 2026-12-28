@@ -1860,7 +1860,7 @@ void visit_net_close(void) {
 
 bool visit_net_on(void) { return sRole == Role::Guest || sRole == Role::Host || visit_on; }
 bool visit_net_starts_itself(void) { return sRole == Role::Guest || sPrepare; }
-bool visit_net_listens(void) { return sRole == Role::Guest ? sVisit.begun && sVisit.follows && !sVisit.ended : !sPrepare; }
+bool visit_net_listens(void) { return sRole == Role::Seek ? false : sRole == Role::Guest ? sVisit.begun && sVisit.follows && !sVisit.ended : !sPrepare; }
 bool visit_net_remote(void) { return sRole == Role::Guest || (sRole == Role::Host && (sHost.remote != 0 || sPrepare)); }
 int visit_net_keeps_file(void) { return sKeepsFile; }
 uint32_t visit_net_bits(int player) {
@@ -1895,7 +1895,7 @@ void visit_net_held(int player, uint32_t pad) { if (player >= 0 && player < SEAT
 // A controller that nobody touches says nothing new, but that the game is open now has to reach the next step
 static void tell_bits(int64_t now) {
     const uint32_t bits = own_bits();
-    if (bits == sToldBits) return;
+    if (bits == sToldBits || sRole == Role::Seek) return;
     sToldBits = bits;
     for (int i = 0; i < visit_net_seats(); i++) ahead_stamp((uint32_t) (visit_net_seat() + i), sPads[i] | visit_net_bits(i), -1, -1, now);
 }
