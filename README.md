@@ -67,11 +67,13 @@ Or plug in a controller. Everything else is in the **[full guide](docs/PLAYING.m
   corrects at the next one. Here controllers are read about 1000 times a second, a press is sent the moment it happens, and your friend's PC
   corrects as soon as it arrives, in the middle of a step. In a test at 160 ms ping, the other player's press was right on the screen after
   89 ms instead of 101 ms, with about half as many visible corrections.
+- **Quick Play:** one press, and you float into the level of somebody who is playing right now. Or let others come into yours: friends, anyone, or a rival who plays against you. You decide, and as it comes nobody can.
+- **Nobody ends the game for the others:** whoever leaves, the rest plays on, and a free place can be taken in the middle of a level. A lost connection comes back by itself.
 - **PC to PC:** no server and no account. You tell your friends a code of six letters and digits, and you are connected.
 - Both games compare themselves at every step, and repair a difference instead of ending the match.
 - Co-op through all worlds for 2 to 4 players, Mario vs. Luigi, and minigames for up to four, online or on one PC. Two PCs with two players each work, too.
 
-How it works, with all numbers: [docs/ONLINE.md](docs/ONLINE.md).
+How it works, with all numbers: [docs/ONLINE.md](docs/ONLINE.md) and [docs/QUICKPLAY.md](docs/QUICKPLAY.md).
 
 ### Two ways to play, two ways to look
 - **Vanilla** is the original game. **Deluxe** adds the Ice Flower, the Propeller Mushroom, the Super Acorn and a spin on R.

@@ -92,10 +92,23 @@ Deluxe also has a **spin** on R: on the ground it is a spin jump, in the air one
 
   The code is the key to an encrypted note that lies in the public address book of file sharing programs (Mainline DHT) while the room is open. There is no server of ours, and the game itself runs from PC to PC. Some networks at schools or at work block that: then choose **Long Invitation** in place of Room Code, for all of you. One takes **Invite a Friend** and sends the text, the other one copies it and takes **Paste an Invitation**, and sends back the answer that his game copies.
 
-  Several can also sit at one PC: left and right in the room change **Players on This PC**, up to three. When somebody leaves, the game ends for all, with what was saved last.
+  Several can also sit at one PC: left and right in the room change **Players on This PC**, up to three. When somebody leaves, the game goes on for the others, see below.
 
   Both need the same version of the program. Windows may ask about the firewall: allow Vanilla Deluxe. If you cannot connect, the game says what helps. In co-op the progress is kept on the PC of the one who made the room.
+- **When somebody leaves an online co-op game:** the others play on, also when it was the one who made the room. Then the one who joined first keeps the game, under the same code, but nothing is saved from there on: the file belongs to whoever made the room. A free place can be taken again at any time with the code. A lost connection comes back by itself, your place is kept for two minutes. After a crash the game asks **Join the game again?** at the next start. (With a camera for each player it is as before: the game ends when the one who made the room leaves.)
 - **Pick up and throw your friend:** stand beside each other, press and hold run. Let go to throw. Hold Down while letting go to put your friend down gently. The one who is held gets free with jump.
+
+## Quick Play: play with anybody
+Select a Game, **Quick Play**. The game looks for somebody who is playing right now, and you float into that level in a bubble. Press jump to begin. If nobody is there, your own last file starts, and others can come to you while you play.
+
+- **Who Can Join Me?** is in Options, Game, and in the menu over the game: **Nobody** (as it comes), **Friends** with the code shown there, or **Anyone**. You can change it at any time.
+- Visitors fight, jump and collect coins with you. The flag, pipes, doors and Star Coins stay yours, and only what you do goes into your save.
+- **Send Home** lets a visitor go, **Block** keeps him away.
+- **Rivals:** with **Let Rivals In** somebody may come who plays against you. Jump on him three times and he is out. When you lose a life, he has won. That life is not taken from you.
+- There is no server and no account. The PCs find each other in the public address book of file sharing programs and then talk directly. So people you meet can see your internet address (IP). There is no chat.
+- Two PCs behind very strict routers cannot reach each other. Save states, cheats and achievements rest while your game is open.
+
+How it works: [QUICKPLAY.md](QUICKPLAY.md).
 
 ## Cheats
 Options, **Cheats**: Infinite Lives, No Damage (falling, lava and being crushed still count), No Time Limit, and Early Jump (jump also counts when you press it a moment before you land). They work at once, alone or together on one PC, never online. All are off at first, and then the game is the original, step for step.
