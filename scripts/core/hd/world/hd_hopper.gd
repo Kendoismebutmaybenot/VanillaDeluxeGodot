@@ -1,0 +1,108 @@
+extends Node3D
+## The Blockhopper: two blocks one above the other that get up when somebody comes near. Until then nobody should tell it from the blocks of the
+## level, so its two blocks are the level's own ones here. Its eyes and feet stay those of its model. Called by hd_scene.gd like hd_doors.gd:
+##   step(feed, world) -> void       after every game step, before the pieces are read
+##   show_moment(feed, t)
+
+const MODEL := 12                   # numbers per row of d3_model
+const B := HdFeed.Batch
+const FACE := 2                     # kind of the batches with the fronts of its blocks; its eyes and feet have another
+const LEFT_OUT := 4                 # a kind that HdPieces leaves out
+## name of the model -> which block, how it hangs on the first bone (that one lies on its side in two of them, and is 16 times as large in one)
+const PARTS := {"new_body": ["question", -PI / 2, 1.0, Vector3.ZERO], "new_head": ["brick", -PI / 2, 1.0, Vector3(14, 0, 0)], "head1": ["brick", 0.0, 1.0 / 16.03491, Vector3(0, 8, 0)]}
+
+var _nodes := {}                    # object and name -> [node, now, last, step, seen, turn]
+var _of: HdWorld
+
+
+func step(feed: HdFeed, world: HdWorld) -> void:
+	if world != _of:
+		_of = world
+		for n: Array in _nodes.values(): n[0].queue_free()
+		_nodes.clear()
+	for n: Array in _nodes.values(): n[4] = false
+	var names := String(feed.lists.get("d3_names", ""))
+	var m: PackedInt32Array = feed.lists.get("d3_model", PackedInt32Array())
+	if world and world.things and not m.is_empty() and names.contains("new_body"):
+		var list := names.split("\n")
+		var rows := {}
+		for i in mini(m.size() / MODEL, list.size()):
+			var n := list[i].get_slice("\t", 0)
+			if PARTS.has(n):
+				_show(feed, n, i, m)
+				rows[i] = true
+		var b: PackedInt32Array = feed.lists.d3_batch
+		for o in range(0, b.size(), B.SIZE):
+			if not rows.has(b[o + B.MODEL]): continue
+			if b[o + B.KIND] == FACE: b[o + B.KIND] = LEFT_OUT
+			else: _without_sides(feed.lists, b, o, m[b[o + B.MODEL] * MODEL + 6] * 24)
+		feed.lists.d3_batch = b
+	for k in _nodes.keys():
+		var n: Array = _nodes[k]
+		n[0].visible = n[4]
+		if not n[4] and feed.step - n[3] > 300:
+			n[0].queue_free()
+			_nodes.erase(k)
+
+
+# The sides of the block are in one batch with the eyes and feet: their triangles shrink to a point.
+func _without_sides(l: Dictionary, b: PackedInt32Array, o: int, bone: int) -> void:
+	var place: PackedByteArray = l.d3_place
+	var index: PackedByteArray = l.d3_index
+	var to_block := HdDoors._bone(l.d3_bone_f, bone, Vector3.ZERO).affine_inverse()
+	var on := PackedByteArray()
+	for i in b[o + B.VERTICES]:
+		var at := b[o + B.PLACE] + i * 12
+		var p := (to_block * Vector3(place.decode_float(at), place.decode_float(at + 4), place.decode_float(at + 8))).abs()
+		on.append(int(minf(p.x, minf(p.y, p.z)) > 7.8 and maxf(p.x, maxf(p.y, p.z)) < 8.2))       # one of its eight corners
+	for i in range(b[o + B.INDEX], b[o + B.INDEX] + b[o + B.INDICES] * 2, 6):
+		var first := index.decode_u16(i)
+		if on[first] and on[index.decode_u16(i + 2)] and on[index.decode_u16(i + 4)]:
+			index.encode_u16(i + 2, first)
+			index.encode_u16(i + 4, first)
+	l.d3_index = index
+
+
+func _show(feed: HdFeed, name: String, row: int, m: PackedInt32Array) -> void:
+	var f: PackedFloat32Array = feed.lists.d3_bone_f
+	var part: Array = PARTS[name]
+	var o := m[row * MODEL + 6] * 24
+	var at := Transform3D(Basis(Vector3.BACK, part[1]).scaled(Vector3.ONE * float(part[2])), part[3] * float(part[2]))
+	var now := HdDoors._bone(f, o, feed.piece_offset(false)) * at
+	var last := HdDoors._bone(f, o + 12, feed.piece_offset(true)) * at
+	now.origin.z = 0.0                        # in the row of the blocks around it
+	last.origin.z = 0.0
+	var k := [m[row * MODEL + 2], name]
+	if not _nodes.has(k):
+		_nodes[k] = [_block(part[0]), now, last, 0, true]
+		add_child(_nodes[k][0])
+	var n: Array = _nodes[k]
+	n[1] = now
+	n[2] = now if m[row * MODEL + 5] != 0 else last
+	n[3] = feed.step
+	n[4] = true
+
+
+# Awake it turns, and then its sides can be seen: they look like its front. A block of the level is only made to be seen from the front, and
+# in some styles it is only a picture where its front would be.
+func _block(shape: String) -> Node3D:
+	var out := Node3D.new()
+	for turn: float in [0.0, -PI / 2, PI / 2]:
+		var face: MeshInstance3D = _of.things._one(shape)
+		face.layers = HdLight.SCENERY         # the light of the blocks around it
+		out.add_child(face)
+		var deep := face.mesh.get_aabb().size.z
+		if turn != 0.0:
+			face.basis = Basis(Vector3.UP, turn) * Basis.from_scale(Vector3.ONE if deep < 6.0 else Vector3(0.88, 0.99, maxf(1.0, 16.6 / deep)))
+	return out
+
+
+func show_moment(_feed: HdFeed, t: float) -> void:
+	for n: Array in _nodes.values():
+		if not n[4]: continue
+		n[0].transform = n[2].interpolate_with(n[1], t)
+		var turned := absf(n[0].transform.basis.x.normalized().z)
+		for i in [1, 2]: n[0].get_child(i).visible = turned > 0.05
+
+
+const HdDoors := preload("hd_doors.gd")
