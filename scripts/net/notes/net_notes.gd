@@ -128,6 +128,16 @@ func stop() -> void:
 	_asked.clear()
 
 
+## The last word about a note: it is written over, then this node ends by itself. The book keeps notes for up to two hours.
+func say_goodbye(code: String, what: String, text: String) -> void:
+	for n: Note in _notes.duplicate(): if n.code != code or n.what != what: _drop(n)
+	put(code, what, text)
+	var end := Time.get_ticks_msec() + 6000
+	while is_inside_tree() and Time.get_ticks_msec() < end and stored(code, what) < COPIES: await get_tree().process_frame
+	stop()
+	queue_free()
+
+
 ## A note that was written lies at so many places. 0 = not yet.
 func stored(code: String, what: String) -> int:
 	var n := _find(code, what, true)

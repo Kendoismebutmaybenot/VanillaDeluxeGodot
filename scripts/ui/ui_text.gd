@@ -82,7 +82,8 @@ const TABLES := {"en": {
 	"online.way.code": "Room Code", "online.way.text": "Long Invitation", "online.code.soon": "The code gets ready...",
 	"online.code.wrong": "A room code has six letters and digits, for example K7QX9M.",
 	"online.code.none": "No room has this code. Check the letters.",
-	"online.code.full": "This room is full already.", "online.code.other": "Your friend has another version of the game. Both need the same one.",
+	"online.code.full": "This room is full already.", "online.code.other": "Your friend has another version of the game. Both need the same one: get the newest.",
+	"online.code.closed": "The room with this code is closed. Ask your friend for a new code.",
 	"online.code.blocked": "This network does not let room codes through. Choose Long Invitation instead.",
 	"online.code.no_way": "The room was found, but your PCs could not reach each other. Try again, or let the other one open the room.",
 	"online.code.routers.both": "The room was found, but both of your routers let nobody in. Two routers like that cannot find each other. One of you changes one thing:",
@@ -349,6 +350,7 @@ const TABLES := {"en": {
 	"guard.style": "Your graphics driver stopped twice in this style. The game starts in the Original style now. You can choose another one at any time. A newer driver for your graphics card may help.",
 	"guard.narrow": "The DS picture stays 4:3 on this graphics card: the wide one can stop its driver. Wii U and Deluxe are wide.",
 	"bug.last": "The game did not close properly last time. Press F1 to tell us.",
+	"card.none": "Your graphics card is not in use, so the game is slow. It is too old, or its driver is missing.",
 	"crash.head": "The game stopped", "crash.saved": "Your last save is safe. Press F1 to tell us what happened.", "crash.again": "Start Again", "crash.menu": "Back to Menu",
 }}
 

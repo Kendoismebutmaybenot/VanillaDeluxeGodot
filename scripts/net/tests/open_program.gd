@@ -3,7 +3,7 @@ extends Node
 ## (core/net/tests/book_server.cpp). Nothing leaves this PC.
 ##   VD_NAME=name of this copy  VD_OUT=its folder  VD_MEET=common folder  VD_BOOK=127.0.0.1:port  VD_ROM=path of the ROM  VD_SAVE=a .sav for file 1
 ##   VD_STEPS="file 0; join 2; company 1 40; play 20; shot a; leave"
-## Steps: options SECONDS (into the options and back), walks SECONDS (does the figure move?) | home SEAT and block SEAT (0 = first player) | own SECONDS (until he plays his own game) | file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
+## Steps: coderoom, closeroom, type room|closed|other (rooms with six letters: the answer the friend gets), version X (this copy says it is X) | options SECONDS (into the options and back), walks SECONDS (does the figure move?) | home SEAT and block SEAT (0 = first player) | own SECONDS (until he plays his own game) | file N [PLAYERS] (own game), deluxe N [PLAYERS] | join WHO [RIVALS] | quick | code (that of the file "code") | tell (writes it) | in SECONDS (until he plays along)
 ##   company N SECONDS | play SECONDS | leave | cut SECONDS | kill | menu SECONDS | page (who can join) | shot NAME | wait SECONDS | mark NAME | until NAME SECONDS
 ##   host SECONDS (until this PC keeps the game) | room N | enter | again (as at the start of the program) | closed SECONDS (until no game runs) | bad "30 5 0.02"
 
@@ -176,6 +176,31 @@ func _do(w: PackedStringArray) -> void:
 		"shot": await shot(w[1])
 		"style": app.choose_style(int(n))
 		"room", "enter": await _room(w[0] == "room", int(n), w.size() > 2)
+		"version": ProjectSettings.set_setting("application/config/version", w[1])
+		"coderoom":                   # a room with six letters, not started. The letters lie in the file "rcode"
+			var m := MainMenu.at_state(MainMenu.S.ONLINE)
+			app.show_only(m)
+			await get_tree().process_frame
+			m.online.open()
+			m.online._use(m.online.list.find_custom(func(q: NetProvider) -> bool: return q.id() == "code"))
+			m.online.game = 1
+			m.online._press(0)
+			await until("the room can be found", 40.0, func() -> bool: return m.online.p.get("known") == true)
+			var f := FileAccess.open(_file("rcode.new"), FileAccess.WRITE)
+			f.store_string(m.online.p.code)
+			f.close()
+			DirAccess.rename_absolute(_file("rcode.new"), _file("rcode"))
+		"closeroom":
+			(app.top() as MainMenu).online.p.leave()
+			await get_tree().create_timer(3.0).timeout
+		"type":                       # types these letters: what does the game say?
+			await until("there are letters", 60.0, func() -> bool: return FileAccess.file_exists(_file("rcode")))
+			var m := MainMenu.at_state(MainMenu.S.ONLINE)
+			app.show_only(m)
+			m.online.with_code.call_deferred(FileAccess.get_file_as_string(_file("rcode")))
+			var want := UiText.t("online.code." + w[1]) if w[1] != "room" else ""
+			await until("the answer is " + w[1], 60.0, func() -> bool: return m.online.problem == want if want != "" else m.online.page == MenuOnline.Page.ROOM)
+			say("said: " + m.online.problem)
 		"goes": await until("the game goes on", 20.0, func() -> bool: return app.view.game != null and int(app.view.st.keys.get("frame", 0)) > _mark + 240)
 		"here": _mark = int(app.view.st.keys.get("frame", 0))
 		_: check(false, "unknown step " + w[0])

@@ -10,6 +10,7 @@ extends "res://scripts/net/providers/provider_direct.gd"
 const NOT_FOUND := 15000         # milliseconds until a code counts as wrong
 const NO_WAY := 25000            # both know each other and still do not connect
 const PLACES := 3
+const FRESH := 300               # seconds: a host writes the time into his note again and again. An older one belongs to a room that is closed
 const TAKEN := "This place is taken already."      # core/net/room.cpp
 
 var notes: NetNotes
@@ -20,6 +21,7 @@ var _tried := []
 var _gone := 0                   # when the host's note did not offer his place any more
 var _since := 0
 var _seen := 0                   # friend: when the room was found
+var _written := 0                # friend: the time in the host's note
 var _taken := {}                 # host: place -> the answer that was used
 
 
@@ -39,21 +41,33 @@ func _book() -> NetNotes:
 
 
 func leave() -> void:
+	if notes and _host and known and state == State.IN_ROOM:      # nobody shall look for a room that is closed (28 Dec: a code was tried 20 minutes later)
+		var last := notes
+		_log(last)
+		notes = null
+		last.say_goodbye(code, "host", JSON.stringify({"v": 1, "free": {}, "closed": true}))
 	_put_away()
 	if state != State.OFF:
 		link.command("soon 0")
 		if _joins != "": link.command("visit leave")
-	_joins = ""; _place = 0; _gone = 0; _tried.clear(); _taken.clear()
+	_joins = ""; _place = 0; _gone = 0; _written = 0; _tried.clear(); _taken.clear()
 	known = false
 	super()
 
 
 func _put_away() -> void:
 	if notes == null: return
-	for l in notes.log_lines: print("room code: ", l)      # times and numbers only: helps with a report
+	_log(notes)
 	notes.stop()
 	notes.queue_free()
 	notes = null
+
+
+func _log(n: NetNotes) -> void:
+	for l in n.log_lines: print("room code: ", l)      # times and numbers only: helps with a report
+
+
+static func _version() -> String: return str(ProjectSettings.get_setting("application/config/version", "")).get_slice(" ", 0)
 
 
 # ---------------------------------------------------------------- host
@@ -74,7 +88,7 @@ func _host_notes() -> void:
 		if text == "": return                    # the own addresses are still being found out
 		free[str(n)] = text
 	if players() >= (4 if can_share() else 2): free.clear()
-	_book().put(code, "host", JSON.stringify({"v": 1, "free": free}))
+	_book().put(code, "host", JSON.stringify({"v": 1, "free": free, "b": _version(), "t": int(Time.get_unix_time_from_system()) / 120 * 120}))
 	for n: String in free: notes.seek(code, "answer " + n, _answer.bind(n))
 	known = known or notes.stored(code, "host") >= 3
 
@@ -109,9 +123,13 @@ func _found(text: String) -> void:
 	if _place > 0:                           # the place he asked for is given away: to him, then he is in the room at once, or to somebody else
 		if not v.free.has(str(_place)) and _gone == 0: _gone = Time.get_ticks_msec()
 		return
-	if int(v.get("v", 0)) != 1:
+	if v.get("closed", false):
+		_give_up("online.code.closed")
+		return
+	if int(v.get("v", 0)) != 1 or str(v.get("b", "")) != _version():      # known before the PCs call each other, else it looks as if a router were in the way
 		_give_up("online.code.other")
 		return
+	_written = int(v.get("t", 0))
 	var free: Array = v.free.keys().filter(func(n: String) -> bool: return not v.free[n] in _tried)
 	if free.is_empty():
 		if v.free.is_empty(): _give_up("online.code.full")
@@ -144,7 +162,7 @@ func _friend_notes() -> void:
 	if _place > 0:
 		if answer() != "": notes.put(_joins, "answer %d" % _place, answer())
 		if _gone > 0 and now - _gone > 2000: _next_place()
-		elif now - _seen > NO_WAY: _give_up("online.code.no_way")
+		elif now - _seen > NO_WAY: _give_up("online.code.no_way" if Time.get_unix_time_from_system() - _written < FRESH else "online.code.closed")
 	elif notes.trouble() != "": _give_up("online.code.blocked")
 	elif now - _since > NOT_FOUND: _give_up("online.code.none")
 

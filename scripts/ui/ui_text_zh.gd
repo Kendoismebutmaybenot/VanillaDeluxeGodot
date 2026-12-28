@@ -80,7 +80,8 @@ const TABLE := {
 	"online.way.code": "房间代码", "online.way.text": "长邀请", "online.code.soon": "正在准备代码……",
 	"online.code.wrong": "房间代码由六个字母和数字组成，例如 K7QX9M。",
 	"online.code.none": "没有找到这个代码的房间。请检查字母。",
-	"online.code.full": "这个房间已经满了。", "online.code.other": "你的朋友使用的是其他版本的游戏。双方需要相同的版本。",
+	"online.code.full": "这个房间已经满了。", "online.code.other": "你的朋友使用的是其他版本的游戏。双方需要相同的版本：请使用最新版。",
+	"online.code.closed": "这个代码的房间已经关闭。请向你的朋友要新的代码。",
 	"online.code.blocked": "这个网络不允许使用房间代码。请改用长邀请。",
 	"online.code.no_way": "找到了房间，但你们的电脑无法互相连接。请再试一次，或者让另一方创建房间。",
 	"online.code.routers.both": "找到了房间，但你们双方的路由器都不允许连接。这样的两个路由器无法找到对方。其中一方需要更改一项设置：",
@@ -347,6 +348,7 @@ const TABLE := {
 	"guard.style": "使用这个风格时，您的显卡驱动连续两次停止工作。游戏现在以原版风格启动，您可以随时选择其他风格。更新显卡驱动可能会有帮助。",
 	"guard.narrow": "在这块显卡上，DS 画面保持 4:3：宽屏画面可能使驱动停止工作。Wii U 和 Deluxe 风格是宽屏的。",
 	"bug.last": "上次游戏没有正常关闭。按 F1 告诉我们。",
+	"card.none": "没有使用你的显卡，所以游戏很慢。显卡太旧，或者缺少驱动程序。",
 	"crash.head": "游戏停止了", "crash.saved": "上次的存档是安全的。按 F1 告诉我们发生了什么。", "crash.again": "重新开始", "crash.menu": "返回菜单",
 }
 
