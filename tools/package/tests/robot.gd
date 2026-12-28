@@ -400,7 +400,7 @@ func do_minigame(_a := "") -> bool:
 	await get_tree().create_timer(2.0).timeout
 	await tap(KEY_ENTER)                     # title
 	await get_tree().create_timer(1.5).timeout
-	for i in 2:
+	for i in 3:                              # one player, Quick Play, Play Together, Minigames
 		await tap(KEY_DOWN)
 		await get_tree().create_timer(0.4).timeout
 	await tap(KEY_ENTER)
