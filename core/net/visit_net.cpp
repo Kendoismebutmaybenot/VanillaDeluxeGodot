@@ -31,7 +31,7 @@ namespace {
 enum { SEATS = 4, HERE_MOST = 3, HOST_BACK = 10, GUEST_BACK = 20, SUMS = 256, WAY_BACK_LONGEST = 18000, FAR_BEHIND = 150 };     // steps
 enum : uint32_t { WHO_HE_IS = VISIT_HERE | VISIT_RIVAL | VISIT_LEADS, HOST_PAD = 0x3fffffu, PAD = 0x7fffu };
 enum : uint8_t { FROM_HOST = 1, FROM_GUEST = 2, GOODBYE = 3, FROM_MATE = 4, MOVED = 5 };
-enum : uint8_t { H_START = 1, H_STANDS = 2, H_TOO_LONG = 4, H_IN = 8, H_NAMES = 16, H_MEMBERS = 32 };
+enum : uint8_t { H_START = 1, H_STANDS = 2, H_TOO_LONG = 4, H_IN = 8, H_NAMES = 16, H_MEMBERS = 32, H_GAP = 64 };
 enum class Bye : uint8_t { Left = 0, Removed, Closed, Lost, LostFight, WonFight };
 enum : uint8_t { NEEDS_START = 0, CATCHES_UP = 1, IS_READY = 2 };
 const Micros PERIOD = 16667, LOST = 2000000, KEEP_LOST = 120000000, COMING = 25000000, TRY = 14000000, NEXT_TRY = 3500000, HOST_LOST = 1500000, AGAIN_ALONE = 15000000, AGAIN = 60000000;
@@ -185,6 +185,7 @@ struct Host {                                 // the host's game, written by the
     int fight = 0, fight_was = 0;             // how the fight of this level ended, visit_fight()
     uint8_t next_id = 1, members = 1;
     uint8_t secret[32] = {};                  // the keys for the ways between the others come from it
+    int moved = -1;                           // our line was cut, and the others have gone on: this one keeps their game
     uint32_t mask() const { return ((1u << count) - 1) << seat; }
 } sHost;
 struct Mate {                                 // visitor: another one in this game
@@ -210,7 +211,7 @@ struct Visit {
     uint32_t start_step = 0;
     std::deque<Rec> rec;
     uint32_t rec_first = 1, have = 0;         // have: newest step of the record, without a gap from rec_first on
-    int seat = -1, count = 1;
+    int seat = -1, count = 1, host_seat = 0;
     bool in = false, stands = false, too_long = false, rival = false, leads = false, display = true, was_in = false;
     std::vector<Stamp> live[SEATS];           // of the others, newer than the record
     std::deque<Stamp> mine;                   // not yet confirmed by the host
@@ -386,8 +387,10 @@ void send_to_guest(int peer, Micros now) {
     const bool too_long = g.phase == NEEDS_START && since > WAY_BACK_LONGEST;
     const bool start = g.phase == NEEDS_START && !too_long && !sHost.start.empty() && sHost.runs;
     const bool names = !start && g.link.out % 20 == 1, members = !start && !names && g.members != sHost.members && g.link.out % 4 == 2;
-    w.u8((start ? H_START : 0u) | (sHost.stands ? H_STANDS : 0u) | (too_long ? H_TOO_LONG : 0u) | (g.seat >= 0 && !g.leaves ? H_IN : 0u) | (names ? H_NAMES : 0u) | (members ? H_MEMBERS : 0u));
+    w.u8((start ? H_START : 0u) | (sHost.stands ? H_STANDS : 0u) | (too_long ? H_TOO_LONG : 0u) | (g.seat >= 0 && !g.leaves ? H_IN : 0u) | (names ? H_NAMES : 0u) | (members ? H_MEMBERS : 0u) |
+         (g.phase != NEEDS_START && sHost.runs && (int32_t) (g.have + 1 - sHost.rec_first) < 0 ? H_GAP : 0u));
     w.u8((uint32_t) (g.seat < 0 ? 0 : g.seat) | (uint32_t) g.count << 2 | (g.rival ? 16u : 0u) | (g.leads ? 32u : 0u));
+    w.u8((uint32_t) sHost.seat);
     w.u32(sHost.base);
     w.u32(g.stamp_in);
     const double clock = sHost.clock_step + (sHost.stands ? 0.0 : (double) (now - sHost.clock_at) / PERIOD);
@@ -675,7 +678,7 @@ void take_from_host(int peer, uint8_t generation, Reader &r, Micros at) {
     bool newest;
     if (!take_head(r, v.link, at, &newest)) return;
     v.gone = 0;
-    const uint32_t flags = r.u8(), seat = r.u8(), base = r.u32(), ack = r.u32(), whole = r.u32(), part = r.u8();
+    const uint32_t flags = r.u8(), seat = r.u8(), host_seat = r.u8(), base = r.u32(), ack = r.u32(), whole = r.u32(), part = r.u8();
     if (r.bad) return;
     std::string names[SEATS];
     if (flags & H_NAMES)
@@ -708,6 +711,7 @@ void take_from_host(int peer, uint8_t generation, Reader &r, Micros at) {
         v.start = start;
         v.start_step = 0;                                            // the game thread reads it
     }
+    if ((flags & H_GAP) && v.phase != NEEDS_START && v.start_step) v.phase = NEEDS_START, v.start.clear(), v.start_step = 0, v.begun = false, sLocal = false;      // away for too long: from the last start
     take_records(r, final);
     if (r.bad) return;
     if (r.u8() == 1) {
@@ -737,7 +741,7 @@ void take_from_host(int peer, uint8_t generation, Reader &r, Micros at) {
             v.in = in, v.was_in |= in, sLocal = false, sShown++;
             v.seat = in ? (int) (seat & 3) : -1, v.count = std::max((int) (seat >> 2 & 3), 1);
         }
-        v.rival = seat & 16, v.leads = seat & 32;
+        v.rival = seat & 16, v.leads = seat & 32, v.host_seat = (int) (host_seat & 3);
         v.clock[v.clocks++ % 48] = whole + part / 256.0 - (double) at / PERIOD;
         if (v.in) see_names(v.names);
     }
@@ -950,6 +954,10 @@ void receive(Micros now) {
         const uint8_t generation = (uint8_t) r.u8();
         if (sRole == Role::Host) {
             if (kind == FROM_GUEST && sGuest[peer].on && !sGuest[peer].leaves && generation <= sGeneration) take_from_guest(peer, r, at);
+            else if (kind == FROM_HOST && sGuest[peer].on && sGuest[peer].lost && (int8_t) (generation - sGeneration) > 0 && sHost.moved != peer) {
+                sHost.moved = peer;           // the display asks whether he wants to go back to them
+                event("moved", sGuest[peer].name);
+            }
         } else if (sRole == Role::Guest && !sVisit.ended) {
             if (kind == FROM_HOST) take_from_host(peer, generation, r, at);
             else if (kind == FROM_MATE) take_from_mate(peer, r, at);
@@ -1309,8 +1317,7 @@ void take_over() {                            // with the lock
     std::vector<Mate> mates;
     const Micros us = now_us();
     for (auto &m : was.mates) if (m.peer >= 0 && m.seat >= 0 && m.lost && m.heard && us - m.heard < 1500000) mates.push_back(m);
-    if (was.peer >= 0) sHub.remove_player(was.peer);
-    for (auto &m : was.mates) { bool stays = false; for (auto &o : mates) stays |= o.id == m.id; if (!stays && m.peer >= 0) sHub.remove_player(m.peer); }
+    if (was.peer >= 0 && was.said_bye) sHub.remove_player(was.peer);
     become_host(was.open, was.rivals, was.partners, was.code);
     sGeneration++;
     auto &h = sHost;
@@ -1328,6 +1335,16 @@ void take_over() {                            // with the lock
         g.phase = IS_READY, g.have = m.have, g.link.heard = us;
         stays |= g.mask();
     }
+    // Those whose line is cut may come back, the old host, too: they hear from now on that the game goes on here
+    auto wait_for = [&](int peer, const Mate *m) {
+        if (peer < 0 || sGuest[peer].on || !sHub.is_on(peer)) return;
+        Guest &g = sGuest[peer];
+        g.on = g.lost = true, g.since = us, g.id = h.next_id++;
+        if (m) memcpy(g.who, m->who, 16), g.name = m->name, g.rival = m->rival, g.leads = m->leads, g.old_seat = m->seat, g.count = m->count;
+        else g.leads = was.partners, g.old_seat = was.host_seat, g.name = was.host_seat >= 0 && !was.names[was.host_seat].empty() ? was.names[was.host_seat] : std::string("Player");
+    };
+    for (auto &m : was.mates) wait_for(m.peer, &m);
+    if (!was.said_bye) wait_for(was.peer, nullptr);
     h.remote = 15 & ~h.mask();
     h.ghosts = h.remote & ~stays;
     if (!h.ghosts) h.ghosts = 0x80;                                  // also then the scheduler has to be told anew
@@ -1497,8 +1514,8 @@ std::string visit_status() {
     if (sRole == Role::Host) {
         int coming = 0, lost = 0;
         for (auto &g : sGuest) coming += g.on && !g.lost && g.seat < 0, lost += g.on && g.lost;
-        add(",\"open\":%d,\"rivals\":%s,\"partners\":%s,\"runs\":%s,\"listed\":%s,\"code\":\"%s\",\"code_known\":%s,\"coming\":%d,\"lost\":%d,\"free\":%d,\"seat\":%d,\"count\":%d,\"keeps_file\":%s,\"visitors\":[", sHost.open, sHost.rivals ? "true" : "false",
-            sHost.partners ? "true" : "false", sHost.runs ? "true" : "false", sList.on_list() ? "true" : "false", sCode.c_str(), sList.code_known() ? "true" : "false", coming, lost, free_seats(), sHost.seat, sHost.count, sKeepsFile ? "true" : "false");
+        add(",\"open\":%d,\"rivals\":%s,\"partners\":%s,\"runs\":%s,\"listed\":%s,\"code\":\"%s\",\"code_known\":%s,\"coming\":%d,\"lost\":%d,\"free\":%d,\"seat\":%d,\"count\":%d,\"keeps_file\":%s,\"moved\":%s,\"visitors\":[", sHost.open, sHost.rivals ? "true" : "false",
+            sHost.partners ? "true" : "false", sHost.runs ? "true" : "false", sList.on_list() ? "true" : "false", sCode.c_str(), sList.code_known() ? "true" : "false", coming, lost, free_seats(), sHost.seat, sHost.count, sKeepsFile ? "true" : "false", sHost.moved >= 0 ? "true" : "false");
         bool first = true;
         for (auto &g : sGuest) {
             if (!g.on || g.seat < 0 || g.leaves) continue;
@@ -1627,6 +1644,26 @@ int visit_net_command(const char *line) {
             sList.find_code(sSeek.code);
         } else sSeek.wish = atoi(rest.c_str()), sList.look(true);
     } else if (word == "display") sVisit.display = rest != "0";
+    else if (word == "back") {                // to the others, who have gone on while our line was cut
+        const int peer = sHost.moved;
+        if (sRole != Role::Host || peer < 0) return 1;
+        const bool partners = sHost.partners;
+        const std::string code = sCode;
+        for (int k = 0; k < HUB_PEERS; k++) if (k != peer) sHub.remove_player(k);
+        for (auto &g : sGuest) g = Guest();
+        sList.end();
+        sBook.close_all();
+        sMail.udp.close();
+        sBookOpen = false;
+        sVisit = Visit();
+        sVisit.peer = peer, sVisit.link.heard = now, sVisit.partners = partners, sVisit.code = code;
+        sLocal = false, sKeepsFile = false;
+        for (auto &n : sSeen) n.clear();
+        sRole = Role::Guest;
+        sHost = Host();
+        ahead_stop();
+        sShown++;
+    }
     else if (word == "alone") { if (sRole == Role::Guest) sVisit.alone = true; }
     else if (word == "leave") {
         close_network(true);

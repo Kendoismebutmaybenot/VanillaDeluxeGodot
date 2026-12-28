@@ -19,6 +19,7 @@
 //   use_code CODE         a room that becomes a game keeps its code
 //   display 0|1           the picture of this PC is not ready: do not let me in yet
 //   alone                 no more waiting for the lost connection: this PC goes on by itself
+//   back                  our line was cut and the others have gone on ("moved"): to them
 //   leave                 the visit or the search ends, or the game is closed for others
 //   book ADDRESS          tests: a made-up address book (tests/book_server.cpp) instead of the real one
 //   cut 0|1               tests: the network cable of this PC is pulled out

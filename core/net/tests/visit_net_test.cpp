@@ -184,6 +184,7 @@ int main(int argc, char **argv) {
             if ((played || host) && s - in_at > stay) { say("leaves"); net_command("visit leave"); break; }
             static double shown;
             if (getenv("VISIT_LOG") && s - shown > 2) shown = s, say(part(all, "talk").c_str());
+            if (part(all, "moved") == "true") say("back to the others"), net_command("visit back");
             if (brief != was) say(brief.c_str()), was = brief;
         }
         if (s > vanish) { say("vanishes"); if (log) fclose(log); fflush(nullptr); TerminateProcess(GetCurrentProcess(), 0); }
