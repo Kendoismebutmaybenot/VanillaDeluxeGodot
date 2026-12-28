@@ -48,6 +48,10 @@ var _known := {}
 var _tiles := PackedInt32Array()
 var _next_camera := Vector2.ZERO
 var _pieces_in_level := false
+var turn := 0.0                 # a ? switch turns the room over: so far now, clockwise
+var last_turn := 0.0
+var turn_middle := Vector2.ZERO      # around this place, level pixels, y down
+var mirror := 0.0               # then the copy of the room is shown that lies so far to the right in the level
 
 
 func update(core: RefCounted) -> void:
@@ -71,6 +75,11 @@ func update(core: RefCounted) -> void:
 		room = Vector2(c[10], c[11])
 		last_room = Vector2(c[14], c[15]) if c.size() > 15 else room
 		cut = info[1] & Flag.CUT != 0
+		var turned := c[16] * TAU / 65536.0 if c.size() > 18 else 0.0
+		last_turn = turn if turned >= turn and turned > 0.0 else turned
+		turn = turned
+		turn_middle = Vector2(c[17], c[18]) if c.size() > 18 else Vector2.ZERO
+		mirror = c[19] if c.size() > 19 else 0.0
 		objects = lists.get("w_object", PackedInt32Array())
 	elif state.size() > State.Y:
 		scene = state[State.SCENE]

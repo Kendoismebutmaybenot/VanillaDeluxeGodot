@@ -498,12 +498,12 @@ static void pack_wide(LinkFrame *f, const WideFrame *w) {
                               w->tile_x, w->tile_y, w->tile_cols, w->tile_rows, w->change_count, w->object_count, w->sprite_count, w->band_count};
     if (int32_t *o = ints(f, "w_info", 17)) memcpy(o, info, sizeof info);
     // w_camera: x, y, last x, last y, zoom, last zoom, left, right, top, bottom, room left, room right, shake x, shake y,
-    // last room left, last room right
-    if (double *o = (double *) host_array(f, "w_camera", LINK_F64, 16)) {
+    // last room left, last room right, turn, its middle x, y, mirror
+    if (double *o = (double *) host_array(f, "w_camera", LINK_F64, 20)) {
         const WideCamera &c = w->camera;
-        const double v[16] = {px(c.x), px(c.y), px(c.prev_x), px(c.prev_y), px(c.zoom), px(c.prev_zoom), px(c.left), px(c.right), px(c.top),
+        const double v[20] = {px(c.x), px(c.y), px(c.prev_x), px(c.prev_y), px(c.zoom), px(c.prev_zoom), px(c.left), px(c.right), px(c.top),
                               px(c.bottom), px(c.free_left), px(c.free_right), (double) c.shake_x, (double) c.shake_y,
-                              px(c.prev_free_left), px(c.prev_free_right)};
+                              px(c.prev_free_left), px(c.prev_free_right), (double) c.turn, (double) c.turn_x, (double) c.turn_y, (double) c.mirror};
         memcpy(o, v, sizeof v);
     }
     // w_tile: per cell tile number, block | flags << 8, behaviour

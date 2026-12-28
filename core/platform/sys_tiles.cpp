@@ -21,10 +21,11 @@ enum { LEVEL = 3, MORE = 256 };   // pixels more than the DS picture on each sid
 // numbers stay. 1 P switch, 2 ! switch, 4 the lasting ! switch, 8 belts run the other way, 0x10 0x20 0x40 stairs of a haunted house are there.
 // Returns how many numbers there are, 0 without a level or when they do not fit.
 extern "C" int wide_level_tiles(int32_t *out, int room);  // sys_wide.cpp, -1 = no lists
+extern "C" s32 room_mirror(void);                          // the same: a room that is turned over is another place of the level
 extern "C" int level_tiles_now(int32_t *out, int room) {
     if (gCurrentKind != LEVEL || gTileMapView == NULL || gTilePages[0] == NULL || GetObjectBySlot(gCurrentSlot) == NULL) return 0;
     const s32 slot = gCurrentSlot;
-    const s32 left = ((gViewLeft[slot] >> 12) - MORE) >> 4, top = ((gViewTop[slot] >> 12) >> 4) - 1;
+    const s32 left = ((gViewLeft[slot] >> 12) + room_mirror() - MORE) >> 4, top = ((gViewTop[slot] >> 12) >> 4) - 1;
     const s32 cols = ((gViewWidth[slot] >> 12) + 2 * MORE) / 16 + 2, rows = (gViewHeight[slot] >> 12) / 16 + 3;
     if (cols <= 0 || rows <= 0 || 5 + cols * rows > room) return 0;
     out[0] = left, out[1] = top, out[2] = cols, out[3] = rows;

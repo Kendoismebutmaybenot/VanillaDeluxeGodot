@@ -44,7 +44,7 @@ func open(from: HdCourse, style := HdTheme.DEFAULT) -> void:
 	var cells := _with_sides(is_ground)
 	ground.ids = cells
 	ground.pictures = course.pictures
-	ground.seen = course.views
+	ground.seen = course.views + course.turned
 	add_child(ground)
 	var values := _soil()
 	ground.build(cells, values, is_ground, look)
@@ -183,6 +183,20 @@ func look_at_view(camera: Vector3, time: float) -> void:
 	background.look_at_view(camera, time)
 	if props: props.look_at_view(time)
 	for name in ["coin", "mark", "gold"]: look.material(name).set_shader_parameter("clock", time)
+
+
+## A ? switch turns the whole room over (castles of World 8). The distance stays, as on the DS. 0 = as always. mirror: the game shows the copy
+## of the room that lies so far to the right.
+var _turned := {}               # child -> its own place
+func turn(angle: float, middle: Vector3, mirror := 0.0) -> void:
+	if angle == 0.0 and mirror == 0.0 and _turned.is_empty(): return
+	var by := Transform3D(Basis(Vector3.BACK, -angle), Vector3.ZERO)
+	var around := Transform3D(Basis.IDENTITY, middle) * by * Transform3D(Basis.IDENTITY, -middle - Vector3(mirror, 0, 0))
+	for c in get_children():
+		if not c is Node3D or c == background or c.has_meta("far"): continue
+		if not _turned.has(c): _turned[c] = c.transform
+		c.transform = around * _turned[c]
+	if angle == 0.0 and mirror == 0.0: _turned.clear()
 
 
 ## Material for a full screen rectangle over the finished picture, null when the style needs none.

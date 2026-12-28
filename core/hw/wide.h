@@ -61,6 +61,9 @@ typedef struct WideCamera {
     // The same with fraction, and one frame earlier. Blend these like x and y, else the view shakes at the end of a zone.
     wide_fx free_left, free_right, prev_free_left, prev_free_right;
     int16_t shake_x, shake_y;        // DS pixels, already inside x and y
+    // A ? switch in the castles of World 8 turns the whole room over: so far now (65536 = once around, clockwise), around this place
+    int32_t turn, turn_x, turn_y;    // level pixels
+    int32_t mirror;                  // and then the game shows the copy of the room that lies so many level pixels to the right. 0 = not turned over
 } WideCamera;
 
 // ---------------------------------------------------------------- tiles: 16 x 16 level pixels

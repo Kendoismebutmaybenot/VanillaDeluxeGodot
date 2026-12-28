@@ -396,6 +396,12 @@ static s32 steady(s32 side, s32 stop, BOOL now) {
     return sKept.stop[side];
 }
 
+// Beside each room that can be turned over lies the same room turned over, and the game shows it in place of the other one
+extern "C" s32 room_mirror(void) {
+    const TileMapView *view = gTileMapView;
+    return view != NULL && view->mBg2Screens[gCurrentSlot].mScreenIndex == BG2_SCREEN_INDEX_MIRRORED ? view->mMirrorWidth : 0;
+}
+
 static void read_camera(WideSide *side) {
     const s32 slot = gCurrentSlot;
     WideCamera *c = &side->camera;
@@ -408,6 +414,8 @@ static void read_camera(WideSide *side) {
     c->left = gSlotRectLeftRightFixed[slot][0], c->right = gSlotRectLeftRightFixed[slot][1];
     c->top = -gSlotRectTopBottomNegatedFixed[slot][0], c->bottom = -gSlotRectTopBottomNegatedFixed[slot][1];
     c->shake_x = gSlotShakeOffsetsX[slot] >> 12, c->shake_y = gSlotShakeOffsetsY[slot] >> 12;
+    c->turn = view->mRotationAngle, c->turn_x = view->mSlotViews[slot].mViews[0].mCenterX, c->turn_y = view->mSlotViews[slot].mViews[0].mCenterY;
+    c->mirror = room_mirror();
 
     const u32 key = gCurrentFlatItemIndex << 16 | view->mRegionIndex[slot] | (gRegionPartNumber[slot] << 8);
     BOOL fresh = !sKept.hadLevel || key != sKept.levelKey || gRegionMovePending[slot] != 0 || gMirrorTransitionState >= 4;

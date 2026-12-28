@@ -13,6 +13,7 @@ var cells := {}          ## Vector2i -> tile id
 var behaviour := {}      ## tile id -> the game's tile value (0 = not solid)
 var tileset := ""        ## name of the ground tileset, "nohara" for grassland
 var views: Array[Rect2i] = []  ## camera areas in level pixels
+var turned: Array[Rect2i] = []  ## rooms lying turned over beside the real one: a ? switch turns that one over, and these are shown (World 8)
 var start := Vector2(-1, -1)   ## where the level begins, level pixels, y down. x -1 = not known
 var back := -1           ## picture numbers of the two backgrounds
 var front := -1
@@ -52,6 +53,7 @@ static func open(area: String, files: Callable, tables: Callable) -> HdCourse:
 	if doors.size() >= 20: c.start = Vector2(doors.decode_u16(0), doors.decode_u16(2))
 	c.models = _models_of(block.call(6), c.start)
 	c._place(files.call("/course/%s_bgdat.bin" % area))
+	c._find_turned()
 	c.behaviour[2001] = 0x80000   # HdFeed.RED_BLOCK
 	c.behaviour[2002] = 0x20004   # HdFeed.BLUE_COIN
 	if c.tileset == "obakeyasiki":   # steps that only a switch brings: the game takes them away at the start
@@ -86,6 +88,20 @@ static func from_tiles(name: String, at: Vector2i, cols: int, ids: PackedInt32Ar
 		c.cells[at + Vector2i(i % cols, i / cols)] = ids[i]
 		if values[i]: c.behaviour[ids[i]] = values[i]
 	return c
+
+
+## A camera area with exactly the same solid cells once more beside it, turned over, where no camera goes.
+func _find_turned() -> void:
+	for v in views:
+		var other := Rect2i(v.position + Vector2i(v.size.x, 0), v.size)
+		if v.size.x > 1024 or views.any(func(w: Rect2i) -> bool: return w.intersects(other)): continue
+		var from := v.position / 16; var size := v.size / 16
+		var same := 0; var all := 0
+		for y in size.y: for x in size.x:
+			var here := cells.has(from + Vector2i(x, y))
+			if here: all += 1
+			if here and cells.has(from + Vector2i(size.x * 2 - 1 - x, size.y - 1 - y)): same += 1
+		if all > 20 and same * 10 >= all * 9: turned.append(other)
 
 
 ## A level that is a ring sideways: its ends are laid on again on the other side, as far as a wide picture can look.

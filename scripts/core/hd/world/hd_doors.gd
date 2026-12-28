@@ -49,7 +49,7 @@ func _show(feed: HdFeed, name: String, row: int, m: PackedInt32Array) -> void:
 	var now := feed.piece_offset(false)
 	var last := feed.piece_offset(true)
 	var root := _bone(f, first * 24, now)
-	var kind := _kind_at(Vector2(root.origin.x, root.origin.y), name)
+	var kind := _kind_at(Vector2(root.origin.x + feed.mirror, root.origin.y), name)
 	_put(feed, [m[row * MODEL + 2], "hole"], "hole %d %d" % [int(door[1]), int(door[2])], root, _bone(f, first * 24 + 12, last), m[row * MODEL + 5] != 0, -1.5)
 	for leaf: Array in door[0]:
 		var o := (first + int(leaf[0])) * 24
