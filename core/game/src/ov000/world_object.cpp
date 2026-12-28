@@ -1,3 +1,4 @@
+#include "coop.h"  // PORT: open games
 #include "ov000/world_object.h"
 #include "ov000/course_scene.h"
 #include "fixed12.h"
@@ -370,7 +371,7 @@ SlotPlayer *FindNearest(s32 goalColumn, s32 goalRow, s32 *outColumn, s32 *outRow
     SlotPlayer *nearest = NULL;
     for (i = 0; i < GetSlotCount(); i++) {
         SlotPlayer *object = GetObjectBySlot(i);
-        if (object != NULL) {
+        if (object != NULL && !visit_nobody(i)) {  // PORT: open games
             s32 x = (object->mPos.x + object->mCenterOffset.x >> 12) - goalColumn;
             s32 y = (object->mPos.y + object->mCenterOffset.y >> 12) - goalRow;
             s32 distanceSquared = x * x + y * y;
@@ -407,7 +408,7 @@ SlotPlayer *FindNearestWrapped(s32 goalColumn, s32 goalRow, s32 *outColumn, s32 
     smallestDistanceSquared = 0x7fffffff;
     for (i = 0; i < GetSlotCount(); i++) {
         object = GetObjectBySlot(i);
-        if (object != NULL) {
+        if (object != NULL && !visit_nobody(i)) {  // PORT: open games
             wrapMask = gWrapMask;
             y = (object->mPos.y + object->mCenterOffset.y) >> 12;
             halfPeriod = (wrapMask + 1) / 2 >> 12;

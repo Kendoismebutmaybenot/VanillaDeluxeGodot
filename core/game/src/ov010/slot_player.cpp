@@ -3039,7 +3039,7 @@ BOOL SlotPlayer::AdvancePeaPlantEntrance(s32 funcArgument) {
             StartAnm(PLAYER_ANIMATION_PEA_PLANT, 0, 0, 0x1800, 0);
             mActionFuncTimer = 0x3c;
             SetupPeaPlantEntrance();
-            CreateWithStartValuesAtPosition(&mPos);
+            if (!visit_nobody(mOwnerSlot)) CreateWithStartValuesAtPosition(&mPos);  // PORT: open games
             BlockActions();
             break;
         case -1:
@@ -16489,6 +16489,7 @@ s32 SlotPlayer::TryInitOnCreate() {
         slotPlayer->RequestSoundForCurrentSlot(2);
         slotPlayer->SetInvincibleDrawFlag();
     }
+    visit_created(slotPlayer);  // PORT: open games
     if ((slotPlayer->mActionFlags & PLAYER_FLAG_HIDDEN) != 0) {
         slotPlayer->mIsVisible = 0;
     } else {

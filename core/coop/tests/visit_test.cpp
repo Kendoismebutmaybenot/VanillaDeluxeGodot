@@ -23,6 +23,9 @@
 //                        number is written before each one, so a crash or an endless loop has a name (fuzz_visit.py runs many of these)
 //   --keep               no more restarts once the game is open: the same game must come out, turn by turn
 //   --missing            names the variables that a restart does not bring back, apart from the heap
+//   --things             prints every object of a level when it appears, and what is there at the end
+//   --put X Y FROM TO SPEED X Y FROM TO SPEED   holds the host at two places of the level, one after the other. 0 0 0 0 0 = no second one
+//   --entrance N         with --level: comes in here
 //   --verbose
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -267,7 +270,7 @@ int main(int argc, char **argv) {
     static void *const bots = calloc(1, coop_bot_memory(nullptr));
     coop_bot_memory(bots);
     int steps = 6000, open = 1, back = 0, every = 0, join = -1, deluxe = 0, describe = -1;
-    bool verbose = false, profile = false;
+    bool verbose = false, profile = false, things = false;
     std::string logPath, savePath, prefix, joinPath, replay, startsPath, fuzzPath;
     uint32_t fuzzSeed = 0;
     int fuzzCount = 0, fuzzSteps = 0;
@@ -302,6 +305,10 @@ int main(int argc, char **argv) {
         else if (a == "--missing") visit_looks = missing;
         else if (a == "--keep") visit_keeps = 1;
         else if (a == "--verbose") verbose = true;
+        else if (a == "--things") things = true;
+        else if (a == "--luck") sRandom = strtoul(next(), nullptr, 0);   // other random buttons
+        else if (a == "--entrance") hw_level_override[4] = atoi(next());
+        else if (a == "--put") for (int k = 0; k < 10; k++) hw_place[k] = atoi(next());   // two places, see platform.h
         else return fprintf(stderr, "unknown option %s\n", a.c_str()), 1;
     }
     const std::vector<uint8_t> rom = load(argv[1]);
@@ -375,6 +382,13 @@ int main(int argc, char **argv) {
             sScene = state_scene(), sSince = state_turn(), levels += sScene == 3;
             if (verbose) printf("step %d: scene %d\n", n, sScene);
         }
+        if (things && state_scene() == 3) {
+            static StateObject o[1000];
+            static std::map<uint32_t, bool> known;
+            for (int i = 0, m = state_objects(o, 1000); i < m; i++)
+                if (o[i].kind > 21 && !known[o[i].id]) known[o[i].id] = true, printf("thing %d %d %x %d %d\n", state_turn(), o[i].kind, o[i].param, o[i].x >> 12, o[i].y >> 12);
+        }
+        if (things && getenv("VD_KIND") && state_scene() == 3 && state_turn() % (atoi(getenv("VD_KIND")) == 21 ? 4 : 20) == 0) { static StateObject o[1000]; for (int i = 0, m = state_objects(o, 1000); i < m; i++) if ((o[i].kind > 21 || atoi(getenv("VD_KIND")) == 21) && (o[i].kind == atoi(getenv("VD_KIND")) || !atoi(getenv("VD_KIND")))) printf("at %d %d %d %d\n", state_turn(), o[i].x >> 12, o[i].y >> 12, o[i].kind); }
         int tries, ended;
         const int r = visit_fight(&tries, &ended), now = (r + 1) * 100 + tries * 10 + ended;
         if (now != fought) {

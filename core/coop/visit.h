@@ -29,6 +29,7 @@ extern int visit_on;             // this game is open. Never changes within a sc
 void visit_input(const uint32_t pad[4]);
 
 int visit_here(int slot);        // somebody plays him. Always 1 when the game is not open
+int visit_nobody(int slot);      // an empty place while others play: enemies do not look at it
 int visit_guest(int slot);       // he is there, but his progress does not count: a visitor, friend or rival
 int visit_first(void);           // the first of those who lead. When nobody is left who does: the first who is there
 int visit_rival(int slot);
@@ -51,6 +52,7 @@ int visit_waits(void);                                     // core_restart: it i
 void visit_boot(void);
 int visit_map_again(void);                                 // the map waits for buttons: 1 = it goes away now and comes back open
 int visit_after_player(void *player);                      // 1 = he is not there, nothing else to do for him
+void visit_created(void *player);        // at the end of his creation
 int visit_contact(void *first, void *second);              // -1 = the rules for friends, 0 = done, 1 = the original's rules for two
 int visit_ball(int from, int to);                          // a fireball: 1 = it hits him
 int visit_spares(int slot);                                // 1 = this loss costs no life

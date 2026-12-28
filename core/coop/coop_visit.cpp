@@ -96,6 +96,7 @@ static s32 sLeft[PLACES];            // steps since he has left: he floats away
 // ---------------------------------------------------------------- who is there
 int visit_here(int slot) { return !visit_on || (slot >= 0 && slot < PLACES && (sHere >> slot & 1) != 0); }
 int visit_leads(int slot) { return !visit_on || (slot >= 0 && slot < PLACES && (sHere & sLead) >> slot & 1); }
+int visit_nobody(int slot) { return visit_on && sHere != 0 && slot >= 0 && slot < PLACES && (sHere >> slot & 1) == 0; }
 int visit_guest(int slot) { return visit_on && slot >= 0 && slot < PLACES && (sHere & ~sLead) >> slot & 1; }
 int visit_rival(int slot) { return visit_guest(slot) && (sRival >> slot & 1) != 0; }
 int visit_alone(void) { return visit_on && (sHere & (sHere - 1)) == 0; }
@@ -215,6 +216,15 @@ BOOL SlotPlayer::AdvanceVisitAway(s32 unused) {
             break;
     }
     return TRUE;
+}
+
+// A level begins: an empty place is away from the first step on. It was so only after its first turn, and while the picture opened a Toad stood
+// beside a host who plays alone
+void visit_created(void *player) {
+    SlotPlayer *p = (SlotPlayer *) player;
+    if (!visit_nobody(p->mOwnerSlot)) return;
+    sLeft[p->mOwnerSlot] = 0;
+    p->SetActionFunc(&SlotPlayer::AdvanceVisitAway, 0);
 }
 
 int visit_after_player(void *player) {

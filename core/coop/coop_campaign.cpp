@@ -261,6 +261,7 @@ void coop_views_shared(void) {
         gZoom[i] = gZoom[0];
         gHorizontalScrolls[i] = gHorizontalScrolls[0];
         gVerticalScrolls[i] = gVerticalScrolls[0];
+        gSlotViewVelocity[i] = gSlotViewVelocity[0];  // fish, crows and Lakitu go along with the picture: with the speed of an own one they raced away
     }
 }
 }
