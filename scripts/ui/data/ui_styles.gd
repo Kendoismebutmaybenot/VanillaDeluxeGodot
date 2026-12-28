@@ -23,8 +23,8 @@ const COLOURS := [Color8(40, 150, 60), Color8(40, 120, 220), Color8(30, 160, 200
 const FIRST := [
 	{"graphics": 0, "layout": 4, "picture": 0, "classic": 0, "wall": 0},
 	{"graphics": 0, "layout": 0, "picture": 0, "classic": 2, "wall": 0},
-	{"graphics": 1, "layout": 0, "picture": 0, "classic": 0, "wall": 0, "scenery": "N_wiiu"},
-	{"graphics": 1, "layout": 0, "picture": 0, "classic": 0, "wall": 0, "scenery": "clean"},
+	{"graphics": 1, "layout": 0, "picture": 0, "classic": 2, "wall": 0, "scenery": "N_wiiu"},
+	{"graphics": 1, "layout": 0, "picture": 0, "classic": 2, "wall": 0, "scenery": "clean"},
 	{"graphics": 0, "layout": 0, "picture": 0, "classic": 0, "wall": 1}]
 
 
