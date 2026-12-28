@@ -37,9 +37,11 @@ extern "C" int snprintf(char *out, __SIZE_TYPE__ size, const char *format, ...);
 extern "C" void state_place(void) {
     if (hw_place[3] == 0 || gCurrentKind != 3 || (s32) gCourseFrames < hw_place[2] || (s32) gCourseFrames > hw_place[3] || GetObjectBySlot(0) == NULL) return;
     SlotPlayer *p = GetObjectBySlot(0);
-    // Flies there, 7 pixels per step: what the camera passes in one jump is never created
+    // Flies there, 7 pixels per step: what the camera passes in one jump is never created. Faster ways jump over pipes and walls,
+    // and the last 320 pixels are slow again
     s32 dx = (hw_place[0] << 12) - p->mPos.x, dy = (-hw_place[1] << 12) - p->mPos.y;
-    dx = dx > 0x7000 ? 0x7000 : dx < -0x7000 ? -0x7000 : dx, dy = dy > 0x7000 ? 0x7000 : dy < -0x7000 ? -0x7000 : dy;
+    const s32 most = (hw_place[4] > 0 && (dx > 320 << 12 || dx < -(320 << 12)) ? hw_place[4] : 7) << 12;
+    dx = dx > most ? most : dx < -most ? -most : dx, dy = dy > most ? most : dy < -most ? -most : dy;
     p->mPos.x += dx, p->mPos.y += dy, p->mVelocity.x = p->mVelocity.y = 0, p->mInvulnerableTimer = 60;
 }
 
@@ -51,7 +53,7 @@ static SlotPlayer *player_of(u32 slot) {
 extern "C" {
 
 int hw_level_override[5] = {-1, 0, 0, -1, -1};
-int hw_place[4];
+int hw_place[5];
 
 int state_scene(void) { return gCurrentKind; }
 int state_turn(void) { return gElapsedFrames; }

@@ -74,13 +74,17 @@ func step(feed) -> void:
 			if far < how:
 				how = far
 				best = b
-		if best: best.group.append(r)
+		if best:
+			best.group.append(r)
+			r.small = best.name.begins_with("s")      # there is only one cap: it is as large as the head it came from
 	var state: PackedInt32Array = l.get("state", PackedInt32Array())
 	var power := map_power if not flat else state[POWER] if state.size() > POWER else 0
 	var powers := {}                  # several players: object -> what he wears
 	var together: PackedInt32Array = l.get("coop_who", PackedInt32Array()) if flat else PackedInt32Array()
 	for i in range(0, together.size() - 3, 4): powers[together[i]] = together[i + 2]
 	for b in bodies: b.power = powers.get(m[b.row * MODEL + 2], power)
+	for b in bodies:
+		if Library.entry(b.name).get("player", 0) == 1: _call_spare("luigi" if b.name.contains("luigi") else "mario")
 	if together.size() > 8: _call_toads(l.has("deluxe") and l.deluxe.size() > 0)
 	var skins := _skins_of(l, bodies) if flat else {}      # on the map the palettes of the forms share one number
 	var suits: Dictionary = Frozen.rows(l, Frozen.PLAYER)       # Deluxe game mode: what the fire form really is
@@ -116,8 +120,11 @@ func step(feed) -> void:
 		var now := _shift(feed, b.now.origin.z, false) if flat else Vector3.ZERO; var last := _shift(feed, b.last.origin.z, true) if flat else Vector3.ZERO
 		if feed.inside.has(m[b.row * MODEL + 2]): now += feed.inside[m[b.row * MODEL + 2]]; last += feed.inside[m[b.row * MODEL + 2]]
 		for r in b.group:
+			if r.name in ["mario_cap", "luigi_cap"] and Library.Table.SUITS.get(r.get("suit", 0), {}).has("mario_head_nocap"):
+				hide[r.row] = true            # he wears a helmet, and keeps it on
+				continue
 			used[r.key] = used.get(r.key, 0) + 1
-			var id := "%s|%d" % [r.key, used[r.key]]
+			var id := "%s|%d%s" % [r.key, used[r.key], "|small" if r.get("small", false) and r.name.ends_with("_cap") else ""]
 			hide[r.row] = true; r.id = id
 			if r.live:
 				var part_now := now; var part_last := last
@@ -159,6 +166,21 @@ func step(feed) -> void:
 	for i in range(0, q.size(), 20):
 		if hide.has(q[i + 10]): q[i + 6] = 4      # a kind that HdPieces leaves out
 	l.d3_batch = q
+
+
+# What a player needs later: his other size, the head without a cap and the cap (at every goal), and how he loses a life. Read one after the
+# other while he plays. Read only when the game asks for them, the DS figure stood there for a second (report of 27 Dec).
+const SPARE := {
+	"mario": ["small_head_nocap", "mario_head_nocap", "mario_cap", "mario_model", "mario_head_cap", "small_model", "small_head_cap", "s_m_dead_head", "m_dead_head", "m_dead_head_n"],
+	"luigi": ["s_luigi_head_noc", "luigi_head_nocap", "luigi_cap", "luigi_model", "luigi_head_cap", "s_luigi_model", "s_luigi_head_c", "s_l_dead_head", "l_dead_head", "l_dead_head_n"],
+}
+var _spare := {}
+func _call_spare(who: String) -> void:
+	var n: int = _spare.get(who, 0)
+	if n >= SPARE[who].size() or library.find(SPARE[who][0]).is_empty(): return
+	if n > 0 and not library.is_ready(SPARE[who][n - 1]): return
+	library.prepare(SPARE[who][n])
+	_spare[who] = n + 1
 
 
 # Reads the Toads as soon as more than two play, one after the other
@@ -301,7 +323,7 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 		elif not body:                      # heads and caps were made in the size of their body
 			if e.has("rounded"): by = 1.0
 			elif e.get("solo", 0): by = 1.0 / library.fit(r.key).basis.x.x
-			else: by = 0.9834 if r.name.begins_with("s_") or r.name.begins_with("small") else 1.8
+			else: by = 0.9834 if r.name.begins_with("s_") or r.name.begins_with("small") or r.name.ends_with("_cap") and not e.has("bone") and r.get("small", false) else 1.8
 		c.setup(library._models[r.key], ds.data, not body and not r.enemy and not e.has("rounded"), by, Library.Table.SAME_BONES.get(r.name, {}).get("names", {}))
 		add_child(c)
 		_parts[id] = {"character": c, "live": true, "look": ""}

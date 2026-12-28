@@ -169,7 +169,7 @@ int main(int argc, char **argv) {
         }
     // VD_PLACE=x,y,from,to holds Mario at this place of the level (DS pixels) during these steps of it
     if (const char *place = getenv("VD_PLACE"))
-        for (int i = 0; i < 4 && *place; i++) {
+        for (int i = 0; i < 5 && *place; i++) {
             hw_place[i] = (int) strtol(place, (char **) &place, 10);
             if (*place == ',') place++;
         }
