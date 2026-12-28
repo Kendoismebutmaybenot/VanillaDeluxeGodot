@@ -487,7 +487,13 @@ extern "C" void wide_layer_pixels(int layer, int x, int y, int w, int h, uint32_
         int row = y + j - k.y0;
         if (o.wrap) row = floordiv(row, o.h) * -o.h + row;
         if (row >= 0 && row < k.h && x >= 0 && x + w <= k.w) memcpy(out + j * pitch, k.px.p + (size_t) row * (size_t) k.w + x, (size_t) w * 4);
-        else gfx2d_bg_pixels(&f.l, layer, x, y + j, w, 1, out + j * pitch, pitch);
+        else if (row >= 0 && row < k.h && o.wrap && k.w == o.w) {  // over the border and on at the other side. The video memory is no longer what it was
+            for (int i = 0, from = x - floordiv(x, k.w) * k.w; i < w; from = 0) {
+                const int count = imin(w - i, k.w - from);
+                memcpy(out + j * pitch + i, k.px.p + (size_t) row * (size_t) k.w + from, (size_t) count * 4);
+                i += count;
+            }
+        } else gfx2d_bg_pixels(&f.l, layer, x, y + j, w, 1, out + j * pitch, pitch);
     }
 }
 

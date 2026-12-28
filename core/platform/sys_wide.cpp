@@ -786,6 +786,25 @@ static s32 shown_sprites(const void *oam) {
     return n;
 }
 
+// The hills behind the first level have Peach's castle in the first 256 dots of their picture, and only once: when the camera has passed it, the
+// game puts hills there (RefreshBg3ParallaxAndSwapHalves). The DS never sees that moment, a wide picture did: two hills stood there at once
+// at its right edge, and at the left one a piece of the castle was gone (video of 28 Dec). No column is seen twice at the same time, so for
+// this picture each one gets what belongs to the place nearest to the view. back: what was there, for the way back.
+enum { CASTLE_HILLS = 8, HALF_COLS = 32, HALF_ROWS = 32 };
+static BOOL once_only(const WideSide *side, u16 *back, BOOL put) {
+    const u16 *saved = (const u16 *) gSavedBg3ScreenBySlot[gCurrentSlot];
+    if (!(side->flags & WIDE_LEVEL) || side->scene != gCurrentKind || side->art[3] != CASTLE_HILLS || saved == NULL) return FALSE;
+    u16 *map = (u16 *) G2_GetBG3ScrPtr() + HALF_ROWS * HALF_COLS * 2;
+    const s32 at = side->bg_x[3] >> 12;
+    for (s32 row = 0; row < HALF_ROWS; row++)
+        for (s32 col = 0; col < HALF_COLS; col++) {
+            u16 *entry = &map[row * HALF_COLS * 2 + col], *old = &back[row * HALF_COLS + col];
+            if (put) *old = *entry, *entry = saved[row * HALF_COLS * 2 + col + (col * 8 + 132 > at ? 0 : HALF_COLS)];
+            else *entry = *old;
+        }
+    return TRUE;
+}
+
 extern "C" void wide_frame_done(int pictures) {
     if (wide_wanted < 256) {
         if (sKept.lastShown != 0) wide_reset();
@@ -811,7 +830,10 @@ extern "C" void wide_frame_done(int pictures) {
         memset(f->side.spr_kind, 0, sizeof f->side.spr_kind), memset(f->side.spr_part, 0, sizeof f->side.spr_part);
     } else memcpy(hw_oam, f->oam, sizeof sKept.oam);
     for (s32 i = 0; i < f->patches; i++) sKept.map[i] = map[f->patch[i] >> 16], map[f->patch[i] >> 16] = f->patch[i];
+    static u16 half[HALF_ROWS * HALF_COLS];
+    const BOOL halves = once_only(&f->side, half, TRUE);
     wide_capture(0, &f->side, plain);
+    if (halves) once_only(&f->side, half, FALSE);
     for (s32 i = 0; i < f->patches; i++) map[f->patch[i] >> 16] = sKept.map[i];
     memcpy(hw_oam, sKept.oam, sizeof sKept.oam);
 }
