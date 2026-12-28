@@ -150,6 +150,19 @@ func test_sprites_when_the_camera_steps_back() -> void:
 		check(r.size() == 1 and (r[0] as Rect2).is_equal_approx(Rect2(184, -116, 32, 32)), "a flat sprite keeps its size and place in the level when the camera steps back: %s" % [r])
 
 
+## Low quality takes things away from a style, but it must not put a number where the style keeps a table: Storybook and Anime Sky then
+## had no grass at all.
+func test_every_style_at_low_quality() -> void:
+	var was := HdTheme.low_detail
+	for style in HdTheme.styles():
+		HdTheme.low_detail = false; var full = HdTheme.open(["base"], style).get_at("grass.rows")
+		HdTheme.low_detail = true; var low = HdTheme.open(["base"], style).get_at("grass.rows")
+		check((full is Array) == (low is Array), "%s has the same kind of grass at Low quality" % style)
+		if full is Array and low is Array:
+			check(low.size() == full.size() and low[0].size() == full[0].size() and low[0][1] < full[0][1], "%s: as many layers of grass, with fewer blades" % style)
+	HdTheme.low_detail = was
+
+
 ## Mega Mario knocks a pipe away: the game puts a torn end where the rest of it stands, and stones where the goal pole was. In the 3D
 ## styles there was only a hole in the ground.
 func test_what_mega_mario_leaves() -> void:

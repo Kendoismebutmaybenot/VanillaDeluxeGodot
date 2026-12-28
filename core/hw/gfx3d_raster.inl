@@ -339,6 +339,7 @@ void decode_compressed(Texture &t) {
 
 // The three suits of the Deluxe mode are worn like the fire suit. Its colours stand 512 bytes behind the usual ones in the same file, so
 // what is red or green there and white here is the cloth of cap and shirt: it gets the colour of the suit. Gloves, face and trousers stay.
+// The cap in his hand at the goal is a model of its own with 16 colours: there the white ones stand 32 bytes behind (gCapPaletteOffsetByRow).
 // 1: light blue for ice, 2: orange for the propeller, 3: brown for the acorn. rgb6 as in the table of decode_plain.
 u32 suit_cloth(u16 usual, u16 fire, int suit) {
     static const u8 COLOUR[3][3] = {{15, 27, 31}, {31, 15, 1}, {23, 13, 5}};
@@ -363,10 +364,11 @@ void decode(Texture &t) {
     u32 lut[256];
     if (PAL_ENTRIES[fmt]) {
         u32 base = pal_base(t), alpha = fmt == 1 || fmt == 6 ? 0 : 31u << 24;
-        const int suit = fmt == 4 && base >= 512 ? (int) (t.pal >> 18 & 3) : 0;
+        const u32 back = fmt == 4 ? 512 : 32;
+        const int suit = (fmt == 4 || fmt == 3) && base >= back ? (int) (t.pal >> 18 & 3) : 0;
         for (u32 i = 0; i < PAL_ENTRIES[fmt]; i++) {
             const u16 c = pal16(base + i * 2);
-            lut[i] = (suit ? suit_cloth(pal16(base - 512 + i * 2), c, suit) : rgb6(c)) | alpha;
+            lut[i] = (suit ? suit_cloth(pal16(base - back + i * 2), c, suit) : rgb6(c)) | alpha;
         }
         if (alpha && (t.tex & 0x20000000)) lut[0] &= 0xffffff;  // colour 0 is transparent (wire frames still show it)
         if (fmt == 1)

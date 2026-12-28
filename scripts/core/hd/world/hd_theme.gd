@@ -47,7 +47,10 @@ static func open(names: Array, style := DEFAULT) -> HdTheme:
 		if t.data.get(k) is Dictionary: _mix(t.data, t.data[k])
 	if low_detail:
 		var had_finish: bool = t.get_at("materials.finish") != null
+		var own_rows = t.get_at("grass.rows")
 		_mix(t.data, _read("detail_low"))
+		# Storybook and Anime Sky have a table there, one line for each layer of their grass: it stays, with fewer blades in every layer
+		if own_rows is Array: t.data.grass.rows = own_rows.map(func(row: Array) -> Array: return [row[0], row[1] * 0.6] + row.slice(2))
 		if not had_finish: t.data.materials.erase("finish")
 	return t
 
