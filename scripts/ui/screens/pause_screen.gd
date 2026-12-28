@@ -5,6 +5,10 @@ extends UiScreen
 
 
 const ROW := 66.0
+const WIDE := 440.0              # a button that has a line for itself
+const HALF := 366.0              # one of two beside each other
+const GAP := 26.0
+const ONE_COLUMN := 5            # more buttons than that stand in two columns below the first one, else they lie too close together
 var row := ROW
 var note := 0.0                  # height of the line above the window, with others in the game
 
@@ -29,7 +33,7 @@ func build() -> void:
 		list.insert(1, ["join", Color8(30, 150, 110), func(): app.push(JoinScreen.new())])
 	if app.can_states(): list.insert(1, ["states", Color8(200, 150, 20), func(): app.push(StateScreen.new())])
 	if app.leave_text() != "pause.leave": note = 52.0
-	row = minf(ROW, (MenuDraw.H - 106.0 - 136.0 - note) / list.size())      # the line of the buttons below stays free, also in a 16:10 window
+	row = minf(ROW, (MenuDraw.H - 106.0 - 136.0 - note) / _rows(list.size()))      # the line of the buttons below stays free, also in a 16:10 window
 	for e in list:
 		add(UiItem.make(e[0], UiText.t("pause." + e[0]), e[1], e[2]))
 	prompts = [["updown", "select"], ["accept", "ok"], ["back", "pause.resume"]]
@@ -53,22 +57,33 @@ func opened() -> void:
 	if item("join"): item("join").label = UiText.t("pause.join") + ": " + UiText.t(JoinScreen.NAMES[clampi(app.open_play.who, 0, 2)])
 
 
+static func _rows(n: int) -> int: return n if n <= ONE_COLUMN else 1 + ceili((n - 1) / 2.0)
+
+
+func high() -> float: return _rows(items.size()) * row + 106.0
+
+
 func _top() -> float:
-	return maxf(V.y / 2.0 - (items.size() * row + 106.0) / 2.0 - 14.0, 8.0 + note)
+	return maxf(V.y / 2.0 - high() / 2.0 - 14.0, 8.0 + note)
 
 
 func place() -> void:
 	var most := minf(52.0, row - 6.0)                                   # many rows: lower buttons
-	var high := minf(44.0, most - 4.0) if UiStyles.now() == UiStyles.WIIU else most      # its buttons are drawn a little larger than their place
+	var tall := minf(44.0, most - 4.0) if UiStyles.now() == UiStyles.WIIU else most      # its buttons are drawn a little larger than their place
+	var two := items.size() > ONE_COLUMN
 	for n in items.size():
-		items[n].rect = Rect2(V.x / 2.0 - 220.0, _top() + 88.0 + n * row + (52.0 - high) / 2.0, 440, high)
-		items[n].scale = 0.5 * clampf(high / 42.0, 0.7, 1.0)
+		var line := n if not two else (n + 1) / 2
+		var alone := not two or n == 0 or n == items.size() - 1 and n % 2 == 1
+		var x := V.x / 2.0 - WIDE / 2.0 if alone else V.x / 2.0 - HALF - GAP / 2.0 if n % 2 == 1 else V.x / 2.0 + GAP / 2.0
+		items[n].rect = Rect2(x, _top() + 88.0 + line * row + (52.0 - tall) / 2.0, WIDE if alone else HALF, tall)
+		items[n].scale = 0.5 * clampf(tall / 42.0, 0.7, 1.0)
 
 
 func paint(d: MenuDraw) -> void:
 	var e := ease_out(now / 0.16)
 	d.rect(Rect2(Vector2.ZERO, V), Color(0, 0.02, 0.08, 0.5 * e))
-	var b := Rect2(V.x / 2.0 - 262.0, _top(), 524, items.size() * row + 106.0)
+	var wide := WIDE if items.size() <= ONE_COLUMN else HALF * 2.0 + GAP
+	var b := Rect2(V.x / 2.0 - wide / 2.0 - 42.0, _top(), wide + 84.0, high())
 	d.window(b)
 	if note > 0.0:
 		d.info(UiText.t("pause.online"), Rect2(V.x / 2.0 - 260.0, b.position.y - 52.0, 520, 44), 0.34, MenuDraw.GOLD)

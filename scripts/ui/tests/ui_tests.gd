@@ -2964,7 +2964,17 @@ func _pause_shapes() -> void:
 			app.open_menu()
 			await frames(2)
 			var s: PauseScreen = app.top()
-			ok(s._top() + s.items.size() * s.row + 106.0 <= s.V.y - s.y0() - 78.0 and s.items[0].rect.position.y >= 60.0, "%s, %s: %s to %s" % [size, UiStyles.IDS[look], s.items[0].rect.position.y, s.items[-1].rect.end.y])
+			ok(s._top() + s.high() <= s.V.y - s.y0() - 78.0 and s.items[0].rect.position.y >= 60.0, "%s, %s: %s to %s" % [size, UiStyles.IDS[look], s.items[0].rect.position.y, s.items[-1].rect.end.y])
+			for i in s.items.size():
+				for j in i: ok(not s.items[i].rect.grow(5.0).intersects(s.items[j].rect), "%s: room between %s and %s" % [size, s.items[i].id, s.items[j].id])
+			var seen := {0: true}; var next := [0]
+			while not next.is_empty():
+				var from: int = next.pop_back()
+				for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+					s.focus = from
+					var to := s.neighbour(way)
+					if not seen.has(to): seen[to] = true; next.append(to)
+			ok(seen.size() == s.items.size(), "every button can be reached: %d of %d" % [seen.size(), s.items.size()])
 			app.resume()
 			await frames(1)
 	UiStyles.use(before)

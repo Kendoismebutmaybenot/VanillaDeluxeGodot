@@ -22,7 +22,7 @@ static var _wave_cache := {}     # "swar:swav" -> {stream, base_rate}
 static var _bank_cache := {}
 static var _psg_cache := {}
 
-var _players: Array[AudioStreamPlayer] = []
+var _players := []               # AudioStreamPlayer, or Still for a recording
 var _voices := []                # estado por jugador
 var _seqs := []                  # secuencias en curso
 var _acc := 0.0
@@ -406,6 +406,83 @@ func stop_se(name: String) -> void:
 					v.phase = 3
 					v.held = false
 			_seqs.erase(sq)
+
+
+# --- A whole effect as one recording -----------------------------------------------------------
+
+const RATE := 32768
+
+## Stands for an AudioStreamPlayer while an effect is worked out without being heard.
+class Still:
+	var stream: AudioStreamWAV
+	var playing := false
+	var volume_db := 0.0
+	var pitch_scale := 1.0
+	var bus := ""
+	var at := 0.0                # in samples of the stream
+	func play(from := 0.0) -> void:
+		playing = true
+		at = from * stream.mix_rate
+	func stop() -> void: playing = false
+	func get_playback_position() -> float: return at / stream.mix_rate
+
+
+## The menus play effects this way: note by note they are bound to the drawing, and a page that takes a moment to come cut them off
+## (three reports, last on 28 Dec). null when the game does not have this one. Takes some hundredths of a second, may run on a worker thread.
+static func recording(name: String, most := 4.0) -> AudioStreamWAV:
+	if not ensure_loaded() or not _sar_names.has(name): return null
+	var p := PortSound.new()
+	for i in VOICES:
+		p._players.append(Still.new())
+		p._voices.append({"on": false})
+	p.play_se(name)
+	var out := PackedFloat32Array()
+	var due := 0.0
+	var loud := PackedFloat32Array(); loud.resize(VOICES)       # of each voice at the end of the step before: no jumps in between
+	while out.size() < most * RATE:
+		p._sound_frame()
+		var alive := not p._seqs.is_empty()
+		due += FRAME * RATE
+		var n := int(due); due -= n
+		var from := out.size()
+		out.resize(from + n)
+		for i in VOICES:
+			var s: Still = p._players[i]
+			if not p._voices[i].on or not s.playing:
+				loud[i] = -1.0
+				continue
+			alive = true
+			p._apply_voice(i)
+			var to := db_to_linear(s.volume_db - sfx_db)
+			var was: float = loud[i] if loud[i] >= 0.0 else to
+			loud[i] = to
+			var d := s.stream.data; var last := d.size() / 2
+			var step := s.stream.mix_rate * s.pitch_scale / RATE
+			var looped := s.stream.loop_mode != AudioStreamWAV.LOOP_DISABLED
+			var at := s.at
+			for k in n:
+				var j := int(at)
+				if j >= last - 1:
+					if not looped:
+						s.playing = false
+						break
+					at = s.stream.loop_begin + fposmod(at - s.stream.loop_begin, maxf(last - s.stream.loop_begin, 1.0))
+					j = mini(int(at), last - 1)
+				var a := d.decode_s16(j * 2); var b := d.decode_s16(mini(j + 1, last - 1) * 2)
+				out[from + k] += (a + (b - a) * (at - j)) / 32768.0 * lerpf(was, to, float(k) / n)
+				at += step
+			s.at = at
+		if not alive: break
+	p.free()
+	var last := out.size()
+	while last > 1 and absf(out[last - 1]) < 0.0005: last -= 1
+	var pcm := PackedByteArray(); pcm.resize(last * 2)
+	for k in last: pcm.encode_s16(k * 2, clampi(int(out[k] * 32767.0), -32768, 32767))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = pcm
+	return w
 
 
 var ring_out := false       # menus: a new sound does not cut the one before. In the game it does, as on the DS
@@ -936,7 +1013,7 @@ func _note_on(s: Dictionary, t: Dictionary, key: int, vel: int, dur: int) -> voi
 		t.tievoice = idx
 	if OS.get_environment("VOLLOG") != "":
 		print("NOTE ", Engine.get_physics_frames(), " ", s.get("name", "bgm" if s.get("bgm", false) else "?"), " ", (DB_TABLE[t.vol] + DB_TABLE[t.expr] + s.vdb + DB_TABLE[s.mvol] + DB_TABLE[vel]) / 10.0, " ch", idx, " mv", s.mvol, " tv", t.vol, " ex", t.expr, " sv", s.vol, " vel", vel, " su", su, " a", a, " pan", clampi(int(t.pan) + int(r.pan) - 64, 0, 127))
-	var p := _players[idx]
+	var p = _players[idx]
 	p.stream = r.wave.stream
 	_voices[idx].oct = 0
 	_apply_voice(idx)
@@ -978,7 +1055,7 @@ func _apply_voice(i: int) -> void:
 	if t.mod_type == 1:
 		db10 += int(mod * 60.0 / 16384.0 * 10.0)
 	db10 = maxi(db10, -723)
-	var p := _players[i]
+	var p = _players[i]
 	# Nivel por voz igual al de los registros del SPU; OUTPUT_DB iguala el volumen final
 	# (RMS de la música del nivel medido en melonDS: -5,2 dB respecto a la mezcla directa).
 	p.volume_db = float(db10) / 10.0 + master_db + OUTPUT_DB + (music_db if s.get("bgm", false) else sfx_db)
@@ -998,7 +1075,7 @@ func _apply_voice(i: int) -> void:
 		oct += 1
 	if oct != int(v.get("oct", 0)) and v.has("wave"):
 		v.oct = oct
-		var pos := p.get_playback_position()
+		var pos: float = p.get_playback_position()
 		p.stream = _octave(v.wave, oct)
 		p.play(pos)
 	p.pitch_scale = clampf(ratio / pow(2.0, oct), 0.01, 4.0)

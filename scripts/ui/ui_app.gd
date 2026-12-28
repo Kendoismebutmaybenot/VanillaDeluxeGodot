@@ -645,6 +645,7 @@ func _process(delta: float) -> void:
 			_wait_release = false
 			if stack.is_empty():
 				view.game.set_paused(false)
+		view.names = open_play.chosen()
 		view.step(delta, stack.is_empty() and not _wait_release)
 		if online_with and online_with.link:
 			online_with.playing()

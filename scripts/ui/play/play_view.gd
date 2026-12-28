@@ -73,6 +73,8 @@ var game: GameSource
 var st := GameState.new()
 var hud := HudView.new()
 var fixed := HudOver.new()         # below the HUD: what the DS keeps at a fixed place of its screen, in the 3D styles
+var tags := NameTags.new(self)
+var names := []                    # of the others, by their place in the game: see OpenPlay.chosen
 var top := TextureRect.new()
 var bottom := TextureRect.new()
 var veil := Control.new()          # between them: what lies behind the lower screen when it is over the wide picture
@@ -150,6 +152,7 @@ func _init() -> void:
 	add_child(low)
 	hud.st = st
 	add_child(fixed)
+	add_child(tags)
 	add_child(hud)
 	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	over.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -474,6 +477,7 @@ func _process(_delta: float) -> void:
 	if game:
 		game.collect()
 		if not _nothing_new(): refresh()
+		tags.show_names(names if not many.visible and UiSettings.num("nametags") == 1 else [])
 
 
 ## Most drawn pictures lie between two steps of the game. Then everything refresh() looks at is as it was.

@@ -110,8 +110,23 @@ func name_of(name: String, seat: int) -> String:
 	return UiText.t(["name.mario", "name.luigi", "name.yellow", "name.blue"][PlayerLook.figure(seat, app.view.st.character ^ (app.view.st.me & 1)) if seat < 2 else clampi(seat, 0, 3)])
 
 
+## The name was changed: also in the game that runs.
+func renamed() -> void:
+	if link: link.command("visit name " + NetLink.clean(NameScreen.own()))
+
+
+## Place in the game -> the name its player chose. "" for the own ones, and for those who chose none
+func chosen() -> Array:
+	var out := ["", "", "", ""]
+	if on():
+		for o in others():
+			if not MenuOnline.short(o.name) in [UiText.t("name.mario"), UiText.t("name.luigi"), UiText.t("name.yellow"), UiText.t("name.blue")]: out[clampi(int(o.seat), 0, 3)] = MenuOnline.short(o.name)
+	return out
+
+
 ## Said once, before other people can see where this PC is.
-static func ask_first(the_app: UiApp, then: Callable) -> void:
+static func ask_first(the_app: UiApp, go: Callable) -> void:
+	var then := func() -> void: ask_name(the_app, go)
 	if UiSettings.num("met") == 1: return then.call()
 	var s := AskScreen.choose(UiText.t("join.address"), [
 		[UiText.t("join.address.yes"), Color8(70, 180, 40), func() -> void:
@@ -121,6 +136,16 @@ static func ask_first(the_app: UiApp, then: Callable) -> void:
 		[UiText.t("back"), Color8(90, 90, 100), Callable()]], 1, UiText.t("join.address.head"))
 	s.first = 0
 	the_app.push(s)
+
+
+## Once, on the way into an online game: what shall the others call him? He can leave it empty.
+static func ask_name(the_app: UiApp, then: Callable) -> void:
+	if UiSettings.num("nicked") == 1 or str(UiSettings.values.get("nick", "")) != "" or not then.is_valid():
+		if then.is_valid(): then.call()
+		return
+	UiSettings.put("nicked", 1)
+	UiSettings.save_file()
+	the_app.push(NameScreen.make(then))
 
 
 # ---------------------------------------------------------------- what the player chooses
@@ -144,7 +169,7 @@ func _tell() -> void:
 		var core := app.view.game.line() if app.view.game else null
 		if core == null: return
 		link = NetLink.new(core)
-		prepare(link)
+		prepare(link, NameScreen.own())
 		if app.view.game.cheevos: app.view.game.cheevos.leave_game()
 	link.command("visit open %d %d" % [who, int(who == ANYONE and _rivals == 1)])
 	_next = 0.0

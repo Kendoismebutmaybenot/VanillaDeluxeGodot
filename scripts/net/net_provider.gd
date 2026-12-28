@@ -26,7 +26,7 @@ var members: Array[Dictionary] = []
 var settings := {}                  ## of the host: mode, level and so on. Plain values only
 var code := ""                      ## what a friend has to type, empty = this provider uses something else
 var error := ""                     ## the last failure, empty = none
-var player_name := "Player"
+var player_name := NameScreen.own()
 var max_players := 2
 
 

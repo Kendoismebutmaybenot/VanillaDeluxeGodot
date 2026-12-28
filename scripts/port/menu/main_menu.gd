@@ -1016,7 +1016,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "render", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["join", "powers", "cheevo", "wiiu", "wii", "discord"]}
+const FEW := {"video": ["look", "style", "quality", "render", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["lang", "nick", "join", "powers", "cheevo", "wiiu", "wii", "discord"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1122,6 +1122,8 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("powers", t.call(["off", "on"]))
 			add_row.call("boot", t.call(["opt.boot.title", "opt.boot.last"]))
 			add_row.call("lang", t.call(["opt.lang.auto", "opt.lang.en", "opt.lang.zh", "opt.lang.es"]))
+			add_row.call("nick", [UiSettings.values.nick if UiSettings.values.nick != "" else UiText.t("none")], true, func(): app.push(NameScreen.make()))
+			add_row.call("nametags", t.call(["off", "on"]))
 			add_row.call("cheevo", [UiText.t("on" if app.cheevos.on else "off")], true, func(): app.push(CheevoScreen.make(app.cheevos)))
 			add_row.call("rom", [UiText.t("change")], true, _change_rom)
 			add_row.call("wiiu", [UiText.t("opt.wii.no" if WiiUFiles.root() == "" else "opt.wii.yes")], true, _choose_wiiu)
@@ -1449,6 +1451,7 @@ func _play_song() -> void:
 		_playing = songs[row]
 		if DisplayServer.get_name() != "headless":
 			if _snd == null:
+				UiSound.wait()               # both work with the same tables
 				_snd = PortSound.new()
 				_snd.process_mode = Node.PROCESS_MODE_ALWAYS
 				add_child(_snd)

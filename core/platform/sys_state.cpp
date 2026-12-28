@@ -281,6 +281,9 @@ extern "C" const char *hw_state_json(void) {
         int tries, ended, rival = visit_fight(&tries, &ended);
         n += snprintf(text + n, sizeof text - n, "\"open\":%d,\"rival\":[%d,%d,%d],", visit_first() + 1, rival, tries, ended);
     }
+    // What the camera of this player sees, for signs over the figures: left, top, width, height
+    if (gCurrentKind == 3 && coop_campaign())
+        n += snprintf(text + n, sizeof text - n, "\"eye\":[%d,%d,%d,%d],", gViewLeft[own], gViewTop[own], gViewWidth[own], gViewHeight[own]);
     n += snprintf(text + n, sizeof text - n, "\"players\":[");
     for (u32 k = 0; k < many; k++) {
         const u32 i = gLinkSessionKind != 0 ? k ^ own : k;  // Mario vs. Luigi: the own one first
