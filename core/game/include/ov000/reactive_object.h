@@ -384,7 +384,7 @@ BOOL ResolveTileStrike(u32 posX, s32 posY, u32 tileCode, s32 tableKind, u8 value
 BOOL WriteTileAndBreakBlock(u32 posX, s32 posY, u32 tileCode, s32 tableKind, u8 valueAtBit4, s8 slotIndex, u8 bumpKind);
 void ClearTileCreateCoin(u32 posX, u32 posY, s32 slotIndex);
 void CreateFallingBlockOrPlatform(u32 posX, s32 posY, s32 tileCode);
-void CreateRandomViewTopObjectCreator(void);
+void CreateRandomViewTopObjectCreator(s32 slot);  // PORT: coop
 
 extern TileMapView *gTileMapView;
 extern TileStrikeEntry gTileStrikeEntries[];

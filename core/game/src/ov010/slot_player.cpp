@@ -3413,7 +3413,7 @@ BOOL SlotPlayer::AdvanceTimeUp(s32 funcArgument) {
             BlockActions();
             gCourseSceneFlags |= 1 << SLOT_OF_TWO(mOwnerSlot);
             mUnk_b68 = 500;
-            if (mOwnerSlot == gCurrentSlot) {
+            if (coop_music_first(mOwnerSlot)) {  // PORT: coop
                 StartSoundStacked(0x152, &mPos);
                 StopSequence(0);
                 u32 createArgument = ComputeCreateArgument(4, mTableSetIndex, 0);
@@ -7980,7 +7980,7 @@ BOOL SlotPlayer::AdvanceGroundPound(s32 startsAtHalt) {
                             switch (mPower) {
                                 case SLOT_PLAYER_STATE_POWER_GIANT:
                                     StartShakeOnSlotAndMatchingOther(2, mContainingRectId, mOwnerSlot);
-                                    CreateRandomViewTopObjectCreator();
+                                    CreateRandomViewTopObjectCreator(mOwnerSlot);
                                     if (gIsGroundPoundSoundSuppressed == 0) {
                                         StartSoundStacked(0x14e, &mPos);
                                     }
@@ -9264,7 +9264,7 @@ BOOL SlotPlayer::AdvanceBuriedDamage(s32 unusedArgument) {
 }
 
 void SlotPlayer::StartSequenceForCurrentSlot(s32 sequenceId) {
-    if (mOwnerSlot != gCurrentSlot || coop_others_play(mOwnerSlot)) {  // PORT: coop
+    if (!coop_music_of(mOwnerSlot) || coop_others_play(mOwnerSlot)) {  // PORT: coop
         return;
     }
     ResumeAndStartSeqAtNormalTempo(sequenceId);
@@ -15477,7 +15477,7 @@ BOOL SlotPlayer::TryResistCrush() {
 
 void SlotPlayer::ClearColorTimerAndResetColors() {
     gColorTimers[mOwnerSlot] = 0;
-    if (mOwnerSlot == gCurrentSlot) {
+    if (coop_music_of(mOwnerSlot)) {  // PORT: coop
         if (gInvincibleTimers[mOwnerSlot] <= 0x3c) {
             ClearOwnSoundRequest();
             s32 materialDiffuse = gMaterialDiffuse;
@@ -16588,7 +16588,7 @@ BOOL SlotPlayer::AdvanceSlotTimersAndBlink() {
     if (!IsKindSevenForBlink(this)) {
         if (gColorTimers[mOwnerSlot] != 0) {
             gColorTimers[mOwnerSlot]--;
-            if (mOwnerSlot == gCurrentSlot) {
+            if (coop_music_of(mOwnerSlot)) {  // PORT: coop
                 if (gColorTimers[mOwnerSlot] == 0) {
                     if (gInvincibleTimers[mOwnerSlot] <= 60) {
                         ClearOwnSoundRequest();
@@ -16600,7 +16600,7 @@ BOOL SlotPlayer::AdvanceSlotTimersAndBlink() {
         }
         if (gInvincibleTimers[mOwnerSlot] != 0) {
             gInvincibleTimers[mOwnerSlot]--;
-            if (mOwnerSlot == gCurrentSlot) {
+            if (coop_music_of(mOwnerSlot)) {  // PORT: coop
                 if (gInvincibleTimers[mOwnerSlot] == 60) {
                     if (gColorTimers[mOwnerSlot] == 0) {
                         ClearOwnSoundRequest();

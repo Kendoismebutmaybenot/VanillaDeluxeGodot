@@ -1,3 +1,4 @@
+#include "coop.h"
 extern "C" const int *hw_test_seq;
 #include "main/sound_requests.h"
 #include "autoload_3/sound_request_state_and_build_time_text.h"
@@ -103,7 +104,8 @@ void UpdateSoundRequest(void) {
     if (gSoundRequestBlockFlags & 1) {
         return;
     }
-    if (gIsSoundRequestSkippedForSlot[gCurrentSlot] == 0 && (gSoundRequestBlockFlags & 2) == 0) {
+    coop_music_step();  // PORT: coop
+    if (coop_music_stopped() == 0 && (gSoundRequestBlockFlags & 2) == 0) {
         if (gSoundRequest == -2 && gSeqResumeTimer != 0 && gIsSeqResumeAllowed != 0) {
             if (--gSeqResumeTimer == 0) {
                 gSoundRequest = -3;
@@ -131,13 +133,16 @@ void UpdateSoundRequest(void) {
                         gSoundRequest = gLastSoundRequest;
                     }
                 } else if (gSoundRequest == -3) {
+                    coop_music_together();  // PORT: coop
                     StartSeqUnlessCurrent(gRememberedSeqId, 0);
                     gSoundRequest = -1;
                 } else if (gSoundRequest == 18) {
                     gForcedSeqStartCount++;
+                    coop_music_together();  // PORT: coop
                     StartSeqUnlessCurrent(gSoundRequest, 1);
                 } else {
                     gForcedSeqStartCount = 0;
+                    coop_music_together();  // PORT: coop
                     StartSeqUnlessCurrent(gSoundRequest, 0);
                 }
                 gLastSoundRequest = gSoundRequest;
@@ -147,6 +152,7 @@ void UpdateSoundRequest(void) {
     }
     UpdateSoundPlayers();
     CopySeqVariables(gSeqVariables);
+    coop_music_beat();  // PORT: coop
     if (hw_test_seq) for (int i = 0; i < 4; i++) gSeqVariables[i] = hw_test_seq[i];
     RefreshSoundBounds();
 }

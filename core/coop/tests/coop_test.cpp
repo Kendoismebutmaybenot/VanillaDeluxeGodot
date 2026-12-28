@@ -355,6 +355,8 @@ int main(int argc, char **argv) {
         else if (a == "--ds-dump") dumpAt = atoi(next()), dumpPath = next(), ds_heap_wanted = 1;   // the 4 MB of the DS at this step, 0xEE where nothing is known
         else if (a == "--numbers") numbersAt = atoi(next());
         else if (a == "--level") for (int k = 0; k < 3; k++) hw_level_override[k] = atoi(next());
+        else if (a == "--kept") hw_level_override[3] = 1 | atoi(next()) << 8;   // the item player 1 has in the box, with --level: 5 = Mega Mushroom
+        else if (a == "--beat") coop_hash_beat = 1;                  // what the enemies hop to is compared too
         else if (a == "--save") savePath = next();
         else if (a == "--no-draw") hw_no_draw = 1;
         else if (a == "--continue") on_map = true;

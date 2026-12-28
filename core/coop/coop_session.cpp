@@ -4,6 +4,7 @@
 #include "group.h"
 #include "platform.h"
 #include "types.h"
+#include "autoload_3/sound_request_state_and_build_time_text.h"
 #include "wireless_system_commands.h"
 #include "autoload_2/object_lists.h"
 #include "autoload_2/process_create_delete.h"
@@ -118,6 +119,7 @@ static void mix_words(const void *data, u32 bytes) {
     for (u32 i = 0; i < bytes / 4; i++) mix(((const u32 *) data)[i]);
 }
 
+int coop_hash_beat;
 // The parts of coop_hash: general, random numbers, first player, second player, views, objects, tiles.
 u64 coop_hash_part(int part) {
     sHash = 0x6a09e667f3bcc909ull + part;
@@ -143,6 +145,7 @@ u64 coop_hash_part(int part) {
         case 1:
             mix(gByteExchangeRandomState.mStateWord);
             mix(gCountedRandomState.mStateWord);
+            for (s32 i = 0; i < 4 && level && coop_hash_beat; i++) mix(gSeqVariables[i]);
             break;
         case 2:
         case 3: {
@@ -156,8 +159,7 @@ u64 coop_hash_part(int part) {
             mix(p->mActionFuncStep);
             mix(p->mAnimationIndex);
             mix(p->mMotionFlags);
-            // Whose star music plays is a matter of the view, when each has its own.
-            mix(coop_campaign() && !coop_own_cameras() ? p->mActionFlags : p->mActionFlags & ~PLAYER_FLAG_SOUND_REQUESTED);
+            mix(coop_campaign() ? p->mActionFlags : p->mActionFlags & ~PLAYER_FLAG_SOUND_REQUESTED);  // Mario vs. Luigi: each hears his own star
             mix(p->mStatusFlags);
             mix(p->mExtraFlags);
             mix(p->mContactFlags);

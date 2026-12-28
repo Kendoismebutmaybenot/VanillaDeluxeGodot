@@ -186,7 +186,7 @@ BOOL ViewTopObjectCreator::AdvanceCreateOnce() {
     u32 offsetIndex;
     if (step == FUNC_STEP_ENTER) {
         mCurrentFuncStep = step + 1;
-        SlotPlayer *currentSlotObject = GetCurrentSlotObject();
+        SlotPlayer *currentSlotObject = GetObjectBySlot(mCreationParam & 7);  // PORT: coop, was the player of this console
         mCreateRemaining[0] = 5;
         mPlayers[0] = currentSlotObject;
         mObjectKinds[0] = gViewTopOnceObjectKinds[mKindIndex];

@@ -93,6 +93,15 @@ uint32_t coop_minigames_share(void *own_record);
 // Campaign, coop_campaign.cpp and coop_player.cpp. All do nothing unless coop_mode is COOP_CAMPAIGN.
 extern CoopRules coop_rules;
 extern int coop_menu_player;      // whose buttons the pause menu follows
+void coop_music_reset(void);      // coop_music.cpp: a new level
+int coop_music_of(int slot);      // 1 = this player's star, mega mushroom and end are heard here
+int coop_music_stopped(void);     // 1 = nobody plays any more: no new music of the level
+int coop_music_first(int slot);   // 1 = nobody else does the same already
+extern int coop_hash_beat;        // tests: the beat counts for coop_hash
+void coop_music_together(void);   // something starts for everybody now
+void coop_music_level(void);      // the level begins
+void coop_music_step(void);
+void coop_music_beat(void);
 int coop_voices(void);            // loads the voices of both brothers. 0 = not in co-op
 void coop_voices_reset(void);     // the console starts anew: nothing is loaded
 int coop_campaign(void);          // 1 while several play the campaign

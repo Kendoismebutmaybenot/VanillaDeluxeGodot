@@ -1713,7 +1713,7 @@ void SlotPlayerState::RemoveCoinsCreateSecondPickupCoin(BOOL isLaunched, BOOL re
                           &coinPos, NULL, NULL, NULL);
 }
 
-void CreateRandomViewTopObjectCreator(void) {
+void CreateRandomViewTopObjectCreator(s32 slot) {  // PORT: coop, whose ground pound it is. It was the player of this console, so each PC let the things fall around another one
     u8 randomIndex;
     u16 courseTableValue;
 
@@ -1734,8 +1734,9 @@ void CreateRandomViewTopObjectCreator(void) {
     } else {
         return;
     }
-    Vector creatorPos = GetCurrentSlotObject()->mPos;
-    CreateWithStartValues(PROCESS_KIND_VIEW_TOP_OBJECT_CREATOR, ((randomIndex & 3) << 24) | 0x10000000, &creatorPos,
+    if (!coop_campaign()) slot = gCurrentSlot;
+    Vector creatorPos = GetObjectBySlot(slot)->mPos;
+    CreateWithStartValues(PROCESS_KIND_VIEW_TOP_OBJECT_CREATOR, ((randomIndex & 3) << 24) | 0x10000000 | slot, &creatorPos,
                           NULL, NULL, NULL);
 }
 

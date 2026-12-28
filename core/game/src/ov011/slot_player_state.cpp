@@ -811,14 +811,14 @@ void SlotPlayerState::StopSequence(s32 sequenceId) {
 }
 
 void SlotPlayerState::StopSequenceForCurrentSlot(s32 sequenceId) {
-    if (mOwnerSlot != gCurrentSlot || coop_others_play(mOwnerSlot)) {  // PORT: coop
+    if (!coop_music_of(mOwnerSlot) || coop_others_play(mOwnerSlot)) {  // PORT: coop
         return;
     }
     StopSequence(sequenceId);
 }
 
 void SlotPlayerState::RequestSoundForCurrentSlot(s32 request) {
-    if (mOwnerSlot != gCurrentSlot) {
+    if (!coop_music_of(mOwnerSlot)) {  // PORT: coop
         return;
     }
     if (IsLinkSessionKindSet() && request == 3) {

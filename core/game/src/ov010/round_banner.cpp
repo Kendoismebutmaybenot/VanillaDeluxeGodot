@@ -211,6 +211,7 @@ void RoundBanner::AdvanceStart() {
             gIsSeqResumeAllowed = 1;
             StartSeqRememberingId(GetSlotSeqId(gCurrentSlot));
             SlotPlayer *player = GetObjectBySlot(gCurrentSlot);
+            coop_music_level();  // PORT: coop
             if (GetInvincibleTimer(gCurrentSlot) > 60) {
                 player->RequestSoundForCurrentSlot(2);
             } else if (GetColorTimer(gCurrentSlot) != 0) {

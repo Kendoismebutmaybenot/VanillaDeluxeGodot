@@ -75,6 +75,7 @@ int coop_touch(u32 player, void *record) {
 }
 
 void coop_level_start(u8 *mask, u8 *first, u8 *second) {
+    coop_music_reset();
     if (!coop_campaign()) return;
     *mask = (1 << coop_players) - 1;
     *second = *first ^ 1;
