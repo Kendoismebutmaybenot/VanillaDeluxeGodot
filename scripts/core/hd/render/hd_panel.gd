@@ -7,6 +7,7 @@ const DS := Vector2(256.0, 192.0)
 const PLATE := Rect2(14, 40, 228, 112)   # where the DS darkens the picture
 const SHADER := preload("shaders/hd_panel.gdshader")
 
+static var dress := Callable()   # (Control): draws the window of the style in place of the dark plate, set by the interface
 var shown := false
 var _pool: Array[TextureRect] = []
 var _root := Control.new()
@@ -22,7 +23,8 @@ func _init() -> void:
 	_box.bg_color = Color(0.04, 0.03, 0.05, 0.74)
 	_box.border_color = Color(0.95, 0.95, 0.92, 0.95)
 	_box.anti_aliasing = true
-	_plate.add_theme_stylebox_override("panel", _box)
+	_plate.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if dress.is_valid() else _box)
+	_plate.draw.connect(func() -> void: if dress.is_valid(): dress.call(_plate))
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_plate)
 	visible = false

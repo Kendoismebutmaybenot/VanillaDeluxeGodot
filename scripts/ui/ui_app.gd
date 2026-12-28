@@ -43,6 +43,10 @@ func _ready() -> void:
 		for n: Node in [view, bug, cheevos, discord, _toast_view, egg]: n.free()
 		add_child(LaunchSetup.new())
 		return
+	# Questions of the game on the map ("Save?", "Saved.") lie in a window of the style, not in the dark box of the DS
+	HdPanel.dress = func(c: Control) -> void:
+		var k := c.get_viewport_rect().size.y / MenuDraw.H
+		MenuDraw.on(c, k).window(Rect2(Vector2.ZERO, c.size / k))
 	LookGuard.at_start()
 	var died := ClassicGuard.at_start()
 	GfxShaders.lay_out()
