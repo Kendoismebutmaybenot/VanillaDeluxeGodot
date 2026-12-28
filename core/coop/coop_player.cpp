@@ -512,6 +512,11 @@ void coop_after_player(void *player) {
     carry_after_player(p);
     coop_goal_after_player(p);
     s32 slot = p->mOwnerSlot;
+    static s32 sBegan[COOP_MAX_PLAYERS];
+    if (gCourseFrames < 4 && sBegan[slot] != gElapsedFrames - gCourseFrames) {  // his first turn in this level
+        sBegan[slot] = gElapsedFrames - gCourseFrames;
+        coop_stands_beside(p);
+    }
     if (slot == 0) let_go_on();
     // Out of a pipe, a door, the start of a level or floating back several can stand in the same place
     if (p->mActionsBlocked || coop_player_returns(p)) sState[slot].soft = 1;
@@ -592,29 +597,33 @@ static void push(SlotPlayer *p, s32 x) {
 // All of them came out of a pipe in the same moment and in the same place, and stood in each other at the start of a level. As in
 // New Super Mario Bros. U they come out one after the other, and stand side by side.
 enum { OUT_STEPS = 22, PLACE = 15 * PIXEL };
-static s32 sOutLast;             // the last one came out in this step
-
-static BOOL is_pipe(u32 type) {
-    return (type >= COURSE_ENTRY_TYPE_EXIT_PIPE_UP && type <= COURSE_ENTRY_TYPE_EXIT_PIPE_UP + 3) ||
-           (type >= COURSE_ENTRY_TYPE_EXIT_PIPE_UP_SHORT && type <= COURSE_ENTRY_TYPE_EXIT_PIPE_UP_SHORT + 3);
-}
+static s32 sInside[COOP_MAX_PLAYERS];  // steps until he comes out of the pipe
 
 static BOOL takes_turns(const SlotPlayer *p) {
     return coop_campaign() && coop_rules.camera == COOP_CAMERA_SHARED && !coop_rules.alone && gSlotEntries[p->mOwnerSlot] != NULL;
 }
 
-int coop_comes_out(void *player) {
+void coop_in_pipe(void *player, int lies) {
     SlotPlayer *p = (SlotPlayer *) player;
     const s32 slot = p->mOwnerSlot;
-    if (!takes_turns(p) || !is_pipe(gSlotEntries[slot]->mEntranceType)) return 1;
+    sInside[slot] = 0;
+    if (!takes_turns(p)) return;
+    const SlotPlayer *first = NULL;
     for (s32 i = 0; i < slot; i++) {
         const SlotPlayer *q = GetObjectBySlot(i);
-        if (q != NULL && gSlotEntryIds[i] == gSlotEntryIds[slot] &&
-            (q->mActionFunc == &SlotPlayer::AdvancePlaceAtEntrance || q->mActionFunc == &SlotPlayer::AdvanceEntranceSetupAndStart)) return 0;
+        if (q == NULL || !coop_player_plays((void *) q) || gSlotEntryIds[i] != gSlotEntryIds[slot]) continue;
+        if (first == NULL) first = q;
+        sInside[slot] += OUT_STEPS;
     }
-    const s32 since = gElapsedFrames - sOutLast;
-    if (sOutLast != 0 && since >= 0 && since < OUT_STEPS) return 0;
-    sOutLast = gElapsedFrames;
+    if (first == NULL) return;
+    if (lies) p->mPos.y = first->mPos.y;  // through the middle of the pipe, all of them
+    else p->mPos.x = first->mPos.x;
+}
+
+int coop_waits_inside(void *player) {
+    s32 *left = &sInside[((SlotPlayer *) player)->mOwnerSlot];
+    if (*left <= 0) return 0;
+    --*left;
     return 1;
 }
 
@@ -626,9 +635,10 @@ void coop_stands_beside(void *player) {
     const auto answer = gTileMapView->mTileFlags;
     const auto ground = [&](s32 x) { return GetTileValueAtFixedPos(x, p->mPos.y - 4 * PIXEL) != 0; };
     const s32 was = p->mPos.x;
-    if (ground(was)) {
+    const SlotPlayer *first = GetObjectBySlot(0);
+    if (first != NULL && ground(was)) {
         for (s32 n = kPlace[slot]; n != 0; n += n < 0 ? 1 : -1) {      // nearer, if there is a wall or a hole
-            p->mPos.x = was + n * PLACE;
+            p->mPos.x = first->mPos.x + n * PLACE;
             const s32 side = p->mPos.x + (n < 0 ? -7 * PIXEL : 7 * PIXEL);
             if (is_free(p) && ground(p->mPos.x) && GetTileValueAtFixedPos(side, p->mPos.y + 4 * PIXEL) == 0 && GetTileValueAtFixedPos(side, p->mPos.y + 12 * PIXEL) == 0 &&
                 p->mPos.x - 8 * PIXEL > gSlotRectLeftRightFixed[slot][0]) break;

@@ -2018,6 +2018,7 @@ BOOL SlotPlayer::AdvanceExitPipeUp(s32 kind) {
             }
 
             SetupExitPipeUp();
+            coop_in_pipe(this, 0);  // PORT: coop, one after the other
             BlockActions();
             break;
 
@@ -2032,6 +2033,7 @@ BOOL SlotPlayer::AdvanceExitPipeUp(s32 kind) {
             break;
 
         default:
+            if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND && coop_waits_inside(this)) break;  // PORT: coop
             if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND) {
                 StartSoundStacked(0x16a, &mPos);
                 mActionFuncStep++;
@@ -2195,6 +2197,7 @@ BOOL SlotPlayer::AdvanceExitPipeDown(s32 kind) {
             mTargetPos.y = lowerVertical;
             mTargetPos.z = positionDepth;
             SetupExitPipeDown();
+            coop_in_pipe(this, 0);  // PORT: coop, one after the other
             BlockActions();
             break;
         }
@@ -2210,6 +2213,7 @@ BOOL SlotPlayer::AdvanceExitPipeDown(s32 kind) {
             break;
 
         default:
+            if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND && coop_waits_inside(this)) break;  // PORT: coop
             if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND) {
                 StartSoundStacked(0x16a, &mPos);
                 mActionFuncStep++;
@@ -2383,6 +2387,7 @@ BOOL SlotPlayer::AdvanceExitPipeLeft(s32 kind) {
                 }
             }
             SetupExitPipeLeft();
+            coop_in_pipe(this, 1);  // PORT: coop, one after the other
             BlockActions();
             break;
         case -1:
@@ -2396,6 +2401,7 @@ BOOL SlotPlayer::AdvanceExitPipeLeft(s32 kind) {
             mModelVerticalOffset = 0;
             break;
         default:
+            if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND && coop_waits_inside(this)) break;  // PORT: coop
             if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND) {
                 StartSoundStacked(0x16a, &mPos);
                 mActionFuncStep++;
@@ -2569,6 +2575,7 @@ BOOL SlotPlayer::AdvanceExitPipeRight(s32 kind) {
                 }
             }
             SetupExitPipeRight();
+            coop_in_pipe(this, 1);  // PORT: coop, one after the other
             BlockActions();
             break;
         case -1:
@@ -2582,6 +2589,7 @@ BOOL SlotPlayer::AdvanceExitPipeRight(s32 kind) {
             mModelVerticalOffset = 0;
             break;
         default:
+            if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND && coop_waits_inside(this)) break;  // PORT: coop
             if (mActionFuncStep == SLOT_PLAYER_EXIT_PIPE_STEP_SOUND) {
                 StartSoundStacked(0x16a, &mPos);
                 mActionFuncStep++;
@@ -5134,8 +5142,7 @@ BOOL SlotPlayer::AdvancePlaceAtEntrance(s32 flag) {
                     } else if (IsSameValueForPlaceAtEntrance(
                                    gScreenTransitionHolder.mScreenTransition.mLevelFlags[slot] &
                                        SCREEN_TRANSITION_FLAG_FADE_IN_BUSY,
-                                   0) &&
-                               coop_comes_out(this)) {  // PORT: coop
+                                   0)) {
                         gScreenTransitionHolder.mScreenTransition.mShapeIndex[slot] =
                             GetShapeIndexForCharacter(GetSlotCharacter(slot));
                         if (mUnk_b68 != 0) {
@@ -5179,7 +5186,6 @@ BOOL SlotPlayer::AdvanceEntranceSetupAndStart(s32 funcArgument) {
                 case SLOT_PLAYER_ENTRANCE_SETUP_BY_TYPE:
                     gSlotEntrySetupPending[slot] = 1;
                     SetupByEntranceType(gSlotEntries[slot]->mEntranceType);
-                    coop_stands_beside(this);  // PORT: coop
                     mActionFuncStep++;
                     break;
                 case SLOT_PLAYER_ENTRANCE_SETUP_FADE_IN:
@@ -5191,8 +5197,7 @@ BOOL SlotPlayer::AdvanceEntranceSetupAndStart(s32 funcArgument) {
                     }
                     break;
                 case SLOT_PLAYER_ENTRANCE_SETUP_START_ACTION:
-                    if (IsFadeInNotBusyForEntrance(gScreenTransitionHolder.mScreenTransition.mLevelFlags[slot]) != 0 &&
-                        coop_comes_out(this)) {  // PORT: coop
+                    if (IsFadeInNotBusyForEntrance(gScreenTransitionHolder.mScreenTransition.mLevelFlags[slot]) != 0) {
                         gScreenTransitionHolder.mScreenTransition.mScreenFlags[slot] |=
                             SCREEN_TRANSITION_FLAG_MAIN_SCREEN;
                         gScreenTransitionHolder.mScreenTransition.mScreenFlags[slot] &=
