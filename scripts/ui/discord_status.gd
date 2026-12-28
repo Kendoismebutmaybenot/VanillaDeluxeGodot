@@ -38,7 +38,8 @@ static func app_id() -> String:
 	return id if id != "" and id.is_valid_int() else ""
 
 
-static func can() -> bool: return app_id() != "" and CoreNative.available() and ClassDB.class_exists(&"NsmbDiscord")
+## Tests run without sound: they must not show up on the Discord of whoever starts them.
+static func can() -> bool: return app_id() != "" and OS.get_environment("VD_MUTE") == "" and CoreNative.available() and ClassDB.class_exists(&"NsmbDiscord")
 
 
 func _ready() -> void:
