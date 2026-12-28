@@ -57,6 +57,8 @@ const TABLES := {"en": {
 	"with.title": "Play Together", "with.online": "Online", "with.versus": "Mario Vs. Luigi", "with.coop": "Co-op", "with.mini": "Minigames",
 	"with.online.info": "With friends on other PCs: Mario Vs. Luigi, co-op and minigames.", "with.versus.info": "For two on this PC, everybody with a view of his own.",
 	"with.coop.info": "The adventure for 2 to 4 players in one picture on this PC.", "with.mini.info": "For 2 to 4 players on this PC.", "with.here": "On This PC",
+	"opt.hudsize": "Counters", "opt.hudsize.help": "How large coins, lives and time are during a level.", "opt.hudsize.0": "Small", "opt.hudsize.1": "Normal", "opt.hudsize.2": "Large",
+	"opt.hudshow": "Shown in a Level", "opt.hudshow.help": "What lies over the picture during a level. The stored item can be used all the same.", "opt.hudshow.0": "Everything", "opt.hudshow.1": "No Course Bar", "opt.hudshow.2": "Only the Picture",
 	"opt.split": "Two Views", "opt.split.help": "Mario Vs. Luigi for two on this PC.", "opt.split.side": "Side by Side", "opt.split.over": "One Above the Other",
 	"mini.1": "1 Player", "mini.2": "2 Players", "mini.3": "3 Players", "mini.4": "4 Players",
 	"mini.1.info": "All minigames for one, with your records.",

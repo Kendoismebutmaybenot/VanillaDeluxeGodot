@@ -27,6 +27,8 @@ const DEFAULTS := {
 	"boot": 0,          # 0 title screen, 1 straight into the last file
 	"crew": 0,                # who the first player was the last time: 0 Mario, 1 Luigi, 2 Yellow Toad, 3 Blue Toad
 	"file": 0, "who": 0,      # last file, last choice (0 Mario, 1 Luigi, 2 to 4: so many players, 5: two with a camera each)
+	"hudsize": 1,       # coins, lives and time during a level: 0 small, 1 as large as before, 2 large
+	"hudshow": 0,       # 0 all of it, 1 without the way through the course, 2 nothing
 	"split": 0,         # two views on one PC: 0 side by side, 1 one above the other
 	"mic": 0,           # 1: the microphone is used in minigames that are played by blowing
 	"micgain": 5, "micname": "",       # how loud, and which one: "" is the one Windows uses
@@ -49,7 +51,7 @@ const DEFAULTS := {
 	"more": 0,          # options: 0 only what most players look for, 1 everything
 }
 const TOP := {"window": 2, "size": 4, "monitor": 15, "smooth": 1, "music": 10, "effects": 10, "mute": 1, "confirm": 2, "pics": 4,
-	"pointer": 10, "wall": 2, "touch": 3, "boot": 1, "file": 2, "who": 5, "crew": 3, "mic": 1, "micgain": 10, "split": 1, "look": 4, "look_wanted": 4, "powers": 1, "more": 1, "hinted": 1, "deluxe_told": 1, "wiiu_asked": 99, "menuvol": 10, "discord": 1, "join": 2, "rivals": 1, "met": 1, "cheat_lives": 1, "cheat_safe": 1, "cheat_time": 1, "cheat_jump": 1, "lang": 2, "styles_of": 9999}
+	"pointer": 10, "wall": 2, "touch": 3, "boot": 1, "file": 2, "who": 5, "crew": 3, "mic": 1, "micgain": 10, "hudsize": 2, "hudshow": 2, "split": 1, "look": 4, "look_wanted": 4, "powers": 1, "more": 1, "hinted": 1, "deluxe_told": 1, "wiiu_asked": 99, "menuvol": 10, "discord": 1, "join": 2, "rivals": 1, "met": 1, "cheat_lives": 1, "cheat_safe": 1, "cheat_time": 1, "cheat_jump": 1, "lang": 2, "styles_of": 9999}
 
 ## Cheats, in the order of their bits in core/deluxe/deluxe.h.
 const CHEATS := ["cheat_lives", "cheat_safe", "cheat_time", "cheat_jump"]

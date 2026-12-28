@@ -1114,6 +1114,8 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("adapter", t.call(["on", "off"]))
 		"game":
 			add_row.call("wall", t.call(["opt.wall.paper", "opt.wall.black", "opt.wall.scene"]))
+			add_row.call("hudsize", t.call(["opt.hudsize.0", "opt.hudsize.1", "opt.hudsize.2"]))
+			add_row.call("hudshow", t.call(["opt.hudshow.0", "opt.hudshow.1", "opt.hudshow.2"]))
 			add_row.call("split", t.call(["opt.split.side", "opt.split.over"]))
 			add_row.call("touch", t.call(["opt.touch.auto", "opt.touch.even", "opt.touch.stack", "opt.touch.big"]))
 			add_row.call("join", t.call(["join.0", "join.1", "join.2"]))

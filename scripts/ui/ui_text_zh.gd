@@ -56,6 +56,8 @@ const TABLE := {
 	"with.title": "一起玩", "with.online": "联机", "with.versus": "马力欧 VS 路易吉", "with.coop": "合作冒险", "with.mini": "小游戏",
 	"with.online.info": "和其他电脑上的朋友一起玩：马力欧 VS 路易吉、合作冒险和小游戏。", "with.versus.info": "两人在这台电脑上玩，每人有自己的画面。",
 	"with.coop.info": "2 到 4 人在这台电脑上，同一个画面里冒险。", "with.mini.info": "2 到 4 人在这台电脑上玩。", "with.here": "在这台电脑上",
+	"opt.hudsize": "计数大小", "opt.hudsize.help": "关卡中金币、命数和时间的大小。", "opt.hudsize.0": "小", "opt.hudsize.1": "普通", "opt.hudsize.2": "大",
+	"opt.hudshow": "关卡中显示", "opt.hudshow.help": "关卡中画面上显示的内容。隐藏时仍然可以使用储存的道具。", "opt.hudshow.0": "全部", "opt.hudshow.1": "不显示路线", "opt.hudshow.2": "只有画面",
 	"opt.split": "两个画面", "opt.split.help": "两人在这台电脑上玩马力欧 VS 路易吉时的排列。", "opt.split.side": "左右排列", "opt.split.over": "上下排列",
 	"mini.1": "1 名玩家", "mini.2": "2 名玩家", "mini.3": "3 名玩家", "mini.4": "4 名玩家",
 	"mini.1.info": "所有单人小游戏，并保存你的纪录。",

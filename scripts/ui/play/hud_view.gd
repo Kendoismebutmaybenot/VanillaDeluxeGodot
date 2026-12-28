@@ -86,11 +86,30 @@ func shown() -> bool:
 	return st != null and how != "none" and st.scene in ["level", "map"]
 
 
+## Who wants more of the picture: nothing is drawn during a level. A match, the menu of the game and what a friend does stay.
+func hidden() -> bool:
+	return UiSettings.num("hudshow") == 2 and st.scene == "level" and st.battle.is_empty() and not menu_here and picking < 0
+
+
+func road() -> bool: return UiSettings.num("hudshow") == 0
+
+
+## 1 = as large as it always was. With three and four players there is no room for more.
+func share() -> float:
+	return [0.75, 1.0, 1.0 if st != null and st.crew.size() > 2 else 1.3][UiSettings.num("hudsize")]
+
+
 ## Draws everything. The layout tests call this with a recorder.
 func draw_with(d: MenuDraw) -> void:
 	areas.clear()
 	if how in ["none", "top"] and room.has_area() and st != null and st.scene == "level" and st.crew.size() > 2: HudDs.boxes(d, room, self)
 	if not shown():
+		return
+	if hidden():
+		if not friend.is_empty():
+			d.origin = area.position
+			d.k = unit(area.size, how, gap)
+			_friend(d, area.size / d.k)
 		return
 	if how == "top":
 		var p := area.size.y / 192.0
@@ -101,7 +120,7 @@ func draw_with(d: MenuDraw) -> void:
 			_friend(d, area.size / d.k, 5.0 * p / d.k)      # the items are on the strip below
 		return
 	if UiStyles.is_wide() and MenuDsParts.usable() and d.ci:      # the DS game's own pictures
-		var dot := HudDs.whole(area.size.y / 192.0)
+		var dot := HudDs.whole(area.size.y / 192.0 * (share() if st.scene == "level" else 1.0))
 		if st.scene == "map": HudDs.map(d, area, dot, self)
 		else: HudDs.level(d, area, dot, self)
 		if not friend.is_empty():
@@ -112,6 +131,7 @@ func draw_with(d: MenuDraw) -> void:
 	d.halo = 0.75
 	d.origin = area.position
 	d.k = unit(area.size, how, gap)
+	if st.scene == "level" and not menu_here: d.k = d.k * share() if how != "side" or gap <= 0.0 else minf(d.k * share(), gap / SIDE)
 	var v := area.size / d.k
 	var real := HudWiiu.usable()               # the display of the Wii U game, from its own files
 	if st.scene == "map":
@@ -217,9 +237,9 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 		d.icon("im_timer_00", Vector2(right - tw - 24, y), 36)
 		y += 44.0
 	d.text("%08d" % st.score, Vector2(right, y), 0.4, MenuDraw.WHITE2, 2, 1, _room(d))
-	if st.has_course():
+	if st.has_course() and road():
 		_course(d, Rect2(EDGE, v.y - EDGE - 62, 150 if how == "side" else 230, 62))
-	elif st.battle.is_empty():
+	elif st.battle.is_empty() and not st.has_course():
 		d.text(level_name(), Vector2(EDGE, v.y - EDGE - 14), 0.36, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
 	if st.challenge:
 		d.info(UiText.t("hud.challenge"), Rect2(EDGE, v.y - EDGE - 118, 150, 38), 0.3, MenuDraw.GOLD)

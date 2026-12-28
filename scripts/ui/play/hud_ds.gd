@@ -41,8 +41,8 @@ static func level(d: MenuDraw, area: Rect2, p: float, hud: HudView) -> void:
 	if st.battle.is_empty(): _stars(d, right + Vector2(-14.0, SECOND + 9.0) * p, p, hud)
 	else: _battle(d, right + Vector2(-14.0, 9.0) * p, p, st)
 	if st.has_course():
-		_name(d, Vector2(left.x + 13.0 * p, area.end.y - 41.0 * p), p, st)
-		_road(d, Vector2(left.x + 13.0 * p, area.end.y - 20.0 * p), p, hud)
+		_name(d, Vector2(left.x + 13.0 * p, area.end.y - (41.0 if hud.road() else 24.0) * p), p, st)
+		if hud.road(): _road(d, Vector2(left.x + 13.0 * p, area.end.y - 20.0 * p), p, hud)
 	var middle := Vector2(area.get_center().x, area.position.y + 19.0 * p)
 	var n := maxi(1, st.crew.size())
 	var step := 36.0
