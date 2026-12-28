@@ -208,7 +208,7 @@ const TABLE := {
 	"opt.cheevo": "RetroAchievements", "opt.cheevo.help": "以休闲模式获得 retroachievements.org 的成就。需要在该网站注册免费账号。仅限 Vanilla 单人游戏。",
 	"cheevo.about": "用你的 retroachievements.org 账号，在原版游戏中获得成就。休闲模式，单人，仅限 Vanilla。",
 	"cheevo.name": "用户名", "cheevo.word": "密码", "cheevo.in": "登录", "cheevo.out": "退出登录", "cheevo.busy": "正在登录...",
-	"cheevo.safe": "密码只会发送给 retroachievements.org 一次，不会保存。游戏时，该网站会收到你的用户名、游戏文件的校验码以及你获得的成就。",
+	"cheevo.safe": "密码只会发送给 retroachievements.org 一次，不会保存。游戏时，该网站会收到你的用户名、你玩的是哪个游戏以及你获得的成就。",
 	"cheevo.wrong": "用户名或密码不正确。", "cheevo.offline": "现在无法连接 retroachievements.org。",
 	"cheevo.again": "请重新登录 RetroAchievements。", "cheevo.out.sure": "要在这台电脑上退出 RetroAchievements 吗？",
 	"cheevo.is_on": "成就：开", "cheevo.is_off": "成就：关", "cheevo.scroll": "滚动",

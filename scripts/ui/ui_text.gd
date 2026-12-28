@@ -209,7 +209,7 @@ const TABLES := {"en": {
 	"opt.cheevo": "RetroAchievements", "opt.cheevo.help": "Earn achievements of retroachievements.org, in casual mode. You need a free account there. Works in Vanilla with one player.",
 	"cheevo.about": "Earn achievements in the original game with your account from retroachievements.org. Casual mode, one player, Vanilla only.",
 	"cheevo.name": "User name", "cheevo.word": "Password", "cheevo.in": "Sign In", "cheevo.out": "Sign Out", "cheevo.busy": "Signing in...",
-	"cheevo.safe": "Your password is sent to retroachievements.org once and not saved. While you play, that site gets your user name, the checksum of your game file and what you earn.",
+	"cheevo.safe": "Your password is sent to retroachievements.org once and not saved. While you play, that site gets your user name, which game you play and what you earn.",
 	"cheevo.wrong": "The user name or the password is not right.", "cheevo.offline": "retroachievements.org cannot be reached right now.",
 	"cheevo.again": "Please sign in to RetroAchievements again.", "cheevo.out.sure": "Sign out of RetroAchievements on this PC?",
 	"cheevo.is_on": "Achievements: On", "cheevo.is_off": "Achievements: Off", "cheevo.scroll": "Scroll",

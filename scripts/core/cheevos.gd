@@ -13,10 +13,9 @@ enum Tell { ON = 1, OFF, LOGIN_PASSWORD, LOGIN_TOKEN, LOGOUT, ANSWER, LIST }    
 
 enum Site { UNKNOWN, ACCEPTS, REFUSES }
 
-## Closed for players until an achievement was really earned on the real site. The set is made for the European version. The site allowed
-## this game to use it, and its conditions are translated: docs/ACHIEVEMENTS.md. Tests with a server on this PC work all the time.
-const OPEN := false
-const TRY := "--try-achievements"       # start the program with -- --try-achievements
+## Open for players since 1.0.92. The set is made for the European version. The site allowed this game to use it, and its conditions are
+## translated: docs/ACHIEVEMENTS.md. Tests set this to false, so that none of them talks to the real site; a server on this PC works anyway.
+static var open := true
 
 const HOST := "https://retroachievements.org"
 const EUROPE := "157223a8b0b6df3c0d0ca85980d3a443"   # what the site calls the version its set is made for, see core/achievements/achievements.cpp
@@ -88,7 +87,7 @@ func signed_in() -> bool:
 # --- What the player does -----------------------------------------------------------------------
 
 static func is_open() -> bool:
-	return OPEN or host() != HOST or TRY in OS.get_cmdline_user_args()
+	return open or host() != HOST
 
 
 ## No name and no password is needed for this question.

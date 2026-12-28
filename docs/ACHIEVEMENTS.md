@@ -39,4 +39,8 @@ Not translated: the health of the bosses, the minigames, the timer of the red co
 - `ra_ahead_test.exe ROM KEYS STEPS`: a recorded game. Each achievement is there twice, with the USA address and with the European one. Both have to be earned in the same step, also while the game runs ahead.
 - `scripts/core/tests/cheevo_tests.tscn` with `fake_server.py`: signing in, no connection, the menu. No test ever talks to the real site.
 
-`-- --try-achievements` opens the page in the options before it is open for everybody.
+## Open since 1.0.92
+
+`Cheevos.open` is true for players; the tests set it to false. When 1.0.92 was made, no achievement had been earned on the real site yet: the translation was proven with recorded games and a stand-in server only. The first reports of players decide what has to be corrected. The log in a report (F1) has the line `missing:` with the addresses that nobody has translated.
+
+After a save state was loaded, everything an achievement has counted so far starts again from zero.

@@ -45,6 +45,8 @@ func _ready() -> void:
 			DirAccess.remove_absolute(f)
 	CoreOptions.reset()                    # nothing of an earlier run
 	_fake_input()
+	ok(Cheevos.is_open(), "achievements are open for players")
+	Cheevos.open = false                   # no test talks to the real site
 	if not RomStore.is_ready() and OS.get_environment("VD_ROM") != "":
 		RomStore.load_rom_path(OS.get_environment("VD_ROM"))
 	if not RomStore.is_ready():
@@ -278,7 +280,7 @@ func _settings() -> void:
 	UiSettings.values.look = STYLE
 
 
-## Achievements stay closed for players until one was earned on the real site, see Cheevos.OPEN.
+## A core that must never be asked, see _cheevos_closed.
 class NoSite extends RefCounted:
 	var asked := 0
 	func achieve(_what: int, _number: int, _status: int, _data: PackedByteArray) -> int:
