@@ -12,7 +12,7 @@ extends RefCounted
 ## Backgrounds and sprites are kept drawn. Only 16 x 16 blocks that changed are drawn again, so a picture between two game
 ## frames costs only the last step. Nothing here waits for a later frame: no added delay.
 
-enum Look { PIXELS, SMOOTH, REDRAWN }
+enum Look { PIXELS, SMOOTH, REDRAWN, SHARP }      # SHARP: the dots of the DS, but the 3D at full size, as an emulator draws it at a higher resolution
 
 const DIR := "res://scripts/core/classic/shaders/"
 const LAYER_WORDS := 32
@@ -26,6 +26,8 @@ const REPEAT_POINT := 3
 const NET_BLOCKS := 128        # blocks the network draws in one go. More at once: more memory (0.22 MB each)
 
 var look := Look.SMOOTH
+var dots: bool:               # backgrounds, sprites and textures keep their pixels, and stand where the DS has them
+	get: return look == Look.PIXELS or look == Look.SHARP
 var softness := 0.35          # Smooth: how different two colours may be and still flow into each other
 var edge_level := 0.35        # Smooth: colour difference that counts as an edge
 # Sprites and blocks are small and their colours are mixed from few: with the values above every stray pixel becomes a patch
@@ -248,7 +250,7 @@ func _redraw_pictures() -> void:
 		else:
 			dim = Vector2i(_head[12], _head[13])
 			s = clampi(ceili(k - 0.01), 1, mini(max_scale, 8 if dim.y <= 512 else 4))
-		if look == Look.PIXELS: s = 0
+		if dots: s = 0
 		var p = _pic[n]
 		if p == null or p.dim != dim or p.scale != s or p.look != look:
 			_drop_picture(p)
@@ -381,8 +383,8 @@ func draw(t: float, to: Vector2i) -> void:
 	var snap := Vector2.ZERO
 	if level:
 		var at := (cam - Vector2(origin, 0)) * k
-		snap = at - (at + (Vector2(0.001, 0.001) if look == Look.PIXELS else Vector2(0.5, 0.5))).floor()   # the DS cuts the fraction off
-	var drew_poly := _draw_poly(t, k, origin, Vector2.ZERO if look == Look.PIXELS else snap)
+		snap = at - (at + (Vector2(0.001, 0.001) if dots else Vector2(0.5, 0.5))).floor()   # the DS cuts the fraction off
+	var drew_poly := _draw_poly(t, k, origin, Vector2.ZERO if dots else snap)
 	_draw_sprites(t, k, (size.x / k - 256.0) / 2.0 if _head[3] & MAP else origin, snap, cam, zoom)
 	_compose(t, k, origin, snap, level, drew_poly)
 
@@ -393,7 +395,7 @@ func _origin(width: float, t: float) -> float:
 	_edge = Vector2(-1e6, 1e6)
 	if total <= 0.0: return total / 2.0
 	var l := lerpf(_head[46], _head[44], t) / 4096.0; var r := lerpf(_head[47], _head[45], t) / 4096.0
-	if look == Look.PIXELS: l = floorf(l); r = floorf(r)
+	if dots: l = floorf(l); r = floorf(r)
 	if l + r < total:
 		_edge = Vector2(-l, 256.0 + r)
 		return floorf((total - l - r) / 2.0) + l
@@ -422,7 +424,7 @@ func _draw_poly(t: float, k: float, origin: float, snap: Vector2) -> bool:
 		var atlas = _pic[4]
 		_sets.poly = _uniforms("poly", [[0, _block], [1, _poly_view, -2], [2, atlas.out if atlas.scale > 0 else atlas.src, LINEAR], [3, atlas.src, LINEAR]])
 	rd.buffer_update(_poly_view, 0, 32, PackedFloat32Array([256.0 * k / size.x, 192.0 * k / size.y, ((128.0 + origin) * k + snap.x) * 2.0 / size.x - 1.0, (96.0 * k + snap.y) * 2.0 / size.y - 1.0,
-		t, 1.0 if look == Look.PIXELS else 0.0, ((size.x / k - 256.0) / 2.0 - origin) * k * 2.0 / size.x if _head[3] & MAP else 0.0, 0]).to_byte_array())
+		t, 2.0 if look == Look.PIXELS else 1.0 if dots else 0.0, ((size.x / k - 256.0) / 2.0 - origin) * k * 2.0 / size.x if _head[3] & MAP else 0.0, 0]).to_byte_array())
 	var l := rd.draw_list_begin(_poly.fb, RenderingDevice.DRAW_CLEAR_ALL, [Color(_clear.r * _clear.a, _clear.g * _clear.a, _clear.b * _clear.a, 1.0 - _clear.a)], 1.0, 0)
 	var last := RID()
 	var clipped := false
@@ -501,7 +503,7 @@ func _draw_sprites(t: float, k: float, origin: float, snap: Vector2, cam: Vector
 		if not _sets.has("sprite"):
 			var atlas = _pic[4]
 			_sets.sprite = _uniforms("sprite", [[0, _block], [1, atlas.out if atlas.scale > 0 else atlas.src, LINEAR], [2, atlas.src, LINEAR]])
-		var pc := PackedFloat32Array([2.0 / size.x, 2.0 / size.y, k, t, cam.x, cam.y, zoom, origin, snap.x, snap.y, 0, 0, _head[12], _head[13], 1.0 if look == Look.PIXELS else 0.0, 1.0 if hide_counters else 0.0]).to_byte_array()
+		var pc := PackedFloat32Array([2.0 / size.x, 2.0 / size.y, k, t, cam.x, cam.y, zoom, origin, snap.x, snap.y, 0, 0, _head[12], _head[13], 1.0 if dots else 0.0, 1.0 if hide_counters else 0.0]).to_byte_array()
 		pc.encode_s32(40, _head[10] >> 2); pc.encode_s32(44, pick)
 		var l := rd.draw_list_begin(_sprites[pick].fb, RenderingDevice.DRAW_CLEAR_ALL, [Color(0, 0, 0, 0)])
 		rd.draw_list_bind_render_pipeline(l, _pipe.sprite)
@@ -513,7 +515,7 @@ func _draw_sprites(t: float, k: float, origin: float, snap: Vector2, cam: Vector
 
 func _compose(t: float, k: float, origin: float, snap: Vector2, level: bool, has_poly: bool) -> void:
 	var u := PackedByteArray(); u.resize(48 + 16 * 16 + 48)
-	var f := PackedFloat32Array([size.x, size.y, k, origin, t, 1.0 if look == Look.PIXELS else 0.0, 1.0 if size.x <= 256.0 * k + 1.0 else 0.0, _far_bits]).to_byte_array()
+	var f := PackedFloat32Array([size.x, size.y, k, origin, t, 1.0 if dots else 0.0, 1.0 if size.x <= 256.0 * k + 1.0 else 0.0, _far_bits]).to_byte_array()
 	for i in f.size(): u[i] = f[i]
 	u.encode_s32(32, _head[11] >> 2); u.encode_u32(36, _head[4] & 0xffffffff)
 	var aside := origin - (size.x / k - 256.0) / 2.0
@@ -527,14 +529,14 @@ func _compose(t: float, k: float, origin: float, snap: Vector2, level: bool, has
 		if kind == 2:
 			var slide := (1.0 - _layers[o + 29] / 4096.0) * aside if _head[3] & 1 else aside if _head[3] & MAP else 0.0
 			var far := _far_bits >> n & 1 != 0
-			if look == Look.PIXELS and not far: slide = roundf(slide)
+			if dots and not far: slide = roundf(slide)
 			elif _layers[o + 4]: slide = roundf(slide * k) / k
 			u.encode_float(304 + n * 4, slide)
 			var pos := Vector2(lerpf(_layers[o + 18], _layers[o + 16], t), lerpf(_layers[o + 19], _layers[o + 17], t)) / 4096.0
 			if _layers[o + 4]:  # not turned or zoomed: whole output pixels
-				if look == Look.PIXELS and not far: pos = (pos + Vector2(0.001, 0.001)).floor()
+				if dots and not far: pos = (pos + Vector2(0.001, 0.001)).floor()
 				elif level and _layers[o + 6]: pos -= snap / k
-				elif look != Look.PIXELS: pos = (((pos - Vector2(origin, 0)) * k + Vector2(0.5, 0.5)).floor()) / k + Vector2(origin, 0)
+				elif not dots: pos = (((pos - Vector2(origin, 0)) * k + Vector2(0.5, 0.5)).floor()) / k + Vector2(origin, 0)
 			u.encode_float(48 + n * 16, pos.x); u.encode_float(52 + n * 16, pos.y)
 			u.encode_float(56 + n * 16, 1.0 / _layers[o + 8]); u.encode_float(60 + n * 16, 1.0 / _layers[o + 9])
 			for m in 4: u.encode_float(112 + n * 16 + m * 4, lerpf(_layers[o + 24 + m], _layers[o + 20 + m], t) / 256.0)

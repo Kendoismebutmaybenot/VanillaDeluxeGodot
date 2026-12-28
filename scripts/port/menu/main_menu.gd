@@ -1072,7 +1072,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			if CoreOptions.hdr() or GfxHdr.on_screen(): add_row.call("hdr", t.call(["off", "on"]), true, Callable(), "" if CoreOptions.hdr() == GfxHdr.started() else UiText.t("opt.hdr.next"))
 			add_row.call("dots", t.call(["opt.dots.0", "opt.dots.1"]), deluxe, Callable(), only)
 			if UiSettings.classic_looks():
-				add_row.call("classic", t.call(["opt.classic.0", "opt.classic.1", "opt.classic.2"]))
+				add_row.call("classic", t.call(["opt.classic.0", "opt.classic.1", "opt.classic.2", "opt.classic.3"]))
 				add_row.call("picture", t.call(["opt.picture.0", "opt.picture.1"]), UiSettings.num("layout") in [0, 4])
 			add_row.call("layout", t.call(["opt.layout.one", "opt.layout.stack", "opt.layout.side", "opt.layout.big", "opt.layout.wide"]))
 			add_row.call("scale", t.call(["opt.scale.pixel", "opt.scale.fill", "opt.scale.smooth"]))

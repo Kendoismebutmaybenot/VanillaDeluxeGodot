@@ -123,9 +123,9 @@ static func deluxe_styles() -> PackedStringArray:
 			out.append(name)
 	return out
 
-## How Classic is drawn (ClassicDraw.Look): 0 the exact DS picture, 1 smooth, 2 redrawn.
+## How Classic is drawn (ClassicDraw.Look): 0 the exact DS picture, 1 smooth, 2 redrawn, 3 its pixels with sharp 3D.
 static func classic_look() -> int: return _read("classic_look")
-static func set_classic_look(value: int) -> void: _write("classic_look", clampi(value, 0, 2))
+static func set_classic_look(value: int) -> void: _write("classic_look", clampi(value, 0, 3))
 ## The pictures of the DS in the 3D styles, on everything that has no newer model: true = its square dots, false = smooth curves.
 ## Until the player chooses: square in Deluxe, smooth in the Wii U style, where they stand beside pictures of that game.
 static func dots() -> bool: return _read("dots") == 1 or _read("dots") < 0 and _read("deluxe_style") != "N_wiiu"
@@ -246,7 +246,7 @@ static func read_file() -> void:
 	_values.run_ahead = clampi(_values.run_ahead, 0, AHEAD_NAMES.size() - 1)
 	_values.fps_cap = clampi(_values.fps_cap, FPS_MIN, FPS_MAX)
 	_values.volume = clampf(_values.volume, 0.0, 1.0)
-	_values.classic_look = clampi(_values.classic_look, 0, 2)
+	_values.classic_look = clampi(_values.classic_look, 0, 3)
 	_values.dots = clampi(_values.dots, -1, 1)
 	_values.low_delay = clampi(_values.low_delay, 0, 2)
 	_values.upscale = clampi(_values.upscale, 0, 4)

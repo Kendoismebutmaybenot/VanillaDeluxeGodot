@@ -47,7 +47,9 @@ void main() {
 		if ((p.flags & 16u) != 0u) q = clamp(q, rect.xy + .25, rect.zw - .25);
 		q = vec2(wrap(q.x, float(p.tex.z), p.wrap_s), wrap(q.y, float(p.tex.w), p.wrap_t)) + vec2(p.tex.xy);
 		vec4 t;
-		if (v.time.y > 0.) {  // clean pixels: one soft output pixel between two texels
+		if (v.time.y > 1.) {  // the size of the DS: the one texel that it takes. A mixed one at the rim of a cut-out would hide what lies behind it
+			t = texelFetch(pixels, ivec2(min(floor(q), vec2(p.tex.xy + p.tex.zw) - 1.)), 0);
+		} else if (v.time.y > 0.) {  // clean pixels: one soft output pixel between two texels
 			vec2 w = max(fwidth(uv), 1e-4), e = q - .5, f = fract(e);
 			e = floor(e) + clamp((f - .5) / w + .5, 0., 1.) + .5;
 			t = texture(pixels, e / vec2(textureSize(pixels, 0)));

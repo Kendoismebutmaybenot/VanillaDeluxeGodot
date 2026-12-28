@@ -258,7 +258,7 @@ const SPLIT_SOUND := true
 
 
 ## True when the game can draw the Classic picture in other looks: scripts/core/classic is there and CoreOptions has
-## classic_look() and set_classic_look(), 0 original pixels, 1 smooth, 2 redrawn (ClassicDraw.Look).
+## classic_look() and set_classic_look(), 0 original pixels, 1 smooth, 2 redrawn, 3 pixels with sharp 3D (ClassicDraw.Look).
 static func classic_looks() -> bool:
 	return ClassicDraw.available() and ResourceLoader.exists("res://scripts/core/classic/classic_draw.gd") \
 		and (CoreOptions as GDScript).get_script_method_list().any(func(f: Dictionary) -> bool: return f.name == "set_classic_look")
