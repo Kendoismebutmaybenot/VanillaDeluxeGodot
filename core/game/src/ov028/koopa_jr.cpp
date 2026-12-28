@@ -1881,6 +1881,18 @@ BOOL KoopaJr::AdvanceEndAfterTimer() {
     return TRUE;
 }
 
+// PORT: beside the DS picture he flies on during these steps, core/platform/sys_wide.cpp calls this before it draws him there and takes it back
+extern "C" void koopa_jr_fly_on(Process *owner) {
+    KoopaJr *jr = (KoopaJr *) owner;
+    if (jr->mVisible != 0 || !IsFuncEntryEqual(jr->mCurrentFuncEntry, &gKoopaJrEndAfterTimerEntry)) return;
+    jr->mVisible = 1;
+    for (s32 step = jr->mCurrentFuncStep == FUNC_STEP_ENTER ? 0x10 : jr->mFirstTimer; step <= 0x10; step++) {
+        jr->AdvanceVelocityY();
+        jr->mPos.x += jr->mVelocity.x;
+        jr->mPos.y += jr->mVelocity.y;
+    }
+}
+
 BOOL KoopaJr::AdvanceRunOffAndEnd() {
     if (mCurrentFuncStep == FUNC_STEP_ENTER) {
         mCurrentFuncStep = mCurrentFuncStep + 1;
