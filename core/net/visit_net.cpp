@@ -909,7 +909,8 @@ bool lost_host(Micros now) {                  // true: this PC keeps the game fr
         // Others with whom we have talked are silent, too: it is our own line. Else nobody is left to ask, or there is no way to him (yet)
         bool others = mates > 0;
         for (int p = 0; p < SEATS; p++) others |= p != v.host_seat && !(v.mask() >> p & 1) && !v.names[p].empty();
-        return !ways && gone > (others ? 4000000 : AGAIN_ALONE);
+        // Ten seconds are enough: he plays on alone. If it was only his line he goes back to the others as soon as it is there again
+        return gone > (ways ? 10000000 : others ? 4000000 : AGAIN_ALONE);
     }
     if (agreed < mates && gone < 600000 && !v.alone) return false;            // the rest may still say something
     if (v.have != longest) return false;                                      // the missing steps are on their way
