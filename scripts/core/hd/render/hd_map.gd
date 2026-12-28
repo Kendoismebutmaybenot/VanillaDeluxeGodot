@@ -428,8 +428,17 @@ func _look_again(feed: HdFeed) -> void:
 	else: pieces.skip.clear()      # places in the list of the first map: another piece is there now, sometimes the ground
 	pieces.rank.clear()
 	var b: PackedInt32Array = feed.lists.d3_batch
-	for i in b.size() / HdFeed.Batch.SIZE:
-		if b[i * HdFeed.Batch.SIZE + HdFeed.Batch.KIND] == HdPieces.Kind.SOFT: pieces.rank[i * HdFeed.Batch.SIZE] = mini(pieces.rank.size() + 1, 120)
+	# The DS paints no translucent piece over another one with the same number: of such a row the first one lies on top. So a
+	# bridge is not under the water that comes after it.
+	var row := []
+	for i in b.size() / HdFeed.Batch.SIZE + 1:
+		var o := i * HdFeed.Batch.SIZE
+		var soft := o < b.size() and b[o + HdFeed.Batch.KIND] == HdPieces.Kind.SOFT
+		if not row.is_empty() and (o >= b.size() or soft and b[o + HdFeed.Batch.ID] != b[row[0] + HdFeed.Batch.ID]):
+			row.reverse()
+			for q: int in row: pieces.rank[q] = mini(pieces.rank.size() + 1, 120)
+			row.clear()
+		if soft: row.append(o)
 	_find_unseen(feed.lists)
 	ends.update(pieces, feed, _number)
 
@@ -441,7 +450,9 @@ func _find_unseen(l: Dictionary) -> void:
 	var b: PackedInt32Array = l.d3_batch
 	var place: PackedByteArray = l.d3_place
 	var before := []   # [number, box on the ground]
-	for o: int in pieces.rank:
+	var order := pieces.rank.keys()
+	order.sort()       # as the game draws them
+	for o: int in order:
 		var box := Rect2()
 		for v in b[o + HdFeed.Batch.VERTICES]:
 			var p := Vector2(place.decode_float(b[o] + v * 12), place.decode_float(b[o] + v * 12 + 8))
