@@ -106,6 +106,7 @@ func update(core: RefCounted) -> void:
 
 ## Things that stand behind the level: Mario in a pipe, a plant that comes out of one. The DS then draws the tiles in front of them once
 ## more as 3D squares. Here they really go into the pipe: id -> how far.
+const PLAYER := 0x15
 const LEVEL_MAP := 0x12f        # class of the object that draws those squares
 const INTO := Vector3(0, 0, -15)
 var inside := {}
@@ -140,11 +141,11 @@ func _find_inside() -> void:
 		elif b[o + Batch.OBJECT] != 0 and b[o + Batch.VERTICES] > 0:
 			var id := b[o + Batch.OBJECT]
 			boxes[id] = boxes[id].merge(box) if boxes.has(id) else box
-	if squares.is_empty():
-		return
 	for row in object_count():
 		var id := object(row, Obj.ID)
 		if object(row, Obj.Z) < 0 and boxes.has(id):
+			# In some levels there are no such squares: the whole layer of the level lies in front of what stands behind it (3-Tower)
+			if squares.is_empty() and object(row, Obj.KIND) == PLAYER: inside[id] = INTO
 			for s in squares:
 				if s.intersects(boxes[id]):
 					inside[id] = INTO
