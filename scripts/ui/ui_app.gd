@@ -273,6 +273,13 @@ func quit() -> void:
 
 # --- Game ---------------------------------------------------------------------------------------
 
+## One menu for everything: Start opens ours, which has what the two of the DS had. In the Original styles they stay as they were, and with a
+## friend on another PC, because the menu of the DS stops the game for both.
+func one_menu() -> bool:
+	var st := view.st
+	return view.game != null and online_with == null and not UiStyles.is_ds(UiStyles.now()) and st.scene in ["level", "map"] and not st.paused and st.battle.is_empty() and not view.many.visible
+
+
 func game_running() -> bool:
 	return view.game != null
 
@@ -533,6 +540,7 @@ func _process(delta: float) -> void:
 			toast("Walter!" if UiEgg.walters else "Mushrooms are back")
 	# Without V-Sync, or behind other windows, the menu alone ran at 2000 pictures a second. A game sets its own limit when it starts
 	if view.game == null and Engine.max_fps == 0: Engine.max_fps = maxi(roundi(CoreOptions.monitor_rate() * 1.5), 90)
+	CoreInput.start_is_menu = one_menu()
 	_steps(nav.tick(delta), true)
 	_look_for_friends(delta)
 	if view.game:

@@ -490,6 +490,7 @@ func refresh() -> void:
 		many.refresh()
 		return
 	hud.happened(ev, old)
+	if ev.has("saved") and game.on_note.is_valid(): game.on_note.call(UiText.t("pause.saved"))
 	if ev.has("waits") and game.on_note.is_valid(): game.on_note.call(UiText.t("coop.waits"))
 	fixed.on = game.draws_itself() and st.scene == "level"
 	fixed.lower = 20.0 if HudWiiu.usable() else 0.0      # its score stands up there

@@ -1,10 +1,11 @@
 class_name PauseScreen
 extends UiScreen
-## The menu of this port, over the running game. The original pause menu (Start) is not touched: this one only stops the
-## core from stepping while it is open.
+## The menu of this port, over the running game: it stops the core from stepping while it is open. In the Original styles the menu of the DS
+## (Start) is there beside it. In the others Start opens this one, and what only the DS menu had is in it: back to the map, and saving.
 
 
-const ROW := 62.0
+const ROW := 66.0
+var row := ROW
 
 
 func build() -> void:
@@ -19,10 +20,20 @@ func build() -> void:
 	if ds:              # its title has no way to what the DS game did not have: Deluxe mode, co-op, online
 		list[5][0] = "front"
 		if app.online_with == null: list.insert(2, ["modes", Color8(40, 120, 220), func(): app.push(MainMenu.modes())])
+	if app.one_menu():
+		if app.view.st.may & 1: list.insert(1, ["map", Color8(40, 120, 220), func(): _sure(UiText.t("pause.map.sure"), _ask.bind(CoreDsOptions.Wish.TO_MAP))])
+		if app.view.st.may & 2: list.insert(1, ["save", Color8(40, 120, 220), _ask.bind(CoreDsOptions.Wish.SAVE)])
+	row = minf(ROW, (V.y - 106.0 - 110.0) / list.size())      # the line of the buttons below stays free
 	for e in list:
 		add(UiItem.make(e[0], UiText.t("pause." + e[0]), e[1], e[2]))
 	prompts = [["updown", "select"], ["accept", "ok"], ["back", "pause.resume"]]
 	opened()
+
+
+## The game does it as soon as it runs again.
+func _ask(what: CoreDsOptions.Wish) -> void:
+	CoreDsOptions.ask(what)
+	app.resume()
 
 
 ## At the title there is nothing to lose.
@@ -36,18 +47,19 @@ func opened() -> void:
 
 
 func _top() -> float:
-	return V.y / 2.0 - (items.size() * ROW + 106.0) / 2.0 - 14.0
+	return maxf(V.y / 2.0 - (items.size() * row + 106.0) / 2.0 - 14.0, 8.0)
 
 
 func place() -> void:
+	var high := 44.0 if UiStyles.now() == UiStyles.WIIU else 52.0      # its buttons are drawn a little larger than their place
 	for n in items.size():
-		items[n].rect = Rect2(V.x / 2.0 - 220.0, _top() + 88.0 + n * ROW, 440, 52)
+		items[n].rect = Rect2(V.x / 2.0 - 220.0, _top() + 88.0 + n * row + (52.0 - high) / 2.0, 440, high)
 
 
 func paint(d: MenuDraw) -> void:
 	var e := ease_out(now / 0.16)
 	d.rect(Rect2(Vector2.ZERO, V), Color(0, 0.02, 0.08, 0.5 * e))
-	var b := Rect2(V.x / 2.0 - 262.0, _top(), 524, items.size() * ROW + 106.0)
+	var b := Rect2(V.x / 2.0 - 262.0, _top(), 524, items.size() * row + 106.0)
 	d.window(b)
 	if app.online_with:
 		d.info(UiText.t("pause.online"), Rect2(V.x / 2.0 - 260.0, b.position.y - 58.0, 520, 46), 0.34, MenuDraw.GOLD)

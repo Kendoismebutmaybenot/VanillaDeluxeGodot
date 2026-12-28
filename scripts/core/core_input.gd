@@ -41,6 +41,7 @@ class FocusWatch extends Node:
 			CoreInput.shared().set_focused(what == NOTIFICATION_APPLICATION_FOCUS_IN)
 
 
+const START := 8
 static var _shared: CoreInput
 
 var devices: Array[CoreDevice] = []
@@ -52,6 +53,7 @@ var _adapter_on := false
 var _focused := true
 var _profiles := {}
 var _players := {}        # device id -> player
+static var start_is_menu := false      # Start opens the menu of the interface, the game does not see it. Set by UiApp
 var party := 1            # how many play on this PC. 2: devices that belong to nobody are shared out, see seat()
 var _motor_until := {}    # adapter port -> time when its motor stops
 
@@ -86,7 +88,7 @@ func read_pads() -> PackedInt32Array:
 		var bits := d.read_actions()
 		d.latched.clear()
 		held |= bits
-		pads[seat(d)] |= bits & CoreNames.DS_MASK
+		pads[seat(d)] |= bits & CoreNames.DS_MASK & (~START if start_is_menu else -1)
 	held &= ~CoreNames.DS_MASK
 	front_pressed = held & ~front
 	front = held

@@ -191,7 +191,7 @@ void run_step(uint32_t step, bool shown) {
     QueryPerformanceCounter(&t0);
     if (sConfig.remote) sound_log_begin(step);
     if (sConfig.run) sConfig.run(step, &in);
-    else hw_step(in.pad[0] & 0xfffff, in.touch_x, in.touch_y);
+    else hw_step(in.pad[0] & 0x3fffff, in.touch_x, in.touch_y);
     QueryPerformanceCounter(&t1);
     if (sConfig.remote) sound_log_end();
     sLive = step;

@@ -138,6 +138,9 @@ enum { CORE_START_CONTINUE = 0, CORE_START_NEW = 1 };
 // 17 and 18 = sound (0 surround, 1 headphones, 2 stereo), 19 = layout (1 = A and B jump, 0 = A and X jump). The game takes
 // them at the end of the step and writes them to its save. hw_state_json tells them as ds_sound and ds_buttons.
 void start_options(uint32_t pad_bits);
+// Bits 20 and 21 of the same number: the menu of the interface asks for what the two menus of the DS do, 1 back to the map, 2 save.
+uint32_t start_menu_may(void);    // which of them are possible now, by the rules of the game
+uint32_t start_menu_saves(void);  // how often it was saved that way
 int core_start(int file, int character, int mode);
 int core_start_minigames(void);        // the same for the minigames
 // 1 when a game started this way has left for the title (quit on the map or in the minigames, game over, end of the

@@ -33,7 +33,7 @@ func update(input: CoreInput, touch: Vector2i, focused: bool) -> void:
 	var pads := PackedInt32Array([0, 0, 0, 0])
 	for d in input.devices:
 		if not _fast.has(d.id):
-			pads[input.seat(d)] |= d.read_actions() & CoreNames.DS_MASK
+			pads[input.seat(d)] |= d.read_actions() & CoreNames.DS_MASK & (~CoreInput.START if CoreInput.start_is_menu else -1)
 	pads[0] |= CoreDsOptions.pad_bits()
 	CoreDsOptions.sent()
 	_core.send_input(pads, touch)
@@ -74,6 +74,9 @@ func _list(devices: Array[CoreDevice], input: CoreInput) -> PackedInt32Array:
 static func _numbers(kind: int, index: int, d: CoreDevice, player: int) -> PackedInt32Array:
 	var out := PackedInt32Array([kind, index, player, roundi(d.profile.deadzone * 1000.0)])
 	out.append_array(d.profile.numbers())
+	if CoreInput.start_is_menu:
+		var at := 4 + CoreNames.ACTIONS.find("start") * CoreProfile.SLOTS
+		for slot in CoreProfile.SLOTS: out[at + slot] = 0
 	return out
 
 

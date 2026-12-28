@@ -126,7 +126,7 @@ static bool several(void) { return coop_campaign() || group_running(); }
 // One step with the buttons of everybody on this PC.
 static void play_all(const AheadInput *in) {
     if (!several()) {
-        hw_step(in->pad[0] & 0xfffff, in->touch_x, in->touch_y);
+        hw_step(in->pad[0] & 0x3fffff, in->touch_x, in->touch_y);
         return;
     }
     if (coop_campaign()) start_options(in->pad[0]);
@@ -163,7 +163,7 @@ static void take_inputs(void) {
         else if (net_playing()) net_input((in.pad[0] | in.pad[1] | in.pad[2] | in.pad[3]) & 0x7fff,  // one player on this PC, with any controller
                                           in.pen[0][0], in.pen[0][1]);
         else {
-            for (uint32_t p = 0; p < 4; p++) ahead_stamp(p, in.pad[p] & (p == 0 ? 0xfffff : 0x7fff), in.pen[p][0], in.pen[p][1], in.time);
+            for (uint32_t p = 0; p < 4; p++) ahead_stamp(p, in.pad[p] & (p == 0 ? 0x3fffff : 0x7fff), in.pen[p][0], in.pen[p][1], in.time);
         }
     }
 }

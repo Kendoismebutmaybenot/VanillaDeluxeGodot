@@ -33,6 +33,8 @@ var reserve_ready := false     # extra: a touch would use the item now
 var worlds: Array[bool] = [true, false, false, false, false, false, false, false]   # extra: worlds that can be touched
 var panel: Array = []          # how the game draws them now: size of the three Star Coins, of the item, its turn, its height. Empty = not known
 var alive := true
+var may := 0                   # what the menu of the DS would offer now: 1 back to the map, 2 save
+var saves := 0                 # how often our menu has saved
 var waits := false             # with friends: somebody is lost and there is no life left for him
 var paused := false            # extra: the game's own pause menu is open
 var page := [0, 0, 1, 0]        # that menu: its page (0 the list, 1 back to the map? 3 leave? more: messages), row, 1 = the second row can be chosen, 0 = Yes 1 = No
@@ -104,6 +106,9 @@ func update(d: Dictionary) -> Array[String]:
 	elif d.has("character"):   # on the map nobody stands in a level
 		character = clampi(_int(d, "character", 0), 0, 1) ^ (me & 1)
 	waits = together > 1 and scene == "level" and lives == 0 and players is Array and players.any(func(q: Variant) -> bool: return q is Dictionary and not bool(q.get("plays", true)) and not bool(q.get("returns", false)))
+	may = _int(d, "may", 0)
+	var saved := saves
+	saves = _int(d, "saves", 0)
 	star_total = _int(d, "star_total", star_total)
 	checkpoint = _num(d, "checkpoint", -1.0)
 	paused = bool(d.get("paused", false))
@@ -138,6 +143,7 @@ func update(d: Dictionary) -> Array[String]:
 				ev.append("life")
 			if coins != old_coins:
 				ev.append("coin")
+			if saves > saved: ev.append("saved")
 			if waits and not waited and players.any(func(q: Variant) -> bool: return q is Dictionary and bool(q.get("plays", true))):
 				ev.append("waits")
 	_known = true

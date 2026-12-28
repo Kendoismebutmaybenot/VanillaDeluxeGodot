@@ -75,7 +75,7 @@ extern "C" const char *host_no_message(void) { return nullptr; }
 #pragma comment(linker, "/alternatename:_ra_idle=_host_no_stop")
 #pragma comment(linker, "/alternatename:_ra_close=_host_no_stop")
 #pragma comment(linker, "/alternatename:_deluxe_reset=_host_no_deluxe")
-extern "C" void host_play_one(const LinkInput *in) { hw_step(in->pad[0] & 0xfffff, in->pen[0][0], in->pen[0][1]); }
+extern "C" void host_play_one(const LinkInput *in) { hw_step(in->pad[0] & 0x3fffff, in->pen[0][0], in->pen[0][1]); }
 #pragma comment(linker, "/alternatename:_host_play=_host_play_one")
 #pragma comment(linker, "/alternatename:_net_host_close=_host_no_stop")
 #pragma comment(linker, "/alternatename:_net_host_open=_host_no_stop")

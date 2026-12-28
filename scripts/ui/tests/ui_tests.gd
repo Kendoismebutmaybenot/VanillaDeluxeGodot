@@ -54,7 +54,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -2780,6 +2780,32 @@ func _gate() -> void:
 		return
 	for m in ClassDB.class_get_method_list(&"NsmbCore", true):
 		ok(RunnerSource.Gate.new().has_method(m.name), "RunnerSource.Gate passes on %s()" % m.name)
+
+
+## One menu for everything: Start opens ours, and what only the menu of the DS had is in it. The Original styles keep both.
+func _one_menu() -> void:
+	_fake_input()
+	for style_now: int in [UiStyles.NEW_UI, UiStyles.DELUXE, UiStyles.ORIGINAL]:
+		await _make(Vector2i(1920, 1080), "level")
+		UiStyles.use(style_now)
+		await frames(3)
+		var one := style_now != UiStyles.ORIGINAL
+		ok(CoreInput.start_is_menu == one, "%s: Start is %s" % [UiStyles.IDS[style_now], "ours" if one else "the game's"])
+		for may: int in [0, 1, 2]:
+			game.d["may"] = may
+			await frames(2)
+			app.open_menu()
+			await frames(2)
+			ok((app.top().item("map") != null) == (one and may == 1) and (app.top().item("save") != null) == (one and may == 2), "%s, the game offers %d: exactly that is in the menu" % [UiStyles.IDS[style_now], may])
+			for i in app.top().items: ok(i.rect.end.y < 660.0, "above the line of the buttons")
+			app.resume()
+			await frames(2)
+		fake.down["0 b6"] = true
+		await frames(3)
+		ok((app.top() is PauseScreen) == one, "%s: Start pressed" % UiStyles.IDS[style_now])
+		ok(CoreInput.shared().read_pads()[0] & CoreInput.START == (0 if one else CoreInput.START) or app.top() != null, "and the game %s it" % ["does not see" if one else "sees"])
+		fake.down.clear()
+	CoreInput.start_is_menu = false
 
 
 ## The extra buttons with the player's own bindings, read through scripts/core.

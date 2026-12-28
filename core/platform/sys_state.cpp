@@ -256,6 +256,7 @@ extern "C" const char *hw_state_json(void) {
     if (gCurrentKind == 3) n += write_mushrooms(text + n, sizeof text - n);
     // Everybody who is in the level. look: 0 = one of the brothers, 1 = Yellow Toad, 2 = Blue Toad (as hw_paint)
     const u32 many = coop_players > 2 ? coop_players : 2;
+    n += snprintf(text + n, sizeof text - n, "\"may\":%u,\"saves\":%u,", start_menu_may(), start_menu_saves());  // for the menu of the interface
     if (coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"together\":%d,", coop_players);
     n += snprintf(text + n, sizeof text - n, "\"players\":[");
     for (u32 k = 0; k < many; k++) {

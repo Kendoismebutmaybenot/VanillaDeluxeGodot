@@ -20,6 +20,12 @@
 #include "ov000/camera_process.h"
 #include "ov000/tile_contact_find.h"
 #include "main/file_slot.h"
+#include "main/set_next_and_loaded_object_id.h"
+#include "ov000/course_scene.h"
+#include "ov000/world_object.h"
+#include "autoload_3/sound_request_state_and_build_time_text.h"
+#include "sequence_archive_slot_control.h"
+extern u8 gIsChoicePanelStarted, gIsMapPaused;  // ov008: saving is open on the map (after the last castle), the map stands still
 
 enum { KIND_TITLE = 4, KIND_MAP = 9, KIND_SAVE_MESSAGE = 11 };
 // The values the game itself leaves for main() when it resets: go to the title at once, without the logo screens, and the
@@ -126,11 +132,49 @@ extern "C" int start_minigames_page(void) {
 }
 
 static u32 sOptions;
+static u32 sWish, sWishHeld, sWishFor;  // what our menu asks for: 1 back to the map, 2 save. How long it has waited for its moment
+static u32 sSaves;
+enum { WISH_WAITS = 180 };
+
 void start_options(uint32_t pad_bits) {
     if ((pad_bits & 0x10000) != 0) sOptions = pad_bits;
+    const u32 wish = pad_bits >> 20 & 3;
+    if (wish != 0 && sWishHeld == 0) sWish = wish, sWishFor = 0;
+    sWishHeld = wish;
+}
+
+// What the pause menu of a level and the menu of the map offer at this moment, by the rules of the game: 1 = back to the map (only
+// from a finished level), 2 = saving (only after the last castle).
+uint32_t start_menu_may(void) {
+    if (gLinkSessionKind != 0) return 0;
+    if (gCurrentKind == 3) return gMenuSecondRowEnabled != 0 ? 1 : 0;
+    return gCurrentKind == KIND_MAP && gIsChoicePanelStarted != 0 ? 2 : 0;
+}
+uint32_t start_menu_saves(void) { return sSaves; }
+
+static void do_wish(void) {
+    if (sWish == 0) return;
+    if (++sWishFor > WISH_WAITS || (sWish & start_menu_may()) == 0) {
+        sWish = 0;
+        return;
+    }
+    if (sWish == 1) {
+        // The same moment in which the original opens its menu, and the same as its row does
+        if (gCourseGateFlags != 0 || gFadeOutRequestedSlotBits != 0 || gMenuOpen != 0) return;
+        gSoundRequestBlockFlags |= 2;
+        gExecuteBlockedMask |= 0x80;
+        SetCurrentSeqPaused(1);
+        RequestFadeOutByFlags(4);
+    } else {
+        if (gIsMapPaused != 0) return;
+        if (TryWriteMarkedSlotSaveBlockWrapper(gSaveCache.mSlotIndexBlock.mSlotIndex, &gSaveCache) != 0) sSaves++;
+        else RequestSaveResetSceneAndClearFlag(0xf);
+    }
+    sWish = 0;
 }
 
 extern "C" void start_options_apply(void) {  // the game's side, main/sound_requests.cpp. The same as its own pages do
+    do_wish();
     if (sOptions == 0) return;
     const u32 sound = sOptions >> 17 & 3, layout = sOptions >> 19 & 1;
     sOptions = 0;

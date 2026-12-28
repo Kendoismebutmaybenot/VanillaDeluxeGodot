@@ -42,7 +42,7 @@ static func held(pointer: bool, a_touches: bool, one := false) -> int:
 		if _on(d, "swap_screens", pointer):
 			out |= PEEK
 		# Select does nothing in the original game, so it opens the menu while no other button is set for it.
-		if _on(d, "menu", false) or (_free(d, "menu") and _on(d, "select", false)):
+		if _on(d, "menu", false) or (_free(d, "menu") and _on(d, "select", false)) or CoreInput.start_is_menu and _on(d, "start", false):
 			out |= MENU
 	return out
 
