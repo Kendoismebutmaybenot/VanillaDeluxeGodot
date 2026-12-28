@@ -57,6 +57,9 @@ static func make(who: int, look := 0) -> MenuFigure:
 		f._body.picture("mat_player_body", worn[4] % (3 if look == 1 else 0))
 		f._head.picture("mat_player_hat", worn[5] % (3 if look == 1 else 0))
 	else:
+		# In a level a figure has the hips of the DS figure, and Luigi's legs are longer: all of him shrinks. Here nothing depends on that, and he
+		# is as tall beside Mario as in his own game (Seimy, 28 Dec: he looks odd in the room)
+		f._size = f._body.size / HEAD
 		f._head.hide_part("mat_player_hat", false)
 		f._head.hide_part("mat_player_hair", true)
 	for part: LivePose in [f._body, f._head]: f.add_child(part)

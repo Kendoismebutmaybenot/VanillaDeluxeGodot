@@ -461,12 +461,13 @@ func _card(d: MenuDraw, i: int, who: Dictionary) -> void:
 	if not here:
 		d.text(UiText.t("online.wait"), Vector2(141, 210), 0.42, MenuDraw.WHITE2, 1, 1, 230)
 		return
-	m._draw_character(d, i, Vector2(141, 262), 0.23, false)
+	var sign: bool = who.ready and not who.host        # he stands above it, not behind it
+	m._draw_character(d, i, Vector2(141, 214 if sign else 262), 0.23 if who.pad == "" and not sign else 0.185, false)
 	if who.me:
 		d.text(UiText.t("online.you"), Vector2(256, 34), 0.34, MenuDraw.WHITE2, 2, 1)
 		if who.pad != "":
 			d.text(who.pad, Vector2(141, 62), 0.26, MenuDraw.WHITE2, 1, 1, 250)
-	if who.ready and not who.host:
+	if sign:
 		d.plate(Rect2(21, 222, 240, 56))
 		d.text(UiText.t("menu.ready"), Vector2(141, 250), 0.62, MenuDraw.GREEN, 1, 1, 220)
 

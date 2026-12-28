@@ -103,8 +103,8 @@ func _all(size: Vector2i) -> void:
 			if n == "online_missing":
 				f.problem = "Start the game from the YouGame app to play with YouGame friends."
 			app.make_providers = func(): return [f]
-			m._hover(2)
-			m._accept()
+			m.online.open()
+			m.online._use(0)
 			if n == "online_code":
 				m.online._press(1)
 				for c in "mk7q":
