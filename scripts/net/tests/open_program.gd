@@ -42,6 +42,14 @@ func until(what: String, seconds: float, done: Callable) -> bool:
 func visit() -> Dictionary: return app.open_play.seen
 
 
+## The first time the game asks for a name: he goes on without one, and then the search has to begin
+func no_name() -> void:
+	if not app.top() is NameScreen: return
+	print("[%s] the page for the name" % name_now)
+	app.top().accept(app.top().item("back"))
+	check(not app.top() is NameScreen, "without a name it goes on")
+
+
 func _ready() -> void:
 	luck.seed = hash(name_now)
 	var offline := ConfigFile.new()
@@ -107,9 +115,11 @@ func _do(w: PackedStringArray) -> void:
 		"quick":
 			QuickScreen.stand_in = Callable()
 			app.quick_play()
+			no_name()
 			if n > 0 and app.top() is QuickScreen: (app.top() as QuickScreen).until = n
 		"rival":
 			app.quick_play()
+			no_name()
 			await get_tree().create_timer(1.0).timeout
 			if check(app.top() is QuickScreen, "he looks for a game"): app.top().accept(app.top().item("rival"))
 		"code", "again":
