@@ -242,6 +242,13 @@ static s32 write_mushrooms(char *out, u32 size) {
     return n;
 }
 
+// Which minigame runs: number of the class of its scene (0x155 to 0x180), 0 = none
+static s32 running_minigame() {
+    for (ObjectLink *link = gDrawList.mUnk_00; link != NULL; link = link->mNextLink)
+        if (link->mOwner->mKindNumber >= 0x155 && link->mOwner->mKindNumber <= 0x180) return link->mOwner->mKindNumber;
+    return 0;
+}
+
 extern "C" const char *hw_state_json(void) {
     static char text[4000];  // LinkFrame.state has room for 4096
     const s32 own = own_slot();
@@ -253,6 +260,7 @@ extern "C" const char *hw_state_json(void) {
     n += snprintf(text + n, sizeof text - n, "\"ds_sound\":%u,\"ds_buttons\":%u,", gSaveCache.mSlotIndexBlock.mCaptureOutputLevel, gSaveCache.mSlotIndexBlock.mButtonLayout);
     if (gElapsedFrames - coop_search_turn >= 0 && gElapsedFrames - coop_search_turn < 3) n += snprintf(text + n, sizeof text - n, "\"search\":true,");
     if (gCurrentKind == 385 && gMicState.mIsSampling != 0) n += snprintf(text + n, sizeof text - n, "\"blow\":true,");  // a minigame listens to the microphone
+    if (gCurrentKind == 385) n += snprintf(text + n, sizeof text - n, "\"minigame\":%d,", running_minigame());
     n += write_panel(text + n, sizeof text - n);
     if (gLinkSessionKind != 0 && gCurrentKind == 3)  // Mario vs. Luigi: own Big Stars, those of the other one, how many win
         n += snprintf(text + n, sizeof text - n, "\"battle\":[%d,%d,%d],", (s32) GetCollectedCoinCount(own), (s32) GetCollectedCoinCount(1 - own), GetGoalCount());
