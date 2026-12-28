@@ -184,8 +184,13 @@ func step(feed) -> void:
 				c.view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_parts[id] = {"character": c}
 			var p: Dictionary = _parts[id]
-			p.on = true; p.key = r.key; p.name = r.name; p.clips = r.clips; p.more = Library.Table.BY_CLIPS.get(r.name, 0.0)
-			p.now = r.now.translated(now); p.last = r.last.translated(last)
+			var alone := _alone(r, l, m, now, last)
+			if alone.is_empty():
+				p.on = true; p.key = r.key; p.name = r.name; p.clips = r.clips; p.more = Library.Table.BY_CLIPS.get(r.name, 0.0)
+				p.now = r.now.translated(now); p.last = r.last.translated(last)
+			else:
+				p.home = null
+				p = alone
 			p.character.visible = not gone
 			p.character.flash(flash if hit.has(r.row) else Color(0, 0, 0, 0))
 			_shine(p.character.view, star if shining.has(r.row) else PackedColorArray())
@@ -256,6 +261,34 @@ func _skins_of(l: Dictionary, bodies: Array) -> Dictionary:
 	return out
 
 
+# Bowser Jr. in his shell: only the shell is there, on the bone the DS has for it. {} = he is not in it, or the files have no such model.
+func _alone(r: Dictionary, l: Dictionary, m: PackedInt32Array, now: Vector3, last: Vector3) -> Dictionary:
+	var h: Array = Library.Table.ALONE.get(r.name, [])
+	if h.is_empty() or library.find(h[3]).is_empty(): return {}
+	if not library.is_ready(h[3]): library.prepare(h[3])       # as soon as he is there, not when he needs it
+	if not r.anims.any(func(a: Dictionary) -> bool: return a.kind == "J.AC" and a.frame >= h[1] and h[0] in clip_id.call(a.file, a.index)): return {}
+	var ds = library._ds_model(r.name)
+	if ds == null or not library.is_ready(h[3]) or library._models.get(h[3]) == null: return {}
+	var id := "%s|%s" % [h[3], r.id]
+	if not _parts.has(id):
+		var c := library.character(h[3])
+		add_child(c)
+		c.view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_parts[id] = {"character": c, "alone": true}
+	var p: Dictionary = _parts[id]
+	var size: float = library.fit(r.key).basis.x.x * Library.Table.BY_CLIPS[r.name] * h[6]
+	var b: PackedFloat32Array = l.d3_bone_f
+	var at: int = (m[r.row * MODEL + 6] + ds.data.bone(h[2])) * 24
+	var places := []
+	for x in [[at, now], [at + 12, last]]:
+		var o: int = x[0]
+		var turn := Basis(Vector3(b[o], b[o + 1], b[o + 2]), Vector3(b[o + 3], b[o + 4], b[o + 5]), Vector3(b[o + 6], b[o + 7], b[o + 8])).orthonormalized() * Basis.from_euler(h[4] * PI / 180.0)
+		places.append(Transform3D(turn.scaled(Vector3.ONE * size), Vector3(b[o + 9], b[o + 10], b[o + 11]) + x[1] + turn * h[5]))
+	p.on = true; p.key = h[3]; p.name = h[3]
+	p.now = places[0]; p.last = places[1]
+	return p
+
+
 func _note(p: Dictionary, object: int, feed) -> void:
 	p.object = object
 	p.home = feed.others.get(object)      # where the newest step has it, null in a game for one
@@ -275,6 +308,11 @@ func show_moment(feed, t0: float) -> void:
 			p.character.moment(t)
 			continue
 		var c: Character = p.character
+		if p.has("alone"):
+			c.transform = p.last.interpolate_with(p.now, t)
+			c.position += move
+			c.pose("", 0.0); c.blend("", 0.0, 0.0)
+			continue
 		c.transform = p.last.interpolate_with(p.now, t) * (library.fit(p.key) if p.more == 0.0 else Transform3D(Basis.from_scale(Vector3.ONE * p.more), Vector3.ZERO))
 		c.position += move
 		if Library.Table.PLACED.has(p.get("name", "")):

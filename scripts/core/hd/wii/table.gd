@@ -147,7 +147,10 @@ const MODELS := {
 	"koopa": {"what": "Bowser", "class": "KoopaNew", "pack": ["koopa_model"], "more": ["koopa"], "find": ["koopa"], "seen": 1, "clips": {"kp_dush": ["kp_walk"], "kp_dush_st": ["kp_walk"], "kp_dush_ed": ["kp_walk"], "kp_fire3": ["kp_fire2"], "kp_death3": ["kp_death2"], "kp_knock": ["kp_damage"], "kp_roar": ["kp_roar3"], "kp_roar2": ["kp_roar3"]}},
 	"end_koopa": {"what": "Bowser in the ending", "class": "StaffrollAndEnd", "find": ["koopa"], "clips": {"kp_complain": ["kp_complain", "kp_wait"], "kp_drag": ["kp_drag", "kp_walk"]}, "seen": 1},
 	"bonekoopa": {"what": "Dry Bowser", "class": "KoopaNew", "none": "not in the game: the DS model is made round"},
-	"koopa_jr": {"what": "Bowser Jr.", "class": "KoopaJr", "find": ["koopaJr"], "without": ["mask"], "seen": 1, "clips": {"wait": ["lkp_wait"], "ready": ["lkp_wait"], "run": ["lkp_run"], "damage": ["lkp_damage"], "down": ["lkp_down"], "hit": ["lkp_damage_s"], "fire": ["lkp_fire"], "lose_1": ["lkp_damage"], "lose_2": ["lkp_down"], "jump_st": ["lkp_jump_st"], "jump_1": ["lkp_jump_st"], "jump_2": ["lkp_jumpA"], "jump_ed": ["lkp_jump_ed"], "guard": ["lkp_shell_in"], "throw1_start": ["lkp_fire"], "throw1_wait": ["lkp_wait"], "throw1_end": ["lkp_wait"], "throw2_start": ["lkp_fire"], "throw2_wait": ["lkp_wait"], "throw2_end": ["lkp_wait"], "jr_wait": ["lkp_wait"], "boss_demo": ["lkp_wait"], "demo_wait": ["lkp_wait"], "jr_s_wait": ["lkp_wait"]}},
+	"koopa_jr": {"what": "Bowser Jr.", "class": "KoopaJr", "find": ["koopaJr"], "without": ["mask"], "seen": 1, "clips": {"wait": ["lkp_wait"], "run": ["lkp_run"], "fire": ["lkp_fire"], "jump_st": ["lkp_jump_st"], "jump_ed": ["lkp_jump_ed"]},
+		# Everything else is the DS movement itself, carried over bone by bone: he falls on his back, turns over, throws and boasts as there
+		"bones": {"skl_root": "skl_root", "leg_l1": "legL1", "leg_l2": "legL2", "ankle_l1": "footL", "leg_r1": "legR1", "leg_r2": "legR2", "ankle_r1": "footR", "arm_l1": "armL", "wrist_l1": "handL",
+			"arm_r1": "armR", "wrist_r1": "handR", "face_1": "head", "mouth_1": "mouse"}, "same": ["wait", "lkp_wait"]},
 	"cursor_koopa_jr": {"what": "Bowser Jr. on the map", "class": "ScriptedCursor", "find": ["koopaJr", "koopa_jr"], "clips": {"cjr_carry_run": ["run", "jr_carry_run"]}, "seen": 0},
 	"peach": {"what": "Peach", "class": "PeachAndSign, Peach", "find": ["peach"], "seen": 1, "clips": {"p_wait": ["p_wait", "wait", "fly_wmap_B1"], "p_surprise": ["p_surprise", "surprise"], "p_carry": ["p_carry", "carry"], "p_kiss1": ["p_kiss1", "kiss"], "opp_walk": ["walk", "opp_walk"]}},
 	"cursor_peach": {"what": "Peach on the map", "class": "ScriptedCursor", "find": ["peach"], "clips": {"cp_carry": ["p_carry", "carry"]}, "seen": 1},
@@ -333,6 +336,7 @@ const FORMS := {
 ## "picture": material -> its colour picture, for variants of one model.
 ## "ds": the DS game has this shape under another name, "ds_red": its green parts become red.
 const EXTRA := {
+	"koopa_jr_shell": {"what": "Bowser Jr.'s shell by itself, while he is in it", "pack": ["koopaJr"], "find": ["koopaJr_shell"], "ds": "koopa_jr", "seen": 1},
 	"x:koopa_red": {"what": "red Koopa Troopa", "pack": ["nokonokoA"], "find": ["nokonokoA"], "clips": {"walk": ["walkA"], "fly": ["flyA", "walk"]}, "ds": "nokonoko", "ds_red": 1, "picture": {"mat_nokonokoA": "nokonoko.2"}, "seen": 1},
 	"x:koopa_fly": {"what": "green Koopa with wings", "pack": ["nokonokoA"], "find": ["nokonokoA"], "clips": {"walk": ["walkA"], "fly": ["flyA", "walk"]}, "ds": "nokonoko", "picture": {"mat_nokonokoA": "nokonoko.1"}, "seen": 1},
 	"x:wing": {"what": "wings", "find": ["wing"], "seen": 1},
@@ -369,6 +373,9 @@ const BY_CLIPS := {
 	"toge_met_body": 1.0, "wait_model": 0.0, "basabasa": 0.0, "mega_bros": 0.74, "m_hammer": 0.6, "I_hanmmer": 0.75, "boomerang": 0.0,
 	"big_pukupuku": 0.0, "head": 0.0, "body01": 0.0, "body02": 0.0, "body03": 0.0, "body04": 0.0,
 }
+## In this DS movement, from this frame on, a part of the DS model stands for the whole: {DS model: [movement, frame, bone, other model, turn against that bone,
+## shift in DS units, size against the whole figure]}. Bowser Jr. in his shell, as wide as the one of the DS that Mario must not touch.
+const ALONE := {"koopa_jr": ["guard", 5.5, "shell", "koopa_jr_shell", Vector3(0, 0, -90), Vector3(0, 1.4, 0), 0.74]}
 ## Colours of these by the class of the game's object: {class number: {material: picture}}.
 const BY_KIND := {"hammer_bros": {0x58: {"mat_bros_all": "bros_all.1"}, 0x59: {"mat_bros_all": "bros_all.2"}}}
 ## Built around another point or another way round than the DS model: [turn around the upright axis in degrees, shift].

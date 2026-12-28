@@ -413,7 +413,8 @@ func clip_for(key, ds_clip: String) -> String:
 	if m.data.source == "ds": out = ds_clip if m.has_clip(ds_clip) else ""
 	else:
 		var e := entry(key)
-		if e.get("player", 0) and Table.PLAYER.get(ds_clip, [""])[0] == "@": out = _carry_over(key, m, ds_clip)
+		var want: Array = Table.PLAYER.get(ds_clip, [""]) if e.get("player", 0) else e.get("clips", {}).get(ds_clip, ["@"] if e.has("bones") else [""])
+		if want[0] == "@": out = _carry_over(key, m, ds_clip)
 		if out == "": out = Table.match_clip(ds_clip, e, Array(m.clip_names()))
 	_plan[id] = out
 	return out
@@ -421,14 +422,15 @@ func clip_for(key, ds_clip: String) -> String:
 
 func _carry_over(key, m: Model, ds_clip: String) -> String:
 	var d = _ds_model(key)
-	if d == null or not d.clips().has(ds_clip) or not d.clips().has("wait") or not m.has_clip("wait"): return ""
-	var pair := Retarget.pairs(m.data, d.data)
+	var same: Array = entry(key).get("same", ["wait", "wait"])      # DS movement and own one that begin with the same pose
+	if d == null or not d.clips().has(ds_clip) or not d.clips().has(same[0]) or not m.has_clip(same[1]): return ""
+	var pair := Retarget.pairs(m.data, d.data, entry(key).get("bones", {}))
 	var found := 0
 	for p in pair: found += int(p >= 0)
 	if found < 8: return ""
-	var ref: Clip = d.clip("wait", d.clips()["wait"])
+	var ref: Clip = d.clip(same[0], d.clips()[same[0]])
 	var from: Clip = d.clip(ds_clip, d.clips()[ds_clip])
-	var own_ref: Array = Retarget.world_at(m.data, m.clip("wait"), 0.0)
+	var own_ref: Array = Retarget.world_at(m.data, m.clip(same[1]), 0.0)
 	var c := Retarget.run(m.data, own_ref, d.data, ref.world.call(0.0), from, pair)
 	var n := "ds:" + ds_clip
 	m.add_clip(n, c)
