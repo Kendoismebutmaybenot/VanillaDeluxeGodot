@@ -46,7 +46,7 @@ enum : uint32_t {
     LINK_MINIGAMES, // arg: number of players 1..4, a number for the luck, 1 = Mario vs. Luigi instead of the minigames. With 2 or more players
                     // everybody has a console of his own on this PC
     LINK_ACHIEVE,   // achievements, core/achievements/achievements.h. arg: RA_*, number of the request, HTTP status. The data is in cheevo_data
-    LINK_START,     // arg: save file 0..2, character 0..1 or 2..4 = so many players together, 5 = LINK_OWN_CAMERAS, 0 = continue 1 = new, 1 = Deluxe mode: starts on the world map (core_start)
+    LINK_START,     // arg: save file 0..2, character 0..1 or 2..4 = so many players together, 5 = LINK_OWN_CAMERAS, 0 = continue 1 = new, 1 = Deluxe mode, 1 = an empty file begins with the opening: starts on the world map (core_start)
     LINK_STATE,     // save states, host/host_state.cpp. arg[0]: LINK_STATE_SAVE or LINK_STATE_LOAD, the bytes are in state_data. result: 0 or LINK_STATE_BUSY ..
 };
 enum { LINK_STATE_SAVE = 1, LINK_STATE_LOAD };

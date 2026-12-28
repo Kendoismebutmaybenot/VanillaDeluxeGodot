@@ -176,7 +176,23 @@ func _part2() -> void:
 	ok(p.is_running(), "and that game goes on")
 
 
+## A new file begins at Peach's castle when the menu asks for it, and ends on the map of World 1 by itself
+func _opening() -> void:
+	if p: p.stop(); p.queue_free()
+	OS.unset_environment("VD_LEVEL")
+	p = (load("res://scenes/core/core_player.tscn") as PackedScene).instantiate()
+	p.autostart = false
+	p.opening = true
+	add_child(p)
+	ok(p.start(FileAccess.get_file_as_bytes(OS.get_environment("VD_ROM"))) and p.start_file(0, 0, true), "a new file starts")
+	ok(await until(func() -> bool: return st().get("scene") == "intro", 20.0) and st().get("sub") == "none", "the opening, without a menu on the lower screen")
+	var from := p.steps_done
+	ok(await until(func() -> bool: return st().get("scene") == "map", 45.0) and p.steps_done - from > 1200, "all of it (%d steps), then the map" % (p.steps_done - from))
+	ok(int(st().get("world", -1)) == 0, "of World 1")
+
+
 func _part5() -> void:
+	await _opening()
 	if not ok(await open("0,0,0", 0, true), "the Deluxe mode"): return
 	var deluxe := p.save_state()
 	await steps(200)

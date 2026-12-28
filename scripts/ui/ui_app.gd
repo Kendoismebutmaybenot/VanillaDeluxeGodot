@@ -466,6 +466,7 @@ func choose_style(i: int) -> void:
 
 ## The title, the file list and the options of the DS game: no progress is lost when it ends here.
 func at_title() -> bool:
+	if view.st.scene == "intro": return false      # the opening of a new file
 	var kind := int(view.st.keys.get("kind", -1))
 	return kind in [0, 4, 6] or kind < 0 and view.st.scene in ["title", "none"]
 

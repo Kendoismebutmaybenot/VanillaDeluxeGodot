@@ -144,7 +144,7 @@ static int run(const LinkCommand *c) {
                 return error;
             }
             const int many = c->arg[1] >= 2 && c->arg[1] <= COOP_MAX_PLAYERS ? c->arg[1] : 1;  // 2 to 4 play the campaign together on this PC, Mario first
-            int result = core_start(c->arg[0], many > 1 ? 0 : c->arg[1], c->arg[2]);
+            int result = core_start(c->arg[0], many > 1 ? 0 : c->arg[1], c->arg[2] | (c->arg[4] ? CORE_START_OPENING : 0));
             if (result == 0) deluxe_reset(c->arg[3]);
             if (result == 0) ra_game_starts(many == 1 && !c->arg[3]);  // achievements only for one player in the original game
             if (result == 0 && many > 1) {

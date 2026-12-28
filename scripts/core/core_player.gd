@@ -159,8 +159,9 @@ func start(rom: PackedByteArray) -> bool:
 ## together, OWN_CAMERAS: two, each with a console and a camera of his own.
 const OWN_CAMERAS := 5
 var deluxe_mode := false          # the game mode with more power-ups, see core/deluxe
+var opening := false              # an empty file begins with the scene at Peach's castle, as in the file menu of the original
 func start_file(file: int, character := 0, new_game := false) -> bool:
-	if core == null or not core.start_file(file, character + (16 if deluxe_mode else 0), new_game):
+	if core == null or not core.start_file(file, character + (16 if deluxe_mode else 0) + (32 if opening else 0), new_game):
 		return false
 	var many := 2 if character == OWN_CAMERAS else maxi(character, 1)
 	consoles = 2 if character == OWN_CAMERAS else 1

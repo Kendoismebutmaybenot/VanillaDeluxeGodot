@@ -82,7 +82,8 @@ void main() {
 	uint shown = b[line] & 0xffu, windows = b[line] >> 8, targets = b[line + 6], weights = b[line + 7], allowed = 0x3fu;
 	if (windows != 0u) {
 		uint al = b[line + 1];
-		float x = clamp(ds.x + uintBitsToFloat(v.have.z), 0., 255.99);  // windows that reach the border go on outside
+		// Windows that reach the border go on outside. The game writes 255 as the end of a whole line, which leaves out the last dot
+		float x = clamp(ds.x + uintBitsToFloat(v.have.z), 0., v.time.z > 0. ? 255.99 : 254.99);
 		allowed = al >> 24;
 		if ((windows & 4u) != 0u && (v.have.x & 256u) != 0u && texelFetch(sprites[8], q, 0).a > .5) allowed = al >> 16;
 		if ((windows & 2u) != 0u && in_window(b[line + 4], b[line + 5], x)) allowed = al >> 8;

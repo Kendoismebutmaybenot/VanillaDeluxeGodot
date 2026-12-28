@@ -1,4 +1,4 @@
-// Starts the game on the world map, without the title, the file menu and the opening, and gives the screen back when the
+// Starts the game on the world map (an empty file with the opening, if asked), without the title and the file menu, and gives the screen back when the
 // player leaves for the title. It calls the same game functions as the game's start-up screen and title menu.
 #include "platform.h"
 #include "visit.h"
@@ -32,11 +32,13 @@ enum { KIND_TITLE = 4, KIND_MAP = 9, KIND_SAVE_MESSAGE = 11 };
 // The values the game itself leaves for main() when it resets: go to the title at once, without the logo screens, and the
 // second program on the card, the minigames.
 enum { RESET_TO_TITLE = 0x100, RESET_TO_MINIGAMES = 0x10101 };
+enum { TITLE_IS_OPENING = 1 };  // the parameter of the title scene with which it plays the opening and goes on to the map
 
 static BOOL sActive;   // this game was started by core_start
 static BOOL sPending;  // the first scene is still to come
 static BOOL sLeft;
-static s32 sFile, sCharacter, sNew;
+static s32 sFile, sCharacter, sNew, sOpening;
+static BOOL sOpeningRuns;  // the scene that was made last is the opening, also after the file menu of the original
 static s32 sMinigames;  // 1 = started with the minigames, 2 = their list was shown
 
 extern "C" {
@@ -59,11 +61,12 @@ static int start(u32 value) {
 }
 
 int core_start(int file, int character, int mode) {
-    if (file < 0 || file > 2 || character < 0 || character > 1 || mode < 0 || mode > 1) return 1;
+    if (file < 0 || file > 2 || character < 0 || character > 1 || mode < 0 || mode > 3) return 1;
     int error = start(RESET_TO_TITLE);
     sFile = file;
     sCharacter = character;
-    sNew = mode == CORE_START_NEW;
+    sNew = (mode & CORE_START_NEW) != 0;
+    sOpening = (mode & CORE_START_OPENING) != 0;
     return error;
 }
 
@@ -87,7 +90,9 @@ int start_takes_reset(void) {
 
 int core_left(void) { return sLeft; }
 
-void start_reset(void) { sActive = sPending = sLeft = FALSE; }
+void start_reset(void) { sActive = sPending = sLeft = sOpeningRuns = FALSE; }
+
+int start_in_opening(void) { return sOpeningRuns; }
 
 }  // extern "C"
 
@@ -188,8 +193,7 @@ extern "C" void start_options_apply(void) {  // the game's side, main/sound_requ
     TryWriteMarkedSlotIndexBlock(block);
 }
 
-// Called by the game before it creates a scene. FALSE: it creates none, the screens stay black.
-BOOL start_may_create_scene(void) {
+static BOOL may_create_scene(void) {
     int kind;
     uint32_t param;
     // An open game goes on, in place of the title. On the PC of a visitor the save memory is empty: there the game wants to talk about that
@@ -256,6 +260,17 @@ BOOL start_may_create_scene(void) {
     BOOL written = (gSaveCache.mWrittenBits & 1) != 0;
     gRequestedKind = KIND_MAP;
     gRequestedKindParam = written ? gSaveCache.mWorldIndex : 0;
+    if (!written && sOpening) {  // as TitleMenu::AdvanceSlotListOpenSelected
+        gRequestedKind = KIND_TITLE;
+        gRequestedKindParam = TITLE_IS_OPENING;
+    }
     visit_takes_scene(gRequestedKind, gRequestedKindParam);  // a room of friends: open from its first picture on
     return TRUE;
+}
+
+// Called by the game before it creates a scene. FALSE: it creates none, the screens stay black.
+BOOL start_may_create_scene(void) {
+    const BOOL may = may_create_scene();
+    sOpeningRuns = may && gRequestedKind == KIND_TITLE && gRequestedKindParam == TITLE_IS_OPENING;
+    return may;
 }

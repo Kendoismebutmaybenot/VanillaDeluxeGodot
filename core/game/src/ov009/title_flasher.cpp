@@ -20,6 +20,8 @@
 #include "timing.h"
 #include "main/sound_ids.h"
 
+extern "C" int wide_in_pass(void);  // PORT: core/platform/sys_wide.cpp
+
 ProcessKindRecord gTitleFlasherRecord = {{CreateTitleFlasher, 0x131, 0xb}, NopLoadTitleFlasherFiles};
 
 const s32 gFlashPositionsX[3] = {0xc0000, 0xb1000, 0xcf000};
@@ -60,7 +62,7 @@ s32 TitleFlasher::DrawObject() {
         reg_G3_TEXIMAGE_PARAM = 0;
         reg_G3_TEXPLTT_BASE = 0;
         WriteTranslationMatrix(&gScratchMatrix, 0x80000, -0x60000, mPos.z - 0x2000);
-        ConcatScaleMatrix(&gScratchMatrix, 0x20000, 0x20000, 0x20000);
+        ConcatScaleMatrix(&gScratchMatrix, wide_in_pass() ? 0x40000 : 0x20000, 0x20000, 0x20000);  // PORT: as wide as the picture
         MTX_Concat43(&gScratchMatrix, &gViewMatrix, &modelMatrix);
         reg_G3_MTX_MODE = 1;
         G3_LoadMtx43(&modelMatrix);

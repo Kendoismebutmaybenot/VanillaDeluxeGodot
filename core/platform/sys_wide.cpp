@@ -6,6 +6,7 @@
 // drawing code changes on the way.
 #include "ov010/slot_player.h"
 #include "platform.h"
+#include "wide_title.h"
 #include "state.h"
 #include "gfx3d.h"
 #include "wide.h"
@@ -96,6 +97,7 @@ static struct Kept {
     u16 map[MAP_WORDS];
     s32 stop[2], stopWaits[2];  // see steady()
     Arrival arrival[24];        // see from_outside()
+    TitleRunner runner[TITLE_RUNNERS];
 } sKept;
 
 // ---------------------------------------------------------------- the game's memory
@@ -626,6 +628,7 @@ static void create_early(s32 left, s32 right) {
 // Sharks, Cheep Cheeps, Bullet Bills and Lakitu are created just outside of the DS picture, in some levels all the time. In a wide picture
 // that is in plain sight: they popped up there. So the pass draws them farther outside, and they come in a little faster until they are where
 // the game has them. Only in the 3D styles, because the original ones show the picture of the DS in the middle. And only the picture: nobody can be out there, and everything here is taken back after the pass.
+extern "C" int wide_in_pass(void) { return sPass; }
 extern "C" void koopa_jr_fly_on(Process *owner);  // Bowser Jr. after the fight in a tower: the game hides him as soon as he is outside of its picture
 static s32 from_outside(const Process *owner, s32 slot) {
     enum { TURNS = 84, FAR = 100 };
@@ -732,6 +735,7 @@ extern "C" void wide_draw_pass(void) {  // hook: right before the game draws
         const s32 index = sNoted;
         sModel = NULL, sAnimation = -1, sAnimationFrame = 0;
         if (owner->mKindNumber == PROCESS_KIND_KOOPA_JR && left + right != 0) koopa_jr_fly_on(owner);
+        if (gCurrentKind == TITLE_SCENE) title_go_on(owner, sKept.runner);
         if (wide_only_lists && coop_campaign()) coop_show_floating(owner);
         if (wide_only_lists && level && left + right != 0 && (owner->mId & EARLY_ID) == 0)
             if (const s32 out = from_outside(owner, gCurrentSlot)) ((WorldObject *) owner)->mPos.x += out;

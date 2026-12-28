@@ -125,14 +125,15 @@ int state_poses(uint32_t *out, int max);
 uint32_t state_ds_address(uint32_t pc);  // PC address of game memory or hardware -> DS address, else 0
 
 // ---------------------------------------------------------------- sys_start.cpp: start on the world map
-// Goes straight to the world map of a save file (0..2) with Mario (0) or Luigi (1), without title, file menu and opening.
+// Goes straight to the world map of a save file (0..2) with Mario (0) or Luigi (1), without title and file menu.
 // Call it between two hw_step(), after hw_boot() has been called once in this process; it starts the game again when it
 // was already running. The save memory (hw_save_set before, hw_save_get after) keeps its contents.
 //   CORE_START_CONTINUE  loads the file; an empty file starts a new game
 //   CORE_START_NEW       empties the file first
+//   + CORE_START_OPENING an empty file begins with the scene at Peach's castle, as in the file menu of the original. Else on the map
 // Returns 0, 1 = bad argument, 2 = no ROM yet, 0x100 + hw_boot's error.
 // Damaged save memory: the game shows its own message, repairs it and then leaves for the title.
-enum { CORE_START_CONTINUE = 0, CORE_START_NEW = 1 };
+enum { CORE_START_CONTINUE = 0, CORE_START_NEW = 1, CORE_START_OPENING = 2 };
 // The two options of the original, Sound Mode and Button Layout. A menu changes them with bits above the 12 buttons in the
 // pad of a step (hw_step), so they go through saved states and recordings like everything a player does: bit 16 = given,
 // 17 and 18 = sound (0 surround, 1 headphones, 2 stereo), 19 = layout (1 = A and B jump, 0 = A and X jump). The game takes
@@ -150,6 +151,7 @@ int core_left(void);
 void core_ask_restart(void);           // from the game's stack: the console starts anew after this step, core/coop/visit.h. Does not return
 extern void (*core_title_hook)(void);  // called once when that happens, from the game's stack: only take a note
 void start_reset(void);
+int start_in_opening(void);             // the title scene plays the opening of a new file and has no menu
 int start_takes_reset(void);           // game side: a reset that would lead to the title
 int game_is_booted(void);              // sys_boot.cpp
 

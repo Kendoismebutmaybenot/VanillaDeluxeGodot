@@ -193,6 +193,7 @@ func set_cheats(bits: int) -> void:
 
 
 func open_file(file: int, who: int) -> bool:
+	if player: player.opening = true
 	var ok := player != null and player.start_file(file, who)
 	_players = 2 if ok and who == CorePlayer.OWN_CAMERAS else 1
 	return ok

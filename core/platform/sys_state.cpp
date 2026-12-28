@@ -156,7 +156,7 @@ extern "C" u8 hw_main_arena[0x2afe20];
 static const char *scene_name(void) {
     switch (gCurrentKind) {
         case 3: return "level";
-        case 4: return "title";
+        case 4: return start_in_opening() ? "intro" : "title";
         case 7:
         case 8:
         case 9: return "map";
@@ -172,7 +172,7 @@ static const char *sub_name(void) {
     BOOL menu = gSelectionScreenState >= 1 && gSelectionScreenState <= 10;
     switch (gCurrentKind) {
         case 3: return menu ? "menu" : "panel";
-        case 4: return "menu";
+        case 4: return start_in_opening() ? "none" : "menu";
         case 7:
         case 8:
         case 9: return menu ? "menu" : "map";
