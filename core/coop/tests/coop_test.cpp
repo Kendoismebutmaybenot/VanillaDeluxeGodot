@@ -13,6 +13,9 @@
 //   --own-camera, --contact 0|1|2, --separate, --alone     rules of the campaign, see coop.h
 //   --steps N          stops after N steps (default 600)
 //   --shots EVERY PREFIX, --shot STEP FILE     pictures, upper screen first
+//   --camera W FILE    where the picture W DS pixels wide stands after every step
+//   --lives STEP N     so many lives from this step on (several times)
+//   --put X Y FROM TO  holds the first player at this place of the level (DS pixels) during these steps of the level
 //   --hash-log FILE    the parts of coop_hash() after every step, for comparing two cores or two runs
 //   --log EVERY        prints the players
 //   --objects STEP     prints the running objects after that step
@@ -45,6 +48,7 @@
 #include "../../deluxe/deluxe.h"
 #include "platform.h"
 #include "state.h"
+#include "wide.h"
 #include "../../achievements/ds_map.h"
 #include "ds_heap.h"
 
@@ -169,6 +173,7 @@ static unsigned next_random(unsigned *r) { return *r = *r * 1664525 + 1013904223
 // those of enemies: they fly up and hurt.
 static bool sBalls;
 static int sBallsBad, sBallsSeen[COOP_MAX_PLAYERS];
+extern "C" void game_set_lives(int slot, int lives) __asm__("__Z17SetLivesRemainingii");
 extern "C" int coop_bot_balls(int32_t *out);
 static int balls_begun(int step) {
     static int begun = -1;
@@ -320,7 +325,8 @@ int main(int argc, char **argv) {
     int hurryAt = -1, stopAt = -1, kill = -1, killAt = -1, killStopped = -1, stopped = 0;
     int power = -1, hold = -1, from = 0, at = 1 << 30;
     int objectsAt = -1, numbersAt = -1;
-    std::string prefix, hashPath, savePath, goalPrefix;
+    std::string prefix, hashPath, savePath, goalPrefix, cameraPath;
+    std::vector<std::pair<int, int>> livesAt;
     int goalAt = -1;
     bool on_map = false;
     std::vector<std::pair<int, std::string>> shots;
@@ -347,6 +353,13 @@ int main(int argc, char **argv) {
         else if (a == "--shot") {
             int n = atoi(next());
             shots.push_back({n, next()});
+        } else if (a == "--lives") {
+            const int at = atoi(next());
+            livesAt.push_back({at, atoi(next())});
+        } else if (a == "--put") {
+            for (int k = 0; k < 4; k++) hw_place[k] = atoi(next());
+        } else if (a == "--camera") {
+            wide_wanted = atoi(next()), cameraPath = next();
         } else if (a == "--hash-log") hashPath = next();
         else if (a == "--log") logEvery = atoi(next());
         else if (a == "--verbose") verbose = true;
@@ -421,6 +434,7 @@ int main(int argc, char **argv) {
         printf("left from the first game: %d bytes %s\n", state_compare(begin, left, sizeof left), left);
     }
     FILE *log = hashPath.empty() ? nullptr : fopen(hashPath.c_str(), "wb");
+    FILE *cameraLog = cameraPath.empty() ? nullptr : fopen(cameraPath.c_str(), "wb");
     if (back) state_open(back + 2);
     struct Kept { uint32_t save; CoopPad pads[COOP_MAX_PLAYERS]; };
     std::vector<Kept> kept;
@@ -474,6 +488,8 @@ int main(int argc, char **argv) {
         if (power >= 0 && state_scene() == 13) outside(step, 1, power, 0);
         stopped = coop_bot_stopped() & 0x26 ? stopped + 1 : 0;
         if (verbose && stopped == 1) printf("step %d: the level stands (%x)\n", step, coop_bot_stopped());
+        for (auto &l : livesAt)
+            if (l.first == step) game_set_lives(0, l.second);
         if ((step == killAt || (killStopped >= 0 && stopped == killStopped + 1 && step > 400)) && outside(step, 3, kill, 0)) printf("step %d: player %d dies\n", step, kill + 1), killStopped = -1;
         if (step == hurryAt) outside(step, 4, 0, 0);
         if (step == stopAt) outside(step, 5, 0, 0);
@@ -498,6 +514,11 @@ int main(int argc, char **argv) {
             fprintf(log, "%d %d", step, kind);
             for (int i = 0; i < COOP_HASH_PARTS; i++) fprintf(log, " %08x", (unsigned) coop_hash_part(i));
             fputs("\n", log);
+        }
+        if (cameraLog && wide_frame() && (wide_frame()->flags & WIDE_LEVEL)) {
+            const WideFrame *w = wide_frame();
+            const WideView v = {wide_wanted, 1, 1, 1, WIDE_SIDES_MIRROR, WIDE_HUD_KEEP, 0};
+            fprintf(cameraLog, "%d %d %d %d %.2f %.2f %.2f %d %d %d\n", step, w->world, w->level, w->area, w->camera.x / 4096.0, w->camera.y / 4096.0, wide_origin(&v, nullptr, nullptr), w->camera.zoom, w->camera.room_left, w->camera.room_right);
         }
         if (logEvery && step % logEvery == 0) printf("step %d %s\n", step, hw_state_json());
         if (step == numbersAt)
@@ -545,6 +566,7 @@ int main(int argc, char **argv) {
         }
     }
     if (log) fclose(log);
+    if (cameraLog) fclose(cameraLog);
     if (!back && !twice) state_open(2);
     if (r.deluxe) printf("items: %d fire, %d ice, %d propeller, %d acorn; frozen %d\n", sItems[0], sItems[1], sItems[2], sItems[3], sFrozen);
     printf("end: step %d scene %d coop %016llx state %016llx, %d bad rollbacks\n", steps, state_scene(),

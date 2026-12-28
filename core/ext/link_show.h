@@ -3,7 +3,7 @@
 #pragma once
 #include "link_client.h"
 
-enum LinkRun { LINK_RUN_OFF, LINK_RUN_ON, LINK_RUN_HOLD };
+enum LinkRun { LINK_RUN_OFF, LINK_RUN_ON, LINK_RUN_HOLD, LINK_RUN_MUSIC };  // MUSIC: held, but its sound goes on
 // show: see AheadConfig.show in core/platform/ahead.h. 2 = run-ahead. Can be called again to change show, pictures or hold.
 bool link_run(LinkRun mode, int show, const LinkWish *wish);
 bool link_is_running_free(void);

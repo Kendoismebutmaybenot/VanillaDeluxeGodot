@@ -90,6 +90,7 @@ static struct Kept {
     u8 pageIndex[0x200];
     u32 oam[0x100];          // the game's own values while a picture is taken apart
     u16 map[MAP_WORDS];
+    s32 stop[2], stopWaits[2];  // see steady()
 } sKept;
 
 // ---------------------------------------------------------------- the game's memory
@@ -386,6 +387,15 @@ static s32 ease(s32 value, s32 target, s32 step) {
     return value < target ? imin(value + step, target) : imax(value - step, target);
 }
 
+// A stop belongs to the height at which the player is. A jump over the end of a wall changes it and changes it back: the wide
+// picture went to the side and came back. So another stop counts only when it stays for a moment.
+enum { STOP_WAITS = 45 };  // steps, longer than a jump is above its half height
+static s32 steady(s32 side, s32 stop, BOOL now) {
+    if (now || stop == sKept.stop[side]) sKept.stopWaits[side] = 0, sKept.stop[side] = stop;
+    else if (++sKept.stopWaits[side] > STOP_WAITS) sKept.stopWaits[side] = 0, sKept.stop[side] = stop;
+    return sKept.stop[side];
+}
+
 static void read_camera(WideSide *side) {
     const s32 slot = gCurrentSlot;
     WideCamera *c = &side->camera;
@@ -411,9 +421,10 @@ static void read_camera(WideSide *side) {
         const s32 width = view->mWrapMask + 1;
         room[0] = room[1] = imax(0, imin(128, (width - 256) / 2)) << 12;
     } else {
-        // Zone borders, and camera stops where the game has set one
-        c->left = imax(c->left, imin(gSlotLeftBounds[slot], gViewLeft[slot]));
-        c->right = imin(c->right, imax(gSlotRightBounds[slot], gViewLeft[slot] + gViewWidth[slot]));
+        // Zone borders, and camera stops where the game has set one. Where they are going to be: the game lets a new stop slide from
+        // the border of the DS picture to its place, and a wide picture that follows it jumps to the side and back.
+        c->left = imax(c->left, imin(steady(0, view->mPrevLeftTarget[slot], fresh), gViewLeft[slot]));
+        c->right = imin(c->right, imax(steady(1, view->mPrevRightTarget[slot], fresh), gViewLeft[slot] + gViewWidth[slot]));
         const s32 inverse = 0x1000000 / zoom;
         room[0] = imax(0, MUL_FIXED12_ROUNDED(c->x - c->left, inverse)), room[1] = imax(0, MUL_FIXED12_ROUNDED(c->right - c->x - gViewWidth[slot], inverse));
     }

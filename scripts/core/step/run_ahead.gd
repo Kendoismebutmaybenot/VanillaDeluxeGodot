@@ -31,6 +31,7 @@ var clock := CoreFrameClock.new()
 var _core: RefCounted
 var _show := Show.AHEAD
 var _held := false
+var _music := false          # held, but its sound goes on
 
 const CAMERA := 0xffffffff
 
@@ -56,6 +57,7 @@ func begin(core: RefCounted, show := Show.AHEAD) -> bool:
 	_core = core
 	_show = show
 	_held = false
+	_music = false
 	step = 0
 	press_to_frame = -1.0
 	active = core.has_method("run") and core.run(1, show)
@@ -73,20 +75,22 @@ func set_show(show: Show) -> void:
 	if show != _show:
 		_show = show
 		if active:
-			_core.run(2 if _held else 1, show)
+			_core.run(3 if _music else 2 if _held else 1, show)
 
 
 ## Sends the settings that travel with this command again (loudness).
 func resend() -> void:
 	if active:
-		_core.run(2 if _held else 1, _show)
+		_core.run(3 if _music else 2 if _held else 1, _show)
 
 
-## The game stands still and its time does not count.
-func hold(on: bool) -> void:
-	if active and on != _held:
+## The game stands still and its time does not count. With music its sound goes on, as while a DS loads.
+func hold(on: bool, music := false) -> void:
+	music = music and on
+	if active and (on != _held or music != _music):
 		_held = on
-		_core.run(2 if on else 1, _show)
+		_music = music
+		_core.run(3 if music else 2 if on else 1, _show)
 
 
 func send(pads: PackedInt32Array, touch: Vector2i) -> void:

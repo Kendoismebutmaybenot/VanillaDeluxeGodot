@@ -32,7 +32,7 @@ In the minigames for several players every DS also sends what only it knows: its
 | Picking up | on | off |
 | Map | both can walk | only player 1 |
 
-- A lost player floats beside the other one and comes back with a jump button, or by himself after 5 seconds. The level is lost when both are gone.
+- A lost player floats beside the other one and comes back with a jump button, or by himself after 5 seconds. The level is lost when both are gone. With no life left he stays away until somebody gets a 1-Up.
 - One takes the flag: the others can still reach it, and get their points (`core/coop/coop_goal.cpp`).
 - One goes into a pipe: the world does not stop, the others have 90 steps to come after, then they are taken along. With a camera each, pipes work as before.
 - A door takes everybody.

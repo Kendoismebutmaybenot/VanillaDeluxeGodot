@@ -20,7 +20,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
-static bool running, held;
+static bool running, held, plays;  // plays: held, and the music goes on
+static int64_t plays_at;
 static LinkCommand wish;           // what the display wants to see, from the last LINK_RUN
 static uint32_t input_taken;
 static uint32_t published;         // counts up with every finished picture
@@ -168,7 +169,7 @@ static void take_inputs(void) {
 }
 
 // ---------------------------------------------------------------- commands
-// arg[0]: 0 = back to steps on request, 1 = run, 2 = hold (the time does not count). arg[1]: AheadConfig.show
+// arg[0]: 0 = back to steps on request, 1 = run, 2 = hold (the time does not count), 3 = hold, but the music goes on. arg[1]: AheadConfig.show
 extern "C" int host_ahead_command(const LinkCommand *c) {
     wish = *c;
     host_sound(c->muted);
@@ -198,11 +199,12 @@ extern "C" int host_ahead_command(const LinkCommand *c) {
         running = true;
     }
     if (net_playing()) {     // stays as it is: a common game cannot stand still for one player, and show is the same for all
-        held = false;
+        held = plays = false;
         return 0;
     }
     ahead_set_show(c->arg[1]);
-    held = c->arg[0] == 2;
+    if (c->arg[0] == 3 && !plays) plays_at = held ? now : ahead_next_time();
+    held = c->arg[0] >= 2, plays = c->arg[0] == 3;
     ahead_pause(held, now);
     return 0;
 }
@@ -218,9 +220,20 @@ extern "C" bool host_ahead_run(uint32_t request, void *event, void *display) {
         if (did & AHEAD_NEW_SOUND) push_sound();
         if (did) continue;
         if (held) {
-            HANDLE list[2] = {event, display};
+            DWORD count = 2, ms = 50;
+            if (plays) {
+                const int64_t rate = link_clock_rate();
+                if (link_now() - plays_at > rate / 5) plays_at = link_now();  // this PC stood still
+                for (; link_now() >= plays_at; plays_at += rate / 60)
+                    if (ahead_music() & AHEAD_NEW_SOUND) push_sound();
+                LARGE_INTEGER due;
+                due.QuadPart = -((plays_at - link_now()) * 10000000 / rate) - 1;
+                if (timer && due.QuadPart < 0 && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) count = 3;
+                ms = 20;
+            }
+            HANDLE list[3] = {event, display, timer};
             InterlockedExchange((volatile LONG *) &host_link->core_sleeps, 1);
-            const DWORD w = host_link->request == request ? (DWORD) WAIT_OBJECT_0 : WaitForMultipleObjects(2, list, FALSE, 50);
+            const DWORD w = host_link->request == request ? (DWORD) WAIT_OBJECT_0 : WaitForMultipleObjects(count, list, FALSE, ms);
             host_link->core_sleeps = 0;
             if (w == WAIT_OBJECT_0 + 1) return false;
             continue;

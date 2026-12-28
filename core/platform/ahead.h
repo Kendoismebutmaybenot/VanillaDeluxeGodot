@@ -76,6 +76,7 @@ typedef struct AheadConfig {
 int ahead_start(const AheadConfig *config, int64_t now);  // after hw_boot. The next step is due at `now`. 0 = ok
 void ahead_stop(void);
 void ahead_pause(int on, int64_t now);   // the time in between does not count
+int ahead_music(void);                   // during a pause: 1/60 s of music. The game stands, its sound goes on, as while a DS loads. Returns AHEAD_NEW_SOUND
 void ahead_set_show(int show);
 void ahead_restart(int64_t now);         // the game was changed from outside (state_import): goes on from hw_frame
 // Puts the game's memory to the last final step and throws the previews away (they are made again by the next

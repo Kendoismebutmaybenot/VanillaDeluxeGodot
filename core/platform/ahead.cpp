@@ -323,6 +323,21 @@ void ahead_pause(int on, int64_t now) {
     sStart += now - sPausedAt;
 }
 
+int ahead_music(void) {
+    if (!sRunning || !sPaused || sConfig.remote || sSounded != sFinal) return 0;
+    ahead_settle();  // the steps that were shown before their time are made again, with the music where it is by then
+    for (int i = snd_ticks_this_frame(); i > 0; i--) snd_tick();
+    int16_t part[256 * 2];
+    for (int left = snd_ready(); left > 0;) {
+        const int n = left > 256 ? 256 : left;
+        snd_mix(part, n);
+        left -= n;
+        for (int i = 0; i < n && sSoundIn - sSoundOut < SOUND_QUEUE; i++) memcpy(&sSound[(sSoundIn++ % SOUND_QUEUE) * 2], &part[i * 2], 4);
+    }
+    state_save();  // in the place of the one of this step
+    return AHEAD_NEW_SOUND;
+}
+
 void ahead_set_show(int show) { sConfig.show = show < 0 ? 0 : show > AHEAD_MAX_SHOW ? (int) AHEAD_MAX_SHOW : show; }
 
 void ahead_shift_clock(int64_t counts) {

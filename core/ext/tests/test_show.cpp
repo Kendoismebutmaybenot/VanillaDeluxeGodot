@@ -86,7 +86,8 @@ int main(int argc, char **argv) {
     wchar_t program[1024], log[1024];
     MultiByteToWideChar(CP_ACP, 0, argv[1], -1, program, 1024);
     swprintf(log, 1024, L"%ls.log", program);
-    if (rom.empty() || !link_start(program, log, rom.data(), rom.size(), nullptr, 0, true)) return printf("not started: %s\n", link_error()), 1;
+    if (argc > 4) wish.muted = 0;
+    if (rom.empty() || !link_start(program, log, rom.data(), rom.size(), nullptr, 0, argc <= 4)) return printf("not started: %s\n", link_error()), 1;
     steps(300), steps(6, 1), steps(124), steps(6, 1);
     for (int i = 0; i < 60 && !scene("map"); i++) steps(50);
     steps(340), steps(10, 16), steps(120), steps(6, 1);
@@ -95,6 +96,35 @@ int main(int argc, char **argv) {
     if (!scene("level")) return printf("the level was not reached\n"), 1;
 
     const int64_t rate = link_clock_rate();
+    if (argc > 4) {  // any fourth word: only the sound of a game that stands. Held: none. Held with music: as much as in a running one, and no step more
+        int bad = 0;
+        static int16_t sound[65536][2];
+        const struct { LinkRun mode; const char *name; double seconds; } PART[] = {{LINK_RUN_ON, "runs", 1}, {LINK_RUN_HOLD, "held", 0.5}, {LINK_RUN_MUSIC, "held with music", 1}, {LINK_RUN_ON, "runs again", 1}, {LINK_RUN_MUSIC, "held with music", 0.1}, {LINK_RUN_ON, "runs again", 1}};
+        for (auto &part : PART) {
+            if (!link_run(part.mode, 2, &wish)) return printf("LINK_RUN: %s\n", link_error()), 1;
+            wait_until(link_now() + rate / 20);
+            while (link_take_audio(sound, 65536) > 0) {}
+            LinkMoment m;
+            const uint32_t from = link_moment(link_now(), &m) ? m.frame->final_step : 0;
+            const int64_t begin = link_now();
+            int frames = 0, quiet = 0, longest = 0;
+            double loud = 0;
+            while (link_now() - begin < (int64_t) (part.seconds * (double) rate)) {
+                wait_until(link_now() + rate / 240);
+                link_moment(link_now(), &m);
+                for (int n; (n = link_take_audio(sound, 65536)) > 0; frames += n)
+                    for (int i = 0; i < n; i++) loud += abs(sound[i][0]), quiet = sound[i][0] || sound[i][1] ? 0 : quiet + 1, longest = quiet > longest ? quiet : longest;
+            }
+            const uint32_t to = link_moment(link_now(), &m) ? m.frame->final_step : 0;
+            const double per = frames / part.seconds / 32728.5;
+            const bool sounds = part.mode != LINK_RUN_HOLD, runs = part.mode == LINK_RUN_ON;
+            const bool ok = (sounds ? per > 0.85 && per < 1.15 && loud / frames > 20 : frames < 600) && (runs ? to > from + 30 * part.seconds : to <= from + 1);
+            printf("%-16s %5.2f of the sound of its time, loudness %.0f, longest silence %d, steps %u: %s\n", part.name, per, frames ? loud / frames : 0.0, longest, to - from, ok ? "ok" : "WRONG");
+            bad += !ok;
+        }
+        link_stop();
+        return bad;
+    }
     HANDLE thread = CreateThread(nullptr, 0, presser, nullptr, 0, nullptr);
     SetThreadPriority(thread, THREAD_PRIORITY_HIGHEST);
     static const char *const NAME[] = {"blend", "DS timing", "run-ahead", "run-ahead + 1"};

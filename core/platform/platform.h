@@ -90,6 +90,7 @@ void core_restart(void);
 
 // ---------------------------------------------------------------- sys_state.cpp
 extern int hw_level_override[5];     // group (world), level, area, power, entrance given to every level start; -1 = the game's own
+extern int hw_place[4];              // tests: x, y (DS pixels) where the player is held from this step of a level to that one, 0 = off
 const char *state_check_heaps(void);  // NULL = intact
 int state_scene(void);               // the game's number of the running scene (process kind)
 int state_turn(void);                // finished turns of the main loop

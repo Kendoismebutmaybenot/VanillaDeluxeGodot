@@ -529,7 +529,7 @@ func _hold() -> void:
 	var wait := _warming and steps_done == 0 and not GfxStart.is_small() and Time.get_ticks_msec() - _warm_since < WARM_HOLD_MS
 	_waits = wait and not online
 	_held_there = _curtain_holds()
-	ahead.hold((paused or wait or _held_there or _card_since >= 0) and not online)
+	ahead.hold((paused or wait or _held_there or _card_since >= 0) and not online, _held_there and not paused and not wait)
 
 
 var _held_there := false

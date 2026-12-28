@@ -191,10 +191,10 @@ void core_save_import(void *, const void *const *args, Var &ret) {
 }
 
 // ---------------------------------------------------------------- the game on its own clock (link_show.h)
-// mode: 0 = off (step() is needed), 1 = run, 2 = hold. show: 0 blend, 1 console timing, 2 run-ahead, 3 one more step.
+// mode: 0 = off (step() is needed), 1 = run, 2 = hold, 3 = hold, but the music goes on. show: 0 blend, 1 console timing, 2 run-ahead, 3 one more step.
 void core_run(void *, const void *const *args, Var &ret) {
     const int64_t mode = gd::to_int(args[0]);
-    game.run = mode == 1 ? LINK_RUN_ON : mode == 2 ? LINK_RUN_HOLD : LINK_RUN_OFF;
+    game.run = mode == 1 ? LINK_RUN_ON : mode == 2 ? LINK_RUN_HOLD : mode == 3 ? LINK_RUN_MUSIC : LINK_RUN_OFF;
     game.show = (int) gd::to_int(args[1]);
     game.seen_step = 0;
     const bool ok = link_run(game.run, game.show, &game.wish);

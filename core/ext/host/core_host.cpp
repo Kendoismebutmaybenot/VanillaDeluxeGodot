@@ -164,6 +164,12 @@ int main(int argc, char **argv) {
             hw_level_override[i] = (int) strtol(room, (char **) &room, 10);
             if (*room == ',') room++;
         }
+    // VD_PLACE=x,y,from,to holds Mario at this place of the level (DS pixels) during these steps of it
+    if (const char *place = getenv("VD_PLACE"))
+        for (int i = 0; i < 4 && *place; i++) {
+            hw_place[i] = (int) strtol(place, (char **) &place, 10);
+            if (*place == ',') place++;
+        }
     const int console = group_main(argc, argv);  // one more console for the minigames, started by the first one
     if (console >= 0) return console;
     if (argc < 7) return 3;

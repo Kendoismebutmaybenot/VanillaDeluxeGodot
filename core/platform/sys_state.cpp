@@ -34,6 +34,12 @@
 
 extern "C" int snprintf(char *out, __SIZE_TYPE__ size, const char *format, ...);
 
+extern "C" void state_place(void) {
+    if (hw_place[3] == 0 || gCurrentKind != 3 || (s32) gCourseFrames < hw_place[2] || (s32) gCourseFrames > hw_place[3] || GetObjectBySlot(0) == NULL) return;
+    SlotPlayer *p = GetObjectBySlot(0);
+    p->mPos.x = hw_place[0] << 12, p->mPos.y = -hw_place[1] << 12, p->mVelocity.x = p->mVelocity.y = 0, p->mInvulnerableTimer = 60;
+}
+
 static SlotPlayer *player_of(u32 slot) {
     if (gCurrentKind != 3) return NULL;
     return GetObjectBySlot(slot);
@@ -42,6 +48,7 @@ static SlotPlayer *player_of(u32 slot) {
 extern "C" {
 
 int hw_level_override[5] = {-1, 0, 0, -1, -1};
+int hw_place[4];
 
 int state_scene(void) { return gCurrentKind; }
 int state_turn(void) { return gElapsedFrames; }

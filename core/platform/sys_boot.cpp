@@ -223,7 +223,9 @@ extern "C" void wide_frame_done(int pictures);  // sys_wide.cpp
 // A picture starts at the vertical blank: the game sees the new input, does its work and sleeps again. Then the lines
 // of the blank and the 192 visible lines follow, with the game's line interrupts in between.
 extern "C" int wide_wanted;  // wide.h
+extern "C" void state_place(void);
 extern "C" void hw_step(uint32_t pad_bits, int touch_x, int touch_y) {
+    state_place();
     if (!sBooted) return;
     if (sRestart && !state_is_open()) core_restart();
     if (hw_frame == 0) game_run();  // start-up, until the game waits for the first time

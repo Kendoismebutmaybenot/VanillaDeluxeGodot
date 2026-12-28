@@ -502,6 +502,13 @@ void coop_after_player(void *player) {
     coop_goal_after_player(p);
     s32 slot = p->mOwnerSlot;
     if (slot == 0) let_go_on();
+    // He is lost and there was no life left for him: the next 1-Up brings him back
+    if (IsDeathStarted(slot) && p->mLifeRemoved && !coop_player_returns(p) && GetSlotLivesRemaining(slot) != 0 && coop_others_play(slot) &&
+        (gCourseEndFlags & COURSE_END_SLOT_BITS) == 0) {
+        p->UnlinkObjectIfLinked();
+        p->SetActionFunc(&SlotPlayer::AdvanceCoopReturn, 0);
+        return;
+    }
     // Nobody may be stuck for ever. No scene of the game, pipe or enemy holds a player this long.
     sState[slot].held = coop_player_plays(p) && p->mActionsBlocked ? sState[slot].held + 1 : 0;
     if (sState[slot].held > HELD_LIMIT) {
