@@ -98,7 +98,7 @@ func draw_with(d: MenuDraw) -> void:
 		if not friend.is_empty():
 			d.origin = area.position
 			d.k = unit(area.size, how, gap)
-			_friend(d, area.size / d.k, 40.0 * p / d.k)
+			_friend(d, area.size / d.k, 5.0 * p / d.k)      # the items are on the strip below
 		return
 	if UiStyles.is_wide() and MenuDsParts.usable() and d.ci:      # the DS game's own pictures
 		var dot := area.size.y / 192.0
@@ -147,22 +147,23 @@ func _pause(d: MenuDraw, v: Vector2) -> void:
 ## Online: signal bars with the friend's name, and the message of the game while it waits.
 func _friend(d: MenuDraw, v: Vector2, top := 14.0) -> void:
 	MenuDraw._k = d.k                        # the dots of the DS letters are as large as here, not as in the menus: the plate has to fit
+	var size := 0.46 if MenuDraw.skin == "ds" else 0.3      # the letters of the DS have few sizes, the small one cannot be read
 	if friend.get("sign", "") != "":         # the own game is open and nobody is here yet
-		var sw := MenuDraw.text_w(friend.sign, 0.28) + 58.0
+		var sw := MenuDraw.text_w(friend.sign, size - 0.02) + 58.0
 		var s := Rect2((v.x - sw) / 2.0, top, sw, 34)
 		d.plate(s, MenuDraw.DARK, 0.5)
 		d.icon("globe", Vector2(s.position.x + 24, s.get_center().y), 24)
-		d.text(friend.sign, Vector2(s.position.x + 42, s.get_center().y), 0.28, MenuDraw.WHITE2, 0, 1)
+		d.text(friend.sign, Vector2(s.position.x + 42, s.get_center().y), size - 0.02, MenuDraw.WHITE2, 0, 1)
 		return
 	var n := MenuOnline.quality(friend.ping, friend.loss)
 	var word: String = friend.name if friend.get("whole", false) else MenuOnline.short(friend.name)
 	if n in [1, 2]:
 		word += ": " + UiText.t("online.quality%d" % n)
-	var w := MenuDraw.text_w(word, 0.3) + 78.0
+	var w := MenuDraw.text_w(word, size) + 78.0
 	var r := Rect2((v.x - w) / 2.0, top if st.battle.is_empty() else maxf(top, 66.0), w, 38)      # Mario vs. Luigi has a sign of its own up there
 	d.plate(r, MenuDraw.DARK, 0.6)
 	MenuOnline.draw_bars(d, Vector2(r.position.x + 18, r.end.y - 9), 20.0, n)
-	d.text(word, Vector2(r.position.x + 58, r.get_center().y), 0.3, MenuDraw.WHITE2, 0, 1)
+	d.text(word, Vector2(r.position.x + 58, r.get_center().y), size, MenuDraw.WHITE2, 0, 1)
 	if friend.message != "":
 		var mw := MenuDraw.text_w(friend.message, 0.46) + 80.0
 		d.info(friend.message, Rect2((v.x - mw) / 2.0, v.y / 2.0 - 32, mw, 64), 0.46)
