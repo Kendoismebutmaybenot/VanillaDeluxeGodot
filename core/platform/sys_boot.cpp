@@ -1,6 +1,7 @@
 // Start-up and the frame loop.
 #include "platform.h"
 #include "coop.h"
+#include "visit.h"
 #include "state.h"
 #include "ds_heap.h"
 #include "types.h"
@@ -166,6 +167,7 @@ extern "C" int hw_boot(const uint8_t *rom, uint32_t rom_size) {
     services_reset();
     coop_voices_reset();
     start_reset();
+    visit_reset();
     coop_start(NULL);  // one player, until the host says otherwise
     game_start(game_entry);
     sBooted = TRUE;
@@ -182,10 +184,15 @@ extern "C" void game_restart(void) {
 }
 
 extern "C" int core_wants_restart(void) { return sRestart; }
+extern "C" void core_ask_restart(void) {
+    sRestart = TRUE;
+    for (;;) hw_wait_vblank();
+}
 
 extern "C" void core_restart(void) {
     if (!sRestart) return;
     sRestart = FALSE;
+    if (visit_waits()) return visit_boot();  // an open game goes on with the next part
     overlays_boot();
     memset(hw_main_arena, 0, sizeof hw_main_arena);
     // OSi_DoBoot clears these two blocks and keeps one word.

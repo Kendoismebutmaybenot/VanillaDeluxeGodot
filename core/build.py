@@ -358,6 +358,7 @@ def write_ninja(opt, ubsan, stubs):
 
     compile_one("pcc", CORE / "coop/tests/coop_test.cpp", "obj/coop_test.obj", "coop_test.cpp", lang="-std=c++17")
     compile_one("pcc", CORE / "coop/tests/mini_test.cpp", "obj/mini_test.obj", "mini_test.cpp", lang="-std=c++17")
+    compile_one("pcc", CORE / "coop/tests/visit_test.cpp", "obj/visit_test.obj", "visit_test.cpp", lang="-std=c++17")
     compile_one("pcc", CORE / "net/tests/net_core_test.cpp", "obj/net_core_test.obj", "net_core_test.cpp", lang="-std=c++17")
 
     compile_one("pcc", CORE / "achievements/tests/ra_ahead_test.cpp", "obj/ra_ahead_test.obj", "ra_ahead_test.cpp", lang="-std=c++17")
@@ -371,6 +372,8 @@ def write_ninja(opt, ubsan, stubs):
           f"build core_test.exe | core_test.exe.map core_test.exe.pdb: link {everything} obj/core_test.obj {names}",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
           f"build coop_test.exe | coop_test.exe.map coop_test.exe.pdb: link {everything} obj/coop_test.obj",
+          f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
+          f"build visit_test.exe | visit_test.exe.map visit_test.exe.pdb: link {everything} obj/visit_test.obj",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",
           f"build mini_test.exe | mini_test.exe.map mini_test.exe.pdb: link {everything} obj/mini_test.obj",
           f"  libs = {libpath} libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib dbghelp.lib oldnames.lib ws2_32.lib bcrypt.lib iphlpapi.lib user32.lib",

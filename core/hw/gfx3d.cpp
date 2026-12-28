@@ -26,7 +26,7 @@
 
 extern "C" int hw_paint, hw_quiet;
 extern "C" const uint32_t *hw_solid;
-int hw_paint, hw_quiet;
+int hw_paint, hw_quiet, hw_hidden;
 const uint32_t *hw_solid;
 
 typedef int8_t s8;
@@ -636,6 +636,7 @@ inline u32 mix(u32 h, u32 v) {
 }
 
 void add_vertex() {
+    if (hw_hidden) return;
     List &l = *g_build;
     update_clip();
     const s32 *m = g.clip.m;
@@ -833,7 +834,7 @@ void exec_exact(u32 cmd, const u32 *p) {
         case 0x1c: mtx_apply(TRANS, (const s32 *) p); break;
 
         case 0x20: unpack_rgb(p[0], g.color); break;
-        case 0x21: do_normal(p[0]); break;
+        case 0x21: if (!hw_hidden) do_normal(p[0]); break;
         case 0x22:
             g.raw_st[0] = (s16) p[0];
             g.raw_st[1] = (s16) (p[0] >> 16);

@@ -439,7 +439,7 @@ void SlotColliderCallback(Collider *self, Collider *other) {
         if (IsColliderOffViewTop(selfOwner->mPos.y, self, otherSlot) != 0) {
             return;
         }
-        if (otherSlot == selfOwner->mOwnerSlot || coop_campaign()) {  // PORT: coop, friends do not hurt each other
+        if (otherSlot == selfOwner->mOwnerSlot || (coop_campaign() && !visit_ball(selfOwner->mOwnerSlot, otherSlot))) {  // PORT: coop, friends do not hurt each other
             self->mContactCategoryBits = self->mContactCategoryBits & ~1;
             return;
         }

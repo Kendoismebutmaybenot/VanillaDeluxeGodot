@@ -170,3 +170,4 @@ void coop_bot_power(int power);         // tests: what both wear when the next l
 #ifdef __cplusplus
 }
 #endif
+#include "visit.h"   // visitors in a running game

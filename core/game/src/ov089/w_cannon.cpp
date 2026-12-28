@@ -1,3 +1,4 @@
+#include "coop.h"  // PORT: open games
 #include "ov089/w_cannon.h"
 #include "main/save_blocks.h"
 #include "ov010/slot_player.h"
@@ -133,7 +134,7 @@ BOOL WCannon::AdvanceUntilPlayerCarried() {
         mClaimStep = W_CANNON_CLAIM_STEP_TRY_CLAIM;
     } else if (mCurrentFuncStep != -1) {
         if (mClaimStep == W_CANNON_CLAIM_STEP_TRY_CLAIM) {
-            if (mHasNearbyPlayer != 0) {
+            if (mHasNearbyPlayer != 0 && visit_leads(mNearbySlot)) {  // PORT: open games, a visitor does not lead to another world
                 SlotPlayer *player = GetObjectBySlot(mNearbySlot);
                 if (player->TryClaimForApproach() != 0) {
                     mClaimStep = W_CANNON_CLAIM_STEP_WAIT_FOR_APPROACH;

@@ -77,6 +77,7 @@ extern const int *snd_effect_type;        // where the game keeps its choice: 0 
 enum { HW_SOLID = 64 };
 extern int hw_paint;
 extern const uint32_t *hw_solid;
+extern int hw_hidden;                     // 1 = nobody will ever see this step or the next one: no corners, no light, only the matrices that the game reads back
 extern int hw_quiet;                      // 1 = the draw list does not take what is sent: only its matrices are wanted
 
 // For online play: called for every command the driver takes, and with id -1 after each driver step. owner: see sound_owner.

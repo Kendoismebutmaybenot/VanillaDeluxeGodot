@@ -1657,7 +1657,7 @@ BOOL SlotPlayer::AdvanceDefaultAction(s32 funcArgument) {
                     SetActionFunc(&SlotPlayer::AdvanceBossKeyGetEscortShyKiss, 0);
                     return TRUE;
                 }
-                if (IsFreeForApproach() != 0) {
+                if (IsFreeForApproach() != 0 && visit_leads(mOwnerSlot)) {  // PORT: open games, a visitor does not lead into pipes and doors
                     if (IsDownKeyDownForApproachWrapper() != 0) {
                         mPipeEntranceResult = mMainTileContact.ProbePipeEntranceBelow(&mTargetPos);
                         switch (mPipeEntranceResult & SLOT_PLAYER_PIPE_RESULT_ENTRY_MASK) {
@@ -11847,10 +11847,12 @@ static inline BOOL IsInvincibleForSlotContact(SlotPlayer *slotPlayer) {
     return gInvincibleTimers[slotPlayer->mOwnerSlot] != 0;
 }
 
+// PORT: open games, what a visitor cannot take: the goal flag, Star Coins, the key of a boss, the cannon to another world
+static inline BOOL IsForTheHost(s32 kind) { return kind == 0x24 || kind == 0x43 || kind == 0x5d || kind == 0x10d; }
 void SlotPlayer::ResolveSlotObjectContact(Collider *self, Collider *otherCollider) {
     SlotPlayer *firstObject = (SlotPlayer *) self->mOwner;
     SlotPlayer *secondObject = (SlotPlayer *) otherCollider->mOwner;
-    if (!IsSameValueForSlotContact(secondObject->mGroup, 1)) {
+    if (!IsSameValueForSlotContact(secondObject->mGroup, 1) && (visit_leads(firstObject->mOwnerSlot) || !IsForTheHost(secondObject->mKindNumber))) {  // PORT: open games
         otherCollider->mContactSlot = firstObject->mOwnerSlot;
     }
     if (firstObject->mOwnerSlot != 0) {

@@ -258,6 +258,10 @@ extern "C" const char *hw_state_json(void) {
     const u32 many = coop_players > 2 ? coop_players : 2;
     n += snprintf(text + n, sizeof text - n, "\"may\":%u,\"saves\":%u,", start_menu_may(), start_menu_saves());  // for the menu of the interface
     if (coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"together\":%d,", coop_players);
+    if (visit_on) {  // open game: how many places the host has, and the fight with a rival: his place or -1, his tries, how it ended
+        int tries, ended, rival = visit_fight(&tries, &ended);
+        n += snprintf(text + n, sizeof text - n, "\"open\":%d,\"rival\":[%d,%d,%d],", visit_own, rival, tries, ended);
+    }
     n += snprintf(text + n, sizeof text - n, "\"players\":[");
     for (u32 k = 0; k < many; k++) {
         const u32 i = gLinkSessionKind != 0 ? k ^ own : k;  // Mario vs. Luigi: the own one first
@@ -269,6 +273,7 @@ extern "C" const char *hw_state_json(void) {
         if (coop_campaign())
             n += snprintf(text + n, sizeof text - n, ",\"look\":%u,\"facing\":%d,\"animation\":%d,\"plays\":%s,\"returns\":%s", i < 2 ? 0 : i - 1, p->mFacing, p->mAnimationIndex,
                           coop_player_plays(p) ? "true" : "false", coop_player_returns(p) ? "true" : "false");
+        if (visit_on && !visit_here(i)) n += snprintf(text + n, sizeof text - n, ",\"away\":true");
         n += snprintf(text + n, sizeof text - n, "}");
     }
     snprintf(text + n, sizeof text - n, "]}");

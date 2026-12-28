@@ -40,6 +40,8 @@ extern int deluxe_on;               // set before the game starts
 void deluxe_reset(int on);          // new game
 int deluxe_power(int slot);         // ExtraPower the player wears now
 void deluxe_step(int slot);         // after a player's step
+void deluxe_keep(uint32_t out[9]);  // what goes on when the game starts anew, core/coop/visit.h: the steps, power and box of each player
+void deluxe_put(const uint32_t in[9]);
 
 // Hooks. All do nothing when deluxe_on is 0.
 void deluxe_one_up(int slot);                   // a life more: he shouts for joy, with the voice the game has for the goal

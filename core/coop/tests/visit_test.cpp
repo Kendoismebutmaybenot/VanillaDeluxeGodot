@@ -1,0 +1,346 @@
+// Plays an open game (core/coop/visit.h) without a window: the host runs through levels by himself, visitors come and go.
+//
+// visit_test ROM [options]
+//   --hidden             as a PC that catches up: no corners in 3D
+//   --steps N            stops after N steps (default 6000)
+//   --open N             the game is open from step N on (default 1). -1 = never: the original for one player
+//   --come SEED          visitors come and go at random moments. --rivals: player 4 is a rival
+//   --visit P FROM TO [R]  player P (2 to 4) is there during these steps, R = 1: a rival. More than once is possible
+//   --level W L A        every level start loads this one
+//   --save FILE          save memory at the start (never written)
+//   --mash               visitors press random buttons instead of running to the right. --host-mash: the host, too
+//   --deluxe             the mode with more power-ups
+//   --rollback N         after every step: back N steps and again. The complete memory must be the same
+//   --log FILE           state_checksum() after every step
+//   --join STEP FILE     at this step writes the last description, all buttons since then and the complete state into FILE
+//   --replay FILE        a PC that joins: starts from the description in FILE, plays the buttons hidden and compares the state
+//   --shots EVERY PREFIX pictures, upper screen first
+//   --describe TURN      prints the values behind the checksum after that turn
+//   --profile            where the time goes
+//   --keep               no more restarts once the game is open: the same game must come out, turn by turn
+//   --missing            names the variables that a restart does not bring back, apart from the heap
+//   --verbose
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <algorithm>
+#include <map>
+#include <string>
+#include <vector>
+#include "coop.h"
+#include "../../deluxe/deluxe.h"
+#include "platform.h"
+#include "state.h"
+
+struct Pads { uint32_t pad[4]; };
+static uint32_t sRandom = 12345;
+static uint32_t rnd(uint32_t n) { sRandom = sRandom * 1664525 + 1013904223; return (sRandom >> 8) % n; }
+
+static void step(const Pads &p) {            // as the program does it, core/ext/host/host_ahead.cpp
+    visit_input(p.pad);
+    if (!coop_campaign()) return hw_step(p.pad[0] & 0x3fffff, -1, -1);
+    CoopPad c[4];
+    for (int i = 0; i < 4; i++) c[i] = {(uint16_t) (p.pad[i] & 0x7fff), -1, -1};
+    coop_step(c);
+}
+
+struct Visit { int player, from, to, rival; };
+static std::vector<Visit> sVisits;
+static bool sMash, sHostMash, sRivals;
+static uint32_t sSeed;
+static int sScene = -1, sSince;
+
+static Pads buttons(int n, int open) {         // by the turns of the game: a restart takes a step without a turn
+    Pads p = {};
+    n = state_turn();
+    static uint32_t held[4], until[4];
+    static int here[4], leave[4], come[4];
+    if (state_scene() == 9) {                 // the map: on to the next level
+        const int t = n - sSince;
+        if (t > 200) p.pad[0] = t % 120 < 5 ? PADB_A : t % 240 / 8 == 8 ? PADB_RIGHT : t % 960 / 8 == 50 ? PADB_UP : t % 960 / 8 == 80 ? PADB_DOWN : 0;
+    } else if (state_scene() == 3) {
+        for (int i = 0; i < 4; i++) {
+            if (!(i ? sMash : sHostMash)) { p.pad[i] = coop_bot(i); continue; }
+            if ((uint32_t) n >= until[i])
+                until[i] = (uint32_t) n + 4 + rnd(40), held[i] = (rnd(4) ? PADB_RIGHT : PADB_LEFT) | (rnd(2) ? PADB_B : 0) | (rnd(2) ? PADB_Y : 0) | (rnd(6) ? 0 : PADB_DOWN) | (rnd(9) ? 0 : PADB_UP) | (i && !rnd(20) ? PADB_START : 0);
+            p.pad[i] = held[i];
+        }
+    }
+    uint32_t bits[4] = {};
+    for (auto &v : sVisits) if (n >= v.from && n < v.to) bits[v.player] = VISIT_HERE | (v.rival ? VISIT_RIVAL : 0);
+    for (int i = 1; sSeed && i < 4; i++) {
+        if (!here[i] && !come[i]) come[i] = n + 100 + (int) rnd(1500);
+        if (!here[i] && n >= come[i]) here[i] = 1, leave[i] = n + 30 + (int) rnd(3000);
+        if (here[i] && n >= leave[i]) here[i] = 0, come[i] = 0;
+        if (here[i]) bits[i] = VISIT_HERE | (sRivals && i == 3 ? VISIT_RIVAL : 0);
+    }
+    for (int i = 1; i < 4; i++) p.pad[i] = visit_on && bits[i] ? p.pad[i] | bits[i] : 0;
+    if (open >= 0 && n >= open) p.pad[0] |= VISIT_OPEN;
+    return p;
+}
+
+static void write_bmp(const char *path) {
+    const int w = 256, h = 384;
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    uint8_t head[54] = {'B', 'M'};
+    *(uint32_t *) (head + 2) = 54 + w * h * 4, *(uint32_t *) (head + 10) = 54, *(uint32_t *) (head + 14) = 40, *(int32_t *) (head + 18) = w, *(int32_t *) (head + 22) = -h;
+    *(uint16_t *) (head + 26) = 1, *(uint16_t *) (head + 28) = 32;
+    fwrite(head, 1, 54, f);
+    for (int y = 0; y < h; y++) {
+        uint32_t row[256];
+        const uint32_t *src = hw_screen[(y < 192) == (hw_top_is_main != 0) ? 0 : 1][y % 192];
+        for (int x = 0; x < w; x++) row[x] = (src[x] & 0xff00ff00) | (src[x] >> 16 & 0xff) | (src[x] & 0xff) << 16;
+        fwrite(row, 4, w, f);
+    }
+    fclose(f);
+}
+
+// ---- where the time goes: looks at the game thread a few hundred times per second
+static HANDLE sMain;
+static std::vector<DWORD> sAt;
+static volatile LONG sStop, sStopped;
+static DWORD WINAPI look(void *) {
+    sAt.reserve(1 << 20);                     // the game thread may hold the lock of the memory while it is stopped
+    while (!sStop && sAt.size() < 1 << 20) {
+        Sleep(1);
+        SuspendThread(sMain);
+        CONTEXT c;
+        c.ContextFlags = CONTEXT_CONTROL;
+        GetThreadContext(sMain, &c);
+        ResumeThread(sMain);
+        sAt.push_back(c.Eip);
+    }
+    sStopped = 1;
+    return 0;
+}
+
+extern "C" unsigned char hw_begin_data_own[], hw_end_data_own[], hw_begin_bss_own[], hw_end_bss_own[];
+static void missing(int when) {               // called on the stack of the game: only looks
+    static std::vector<uint8_t> was[64][2];
+    static std::map<std::string, int> all;
+    for (int i = 0, n = 0; i <= hw_group_count && n < 64; i++) {
+        if (i < hw_group_count && hw_groups[i].id != -1) continue;
+        unsigned char *begin[2] = {i < hw_group_count ? hw_groups[i].data_begin : hw_begin_data_own, i < hw_group_count ? hw_groups[i].bss_begin : hw_begin_bss_own};
+        unsigned char *end[2] = {i < hw_group_count ? hw_groups[i].data_end : hw_end_data_own, i < hw_group_count ? hw_groups[i].bss_end : hw_end_bss_own};
+        for (int k = 0; k < 2; k++) {
+            std::vector<uint8_t> &old = was[n][k];
+            if (when == 0) { old.assign(begin[k], end[k]); continue; }
+            for (size_t at = 0; at < old.size(); at += 4) {
+                uint32_t x, y;
+                if (at + 4 > old.size()) break;
+                memcpy(&x, &old[at], 4), memcpy(&y, begin[k] + at, 4);
+                if (x == y) continue;
+                char name[600];
+                host_name_of(begin[k] + at, name, sizeof name);
+                std::string base(name, strcspn(name, "+ ("));
+                if (!all[base]++) printf("missing: %s was %08x is %08x\n", name, x, y);
+            }
+        }
+        n++;
+    }
+}
+
+static std::vector<uint8_t> load(const char *path) {
+    std::vector<uint8_t> d;
+    if (FILE *f = fopen(path, "rb")) {
+        fseek(f, 0, SEEK_END), d.resize((size_t) ftell(f)), fseek(f, 0, SEEK_SET);
+        if (fread(d.data(), 1, d.size(), f) != d.size()) d.clear();
+        fclose(f);
+    }
+    return d;
+}
+static uint32_t u32_at(const std::vector<uint8_t> &d, size_t at) { uint32_t v; memcpy(&v, &d[at], 4); return v; }
+
+static int replay_file(const std::vector<uint8_t> &rom, const char *path) {      // a PC that joins
+    const std::vector<uint8_t> all = load(path);
+    if (all.size() < 16) return printf("cannot read %s\n", path), 1;
+    const uint32_t size = u32_at(all, 0), count = u32_at(all, 4 + size), state = u32_at(all, 8 + size + count * sizeof(Pads)), sum = u32_at(all, all.size() - 4);
+    std::vector<Pads> pads(count);
+    if (count) memcpy(pads.data(), &all[8 + size], count * sizeof(Pads));
+    LARGE_INTEGER rate, a, b, c;
+    QueryPerformanceFrequency(&rate);
+    hw_rom = rom.data(), hw_rom_size = (uint32_t) rom.size();
+    QueryPerformanceCounter(&a);
+    if (visit_begin(&all[4], (int) size)) return printf("the description was refused: %d\n", visit_check(&all[4], (int) size)), 1;
+    QueryPerformanceCounter(&b);
+    for (auto &p : pads) {
+        hw_hidden = &pads.back() - &p > 4;
+        if (core_wants_restart()) core_restart();
+        step(p);
+    }
+    QueryPerformanceCounter(&c);
+    state_open(2);
+    // The complete memory of the other one is put into this program, and what is different then has a name
+    const uint32_t own = state_checksum();
+    void *copy = state_copy();
+    static char text[60000], a_text[60000], b_text[60000];
+    state_describe(a_text, sizeof a_text);
+    const std::vector<uint8_t> theirs(all.begin() + (long) (12 + size + count * sizeof(Pads)), all.end() - 4);
+    const int e = state_import(theirs.data(), theirs.size());
+    const int bad = e ? -e : state_compare(copy, text, sizeof text);
+    if (own != sum) {
+        state_describe(b_text, sizeof b_text);
+        for (char *x = a_text, *y = b_text; *x && *y; x++, y++) if (*x != *y) { printf("here:  %.200s\nthere: %.200s\n", x - std::min((long) (x - a_text), 60L), y - std::min((long) (y - b_text), 60L)); break; }
+    }
+    const double run = (double) (c.QuadPart - b.QuadPart) * 1000 / (double) rate.QuadPart;
+    printf("%s joined: start %.0f ms, %u steps in %.0f ms (%.3f each). Checksum %08x, there %08x. Complete memory: %d bytes differ %s\n", own == sum ? "OK" : "DIFFERENT",
+           (double) (b.QuadPart - a.QuadPart) * 1000 / (double) rate.QuadPart, count, run, run / std::max(count, 1u), own, sum, bad, bad > 0 ? text : "");
+    return own == sum ? 0 : 3;
+}
+
+int main(int argc, char **argv) {
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+    host_install_crash_reports();
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    hw_fixed_clock = 1;
+    snd_muted = 1;
+    hw_no_draw = 1;
+    static void *const bots = calloc(1, coop_bot_memory(nullptr));
+    coop_bot_memory(bots);
+    int steps = 6000, open = 1, back = 0, every = 0, join = -1, deluxe = 0, describe = -1;
+    bool verbose = false, profile = false;
+    std::string logPath, savePath, prefix, joinPath, replay;
+    for (int i = 2; i < argc; i++) {
+        const std::string a = argv[i];
+        auto next = [&]() -> const char * { return i + 1 < argc ? argv[++i] : ""; };
+        if (a == "--steps") steps = atoi(next());
+        else if (a == "--open") open = atoi(next());
+        else if (a == "--come") sSeed = strtoul(next(), nullptr, 0), sRandom = sSeed;
+        else if (a == "--rivals") sRivals = true;
+        else if (a == "--visit") {
+            Visit v = {atoi(next()) - 1, 0, 0, 0};
+            v.from = atoi(next()), v.to = atoi(next());
+            if (i + 1 < argc && argv[i + 1][0] != '-') v.rival = atoi(next());
+            sVisits.push_back(v);
+        } else if (a == "--level") for (int k = 0; k < 3; k++) hw_level_override[k] = atoi(next());
+        else if (a == "--save") savePath = next();
+        else if (a == "--mash") sMash = true;
+        else if (a == "--host-mash") sHostMash = true;
+        else if (a == "--deluxe") deluxe = 1;
+        else if (a == "--rollback") back = atoi(next());
+        else if (a == "--log") logPath = next();
+        else if (a == "--join") join = atoi(next()), joinPath = next();
+        else if (a == "--replay") replay = next();
+        else if (a == "--shots") every = atoi(next()), prefix = next(), hw_no_draw = 0;
+        else if (a == "--profile") profile = true;
+        else if (a == "--hidden") hw_hidden = 1;
+        else if (a == "--describe") describe = atoi(next());
+        else if (a == "--missing") visit_looks = missing;
+        else if (a == "--keep") visit_keeps = 1;
+        else if (a == "--verbose") verbose = true;
+        else return fprintf(stderr, "unknown option %s\n", a.c_str()), 1;
+    }
+    const std::vector<uint8_t> rom = load(argv[1]);
+    if (rom.empty()) return fprintf(stderr, "cannot read the ROM\n"), 1;
+    if (!replay.empty()) {
+        const int e = replay_file(rom, replay.c_str());
+        fflush(nullptr);
+        TerminateProcess(GetCurrentProcess(), (UINT) e);
+    }
+    LARGE_INTEGER rate, t0, t1, all0;
+    QueryPerformanceFrequency(&rate);
+    auto ms = [&] { QueryPerformanceCounter(&t1); return (double) (t1.QuadPart - t0.QuadPart) * 1000 / (double) rate.QuadPart; };
+    if (!savePath.empty()) { const auto save = load(savePath.c_str()); hw_save_set(save.data(), (uint32_t) save.size()); }
+    int e = hw_boot(rom.data(), (uint32_t) rom.size());
+    if (e || (e = core_start(0, 0, savePath.empty() ? CORE_START_NEW : CORE_START_CONTINUE))) return fprintf(stderr, "start failed: %d\n", e), 1;
+    deluxe_reset(deluxe);
+    FILE *log = logPath.empty() ? nullptr : fopen(logPath.c_str(), "wb");
+    if (back) state_open(back + 2);
+    std::vector<Pads> since, kept;            // buttons since the last start; the last ones for the way back
+    std::vector<uint32_t> saves;
+    int restarts = 0, bad = 0, levels = 0, visits = 0, wins[3] = {}, fought = -1;
+    double restart_ms = 0, worst_ms = 0;
+    uint32_t was = 0;
+    if (profile) {
+        DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &sMain, 0, FALSE, DUPLICATE_SAME_ACCESS);
+        CreateThread(nullptr, 0, look, nullptr, 0, nullptr);
+    }
+    QueryPerformanceCounter(&all0);
+    for (int n = 0; n < steps; n++) {
+        if (core_wants_restart()) {
+            QueryPerformanceCounter(&t0);
+            if (state_is_open()) state_restart();
+            else core_restart();
+            const double t = ms();
+            restart_ms += t, worst_ms = std::max(worst_ms, t), restarts++;
+            since.clear(), kept.clear(), saves.clear();
+            if (verbose) printf("step %d: starts anew, %.1f ms, open %d\n", n, t, visit_on);
+        }
+        const Pads p = buttons(n, open);
+        for (int i = 1; i < 4; i++) {
+            const uint32_t bit = 1u << i;
+            visits += (p.pad[i] & VISIT_HERE) && !(was & bit);
+            was = (p.pad[i] & VISIT_HERE) ? was | bit : was & ~bit;
+        }
+        if (back) saves.push_back(state_save()), kept.push_back(p);
+        step(p);
+        since.push_back(p);
+        if (back && (int) kept.size() > back) kept.erase(kept.begin()), saves.erase(saves.begin());
+        if (back && (int) kept.size() == back && !core_wants_restart()) {
+            const uint64_t want = state_hash();
+            if (state_load(saves[0])) return fprintf(stderr, "state_load failed at step %d\n", n), 1;
+            for (int k = 0; k < back; k++) {
+                if (k) saves[(size_t) k] = state_save();
+                step(kept[(size_t) k]);
+            }
+            if (state_hash() != want && bad++ < 5) printf("step %d: another state after going back %d steps\n", n, back);
+        }
+        if (state_scene() != sScene) {
+            sScene = state_scene(), sSince = state_turn(), levels += sScene == 3;
+            if (verbose) printf("step %d: scene %d\n", n, sScene);
+        }
+        int tries, ended;
+        const int r = visit_fight(&tries, &ended), now = (r + 1) * 100 + tries * 10 + ended;
+        if (now != fought) {
+            if (verbose) printf("step %d: rival %d, %d tries, ended %d\n", n, r, tries, ended);
+            if (fought >= 0 && ended && ended != fought % 10) wins[ended]++;
+            fought = now;
+        }
+        if (log) fprintf(log, "%d %d %d %08x %d %d %d\n", state_turn(), n, state_scene(), state_checksum(), (int) core_wants_restart(), visit_on, (int) hw_frame);
+        if (state_turn() == describe && !core_wants_restart()) { static char t[100000]; state_describe(t, sizeof t); puts(t); }
+        if (every && n % every == 0) write_bmp((prefix + std::to_string(100000 + n).substr(1) + ".bmp").c_str());
+        if (n == join) {
+            uint8_t start[VISIT_START_MOST];
+            uint32_t at;
+            const uint32_t size = (uint32_t) visit_started(start, sizeof start, &at), count = (uint32_t) since.size();
+            if (!size) printf("the game is not open\n");
+            else if (FILE *f = fopen(joinPath.c_str(), "wb")) {
+                if (!state_is_open()) state_open(2);
+                std::vector<uint8_t> state(state_export(nullptr, 0));
+                state.resize(state_export(state.data(), state.size()));
+                const uint32_t bytes = (uint32_t) state.size(), sum = state_checksum();
+                fwrite(&size, 4, 1, f), fwrite(start, 1, size, f), fwrite(&count, 4, 1, f), fwrite(since.data(), sizeof(Pads), count, f);
+                fwrite(&bytes, 4, 1, f), fwrite(state.data(), 1, bytes, f), fwrite(&sum, 4, 1, f);
+                fclose(f);
+                printf("step %d: scene %d, description of %u bytes, %u steps since, check %d\n", n, state_scene(), size, count, visit_check(start, (int) size));
+            }
+            steps = n + 1;
+        }
+    }
+    sStop = 1;
+    t0 = all0;
+    const double took = ms();
+    printf("end: scene %d, %d levels, %d visits, rivals lost %d and won %d, %d restarts of %.1f ms (at most %.1f), %.3f ms a step, checksum %08x, %d bad rollbacks\n", state_scene(), levels, visits, wins[1], wins[2], restarts,
+           restarts ? restart_ms / restarts : 0, worst_ms, (took - restart_ms) / steps, state_checksum(), bad);
+    if (verbose) printf("%s\n", hw_state_json());
+    if (profile) {
+        while (!sStopped) Sleep(10);
+        std::map<std::string, int> seen;
+        for (DWORD a : sAt) {
+            char name[600];
+            host_name_of((void *) (UINT_PTR) a, name, sizeof name);
+            if (char *p = strchr(name, '+')) *p = 0;
+            seen[name]++;
+        }
+        std::vector<std::pair<int, std::string>> l;
+        for (auto &s : seen) l.push_back({s.second, s.first});
+        std::sort(l.rbegin(), l.rend());
+        for (size_t i = 0; i < l.size() && i < 32; i++) printf("%5.1f %% %s\n", l[i].first * 100.0 / (double) sAt.size(), l[i].second.c_str());
+    }
+    fflush(nullptr);
+    TerminateProcess(GetCurrentProcess(), bad ? 3 : 0);
+}

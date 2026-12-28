@@ -303,6 +303,7 @@ s32 RemoveLifeFromSlot(u32 slotIndex) {
     if (slotIndex < (u32) coop_slots()) {  // PORT: coop, was (slotIndex & ~1) == 0
         slotIndex = coop_purse(slotIndex);  // PORT: coop
         if (cheat(CHEAT_LIVES)) return gLivesRemaining[slotIndex];  // PORT: cheats
+        if (visit_spares(slotIndex)) return gLivesRemaining[slotIndex];  // PORT: open games, core/coop/visit.h
         if (coop_campaign() && gLivesRemaining[slotIndex] <= 0) return 0;
         gLivesRemaining[slotIndex] -= 1;
         return gLivesRemaining[slotIndex];
@@ -396,7 +397,7 @@ void AddScore(u32 slotIndex, s32 amount) {
         return;
     }
     gScores[coop_purse(slotIndex)] += amount;  // PORT: coop
-    gSaveCache.mRunningScore += amount;
+    if (visit_leads(slotIndex)) gSaveCache.mRunningScore += amount;  // PORT: open games, not the points of a visitor
 }
 
 void SetClaimedCountPositions(s32 slotIndex, s32 value) {

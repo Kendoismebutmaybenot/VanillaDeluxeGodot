@@ -1005,6 +1005,7 @@ public:
     BOOL AdvanceEntranceSetupAndStart(s32 funcArgument);
     BOOL AdvancePlaceAtEntrance(s32 flag);
     BOOL AdvanceCoopReturn(s32 unused);  // PORT: coop, core/coop/coop_player.cpp
+    BOOL AdvanceVisitAway(s32 unused);  // PORT: open games, core/coop/coop_visit.cpp
     BOOL AdvanceCoopCarried(s32 unused);  // PORT: coop
     BOOL AdvanceCoopGoal(s32 unused);  // PORT: coop, core/coop/coop_goal.cpp
     void SetupByEntranceType(u8 entranceType);

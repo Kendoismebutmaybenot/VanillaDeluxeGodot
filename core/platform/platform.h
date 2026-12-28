@@ -147,6 +147,7 @@ int core_start_minigames(void);        // the same for the minigames
 // credits, or the buttons L + R + START + SELECT). Both screens are black and the game waits: show the menu, stop calling hw_step(). core_start()
 // begins the next game. hw_state_json() has it as "left".
 int core_left(void);
+void core_ask_restart(void);           // from the game's stack: the console starts anew after this step, core/coop/visit.h. Does not return
 extern void (*core_title_hook)(void);  // called once when that happens, from the game's stack: only take a note
 void start_reset(void);
 int start_takes_reset(void);           // game side: a reset that would lead to the title

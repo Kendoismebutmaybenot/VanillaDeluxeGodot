@@ -5,6 +5,7 @@
 // as it is, with its times, its music and its points. The others play on beside it: they can come to the pole until the first one
 // runs home, get the points for their own height, and stand and run beside him.
 #include "coop.h"
+#include "visit.h"
 #include "platform.h"
 #include "types.h"
 #include "ov010/slot_player_pch.h"
@@ -153,7 +154,7 @@ int coop_goal_begin(int first, int32_t x, int32_t bottom, int32_t top, int broke
     sGoal.on = 1, sGoal.first = first, sGoal.broken = broken, sGoal.x = x, sGoal.bottom = bottom, sGoal.top = top;
     for (s32 i = 0; i < coop_players; i++) {
         SlotPlayer *p = GetObjectBySlot(i);
-        if (i == first || p == NULL) continue;
+        if (i == first || p == NULL || !visit_here(i)) continue;
         const s32 away = p->mPos.x - x;
         sGoal.of[i].plays = coop_rules.camera == COOP_CAMERA_SHARED || (away < NEAR_POLE && away > -NEAR_POLE);
         if (!sGoal.of[i].plays) p->TryEnterInertAction(1);

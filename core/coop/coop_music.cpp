@@ -2,6 +2,7 @@
 // beat of whatever is heard. In co-op everybody hears the star of anybody, as with one screen for all, and with a camera each
 // nothing hops while the players hear different parts of a level: the beat is a part of the game and has to be the same on every PC.
 #include "coop.h"
+#include "visit.h"
 #include "types.h"
 #include "autoload_3/sound_request_state_and_build_time_text.h"
 #include "main/display_and_geometry_init.h"
@@ -33,7 +34,7 @@ int coop_music_stopped(void) {
     BOOL any = FALSE;
     for (s32 i = 0; i < coop_players; i++) {
         SlotPlayer *p = GetObjectBySlot(i);
-        if (p == NULL) continue;
+        if (p == NULL || !visit_here(i) || visit_rival(i)) continue;
         any = TRUE;
         if (gIsSoundRequestSkippedForSlot[i] == 0 || p->mKind != SLOT_PLAYER_KIND_DEATH) return 0;
     }

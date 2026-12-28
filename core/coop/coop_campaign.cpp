@@ -2,6 +2,7 @@
 // The original already has two places for players in every part of the level code, used for Mario vs. Luigi. What is
 // missing is here. See docs/COOP.md.
 #include "coop.h"
+#include "visit.h"
 #include "platform.h"
 #include "types.h"
 #include "autoload_2/approach_target_values.h"
@@ -58,7 +59,8 @@ u32 coop_buttons(u32 player) {
     if (player >= (u32) coop_players) return 0;
     u32 bits = coop_pads[player].buttons;
     if (player == 0 && gCurrentKind != 3 && coop_rules.map_player_one == 0)
-        for (s32 i = 1; i < coop_players; i++) bits |= coop_pads[i].buttons;
+        for (s32 i = 1; i < coop_players; i++) if (visit_leads(i)) bits |= coop_pads[i].buttons;
+    if (!visit_leads(player)) bits &= ~0xc;  // a visitor opens no menu of the host
     return bits;
 }
 
@@ -67,7 +69,7 @@ int coop_touch(u32 player, void *record) {
     SharedRecord *r = (SharedRecord *) record;
     const CoopPad *p = &coop_pads[player];
     if (player == 0 && gCurrentKind != 3 && coop_rules.map_player_one == 0)  // the map and its menus: as with the buttons
-        for (s32 i = 1; i < coop_players && p->touch_x < 0; i++) p = &coop_pads[i];
+        for (s32 i = 1; i < coop_players && p->touch_x < 0; i++) if (visit_leads(i)) p = &coop_pads[i];
     r->mTouchDown = p->touch_x >= 0;
     r->mTouchX = p->touch_x >= 0 ? p->touch_x : 0;
     r->mTouchY = p->touch_x >= 0 ? p->touch_y : 0;
@@ -97,7 +99,7 @@ int coop_limit_slots(int slot) {
 }
 
 int coop_rules_slots(void) { return coop_campaign() ? 1 : GetSlotCount(); }
-int coop_purse(int slot) { return coop_campaign() && !coop_rules.separate_lives && (u32) slot < COOP_MAX_PLAYERS ? 0 : slot; }
+int coop_purse(int slot) { return coop_campaign() && !visit_guest(slot) && !coop_rules.separate_lives && (u32) slot < COOP_MAX_PLAYERS ? 0 : slot; }
 
 // ---------------------------------------------------------------- who is in the game
 static BOOL plays(SlotPlayer *p) { return coop_player_plays(p); }
@@ -142,8 +144,9 @@ int coop_in_rect(int rect) {
 
 int coop_others_play(int slot) {
     if (!coop_campaign() || gCurrentKind != 3) return 0;
+    if (visit_on && visit_leads(slot) && GetSlotLivesRemaining(slot) <= 1) return 0;  // the last life of the host: his game is over, with or without visitors
     for (s32 i = 0; i < coop_players; i++)
-        if (i != slot && plays(GetObjectBySlot(i))) return 1;
+        if (i != slot && !visit_rival(i) && plays(GetObjectBySlot(i))) return 1;
     return 0;
 }
 
@@ -170,6 +173,10 @@ void coop_focus(void *process) {
     if (gCurrentKind != 3) return;
     if (p->mKindNumber >= PROCESS_KIND_WATER_SURFACE && p->mKindNumber <= PROCESS_KIND_POISON_SURFACE) {
         gCurrentSlot = 0;  // water, lava and poison note their height for one player: it is the same one for all
+        return;
+    }
+    if (visit_on && (p->mKindNumber == PROCESS_KIND_CHECKPOINT_FLAG_OFFSET_X || p->mKindNumber == PROCESS_KIND_CHECKPOINT_FLAG_OFFSET_X + 1)) {
+        gCurrentSlot = 0;  // the flag in the middle of the level is for the host
         return;
     }
     if (p->mKindNumber == PLAYER)
@@ -200,7 +207,9 @@ void coop_view_center(int slot) {
         SlotPlayer *in[COOP_MAX_PLAYERS];
         s32 n = 0;
         for (s32 i = 0; i < coop_players; i++)
-            if (plays(GetObjectBySlot(i))) in[n++] = GetObjectBySlot(i);
+            if (plays(GetObjectBySlot(i)) && visit_leads(i)) in[n++] = GetObjectBySlot(i);
+        for (s32 i = 0; i < coop_players && n == 0; i++)  // the picture belongs to the host. While he is away it goes with a friend
+            if (plays(GetObjectBySlot(i)) && !visit_rival(i)) in[n++] = GetObjectBySlot(i);
         if (n == 0) {
             if (!sCamera.valid) return;  // the level starts
         } else {

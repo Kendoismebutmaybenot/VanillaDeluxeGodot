@@ -1,5 +1,6 @@
 // The players of the campaign: coming back after a loss, going through pipes together, touching each other.
 #include "coop.h"
+#include "visit.h"
 #include "platform.h"
 #include "types.h"
 #include "ov010/slot_player_pch.h"
@@ -131,7 +132,7 @@ extern "C" void coop_player_reset(void) {
 
 static SlotPlayer *partner_of(s32 slot) {
     for (s32 i = 0; i < coop_players; i++)
-        if (i != slot && GetObjectBySlot(i) != NULL && coop_player_plays(GetObjectBySlot(i))) return GetObjectBySlot(i);
+        if (i != slot && !visit_rival(i) && GetObjectBySlot(i) != NULL && coop_player_plays(GetObjectBySlot(i))) return GetObjectBySlot(i);
     return NULL;
 }
 
@@ -385,7 +386,7 @@ extern "C" {
 
 int coop_player_plays(void *player) {
     SlotPlayer *p = (SlotPlayer *) player;
-    return p != NULL && !IsDeathStarted(p->mOwnerSlot) && !p->mLifeRemoved && p->mActionFunc != &SlotPlayer::AdvanceCoopReturn;
+    return p != NULL && !IsDeathStarted(p->mOwnerSlot) && !p->mLifeRemoved && p->mActionFunc != &SlotPlayer::AdvanceCoopReturn && p->mActionFunc != &SlotPlayer::AdvanceVisitAway;
 }
 
 int coop_player_carried(void *player) { return ((SlotPlayer *) player)->mActionFunc == &SlotPlayer::AdvanceCoopCarried; }
@@ -497,7 +498,7 @@ static void let_go_on(void) {
 // After a player's turn. Shared camera: one who stays outside the picture floats back to the others.
 void coop_after_player(void *player) {
     SlotPlayer *p = (SlotPlayer *) player;
-    if (!coop_campaign()) return;
+    if (!coop_campaign() || visit_after_player(p)) return;
     carry_after_player(p);
     coop_goal_after_player(p);
     s32 slot = p->mOwnerSlot;
@@ -567,6 +568,7 @@ void coop_travel(void *player) {
 // Returns 1 when the original's rules for two players shall go on. They can hurt, so the campaign has its own.
 int coop_contact(void *first, void *second) {
     if (!coop_campaign()) return 1;
+    if (const int fight = visit_contact(first, second); fight >= 0) return fight;
     SlotPlayer *a = (SlotPlayer *) first, *b = (SlotPlayer *) second;
     if (coop_rules.contact == COOP_CONTACT_NONE || a->mActionsBlocked || b->mActionsBlocked) return 0;
     if (a->mPos.y < b->mPos.y) a = b, b = (SlotPlayer *) first;  // a is above

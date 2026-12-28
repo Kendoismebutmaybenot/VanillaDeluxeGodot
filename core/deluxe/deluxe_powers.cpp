@@ -57,6 +57,14 @@ void deluxe_reset(int on) {
     deluxe_pictures_reset(on);
 }
 int deluxe_steps(void) { return (int) s.steps; }
+void deluxe_keep(uint32_t out[9]) {
+    out[0] = s.steps;
+    for (s32 i = 0; i < 4; i++) out[1 + i * 2] = deluxe_on ? s.player[i].power : 0, out[2 + i * 2] = deluxe_on ? s.player[i].box : 0;
+}
+void deluxe_put(const uint32_t in[9]) {
+    s.steps = in[0];
+    for (s32 i = 0; i < 4; i++) s.player[i].power = in[1 + i * 2], s.player[i].box = in[2 + i * 2];
+}
 
 // The real sound goes to the display. 1 = the DS one stays away.
 static int sound(s32 what, int slot, s32 power) {

@@ -1,6 +1,7 @@
 // Starts the game on the world map, without the title, the file menu and the opening, and gives the screen back when the
 // player leaves for the title. It calls the same game functions as the game's start-up screen and title menu.
 #include "platform.h"
+#include "visit.h"
 #include "types.h"
 #include "registers.h"
 #include "wireless_system_commands.h"
@@ -189,6 +190,26 @@ extern "C" void start_options_apply(void) {  // the game's side, main/sound_requ
 
 // Called by the game before it creates a scene. FALSE: it creates none, the screens stay black.
 BOOL start_may_create_scene(void) {
+    int kind;
+    uint32_t param;
+    // An open game goes on, in place of the title. On the PC of a visitor the save memory is empty: there the game wants to talk about that
+    if (sPending && (gRequestedKind == KIND_TITLE || gRequestedKind == KIND_SAVE_MESSAGE) && visit_fills(&kind, &param)) {
+        sPending = FALSE;
+        SYSTEM_WORK_PTR->mUnk_020 = 0;
+        SetStartupScreenValue(0);
+        gCurrentKind = KIND_TITLE;
+        gLinkSessionKind = 0;
+        gIsEndFadeBitsActionEnabled = 1;
+        RegisterMessageScreenCallbacks();
+        gZoom[0] = 0x1000;
+        gViewLeft[0] = gViewTop[0] = 0;
+        gViewWidth[0] = 0x100000;
+        gViewHeight[0] = 0xc0000;
+        gRequestedKind = kind;
+        gRequestedKindParam = param;
+        return TRUE;
+    }
+    if (!sPending) visit_takes_scene(gRequestedKind, gRequestedKindParam);
     if (!sActive || gRequestedKind != KIND_TITLE) {
         if (!sPending || gRequestedKind != KIND_SAVE_MESSAGE) return TRUE;
         // The settings part of the save memory was never written or is damaged: check_save decides.
