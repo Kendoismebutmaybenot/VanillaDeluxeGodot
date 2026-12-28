@@ -419,16 +419,22 @@ func room() -> NetProvider:
 	return null
 
 
-## Somebody pressed Join on Discord. Asks before a running game is left.
+## Somebody pressed Join on Discord. Asks before a running game is left, and nothing else. A program that was just started for it, or has no
+## game file yet, does it as soon as it can.
+var _invited := ""
 func join_room(code: String) -> void:
 	if room() or code == open_play.code(): return
+	_invited = ""
+	if stack.is_empty() and view.game == null or top() is FirstStart or UiStyles.chosen() < 0 or top() is ReadyScreen:
+		_invited = code
+		return
 	DisplayServer.window_request_attention()
 	var go := func() -> void:
 		if view.game: leave_game()
 		var m := MainMenu.at_state(MainMenu.S.ONLINE)
 		show_only(m)
 		m.online.with_code.call_deferred(code)
-	if view.game: push(AskScreen.ask(UiText.t("discord.join") % code, go))
+	if view.game and (online_with or not at_title()): push(AskScreen.ask(UiText.t("discord.join") % code, go))
 	else: go.call()
 
 
@@ -622,6 +628,7 @@ func _process(delta: float) -> void:
 	CoreInput.start_is_menu = one_menu()
 	_steps(nav.tick(delta), true)
 	_look_for_friends(delta)
+	if _invited != "" and (view.game or top() is MainMenu) and not top() is ReadyScreen: join_room(_invited)
 	if view.game:
 		if _wait_release:      # never for long: a lost release or a stick that does not rest in the middle would stop the game for good
 			_waited += delta
@@ -888,4 +895,12 @@ func _draw_toast() -> void:
 	var w := minf(MenuDraw.text_size(_toast, 0.4).x + 60.0, v.x - 80.0)
 	var t := UiScreen.ease_out(minf(_toast_for - _toast_t, _toast_t) / 0.2)
 	d.alpha = t
+	var room_there := v.y * 256.0 / 192.0 * 0.5                  # over the game: between the counters on both sides
+	if view.game and stack.is_empty() and w > room_there:         # in two or three lines
+		var lines := MenuDraw.lines_of(_toast, 0.36, room_there - 40.0)
+		var h := lines.size() * 30.0 + 16.0
+		var r := Rect2((v.x - room_there) / 2.0, lerpf(-h - 20.0, 6.0, t), room_there, h)
+		d.plate(r, MenuDraw.DARK, 0.85)
+		d.text_box(_toast, Vector2(v.x / 2.0, r.position.y + 8.0), 0.36, room_there - 40.0, 30.0, MenuDraw.GOLD, 1)
+		return
 	d.info(_toast, Rect2((v.x - w) / 2.0, lerpf(-60.0, 6.0, t), w, 42), 0.4, MenuDraw.GOLD)

@@ -34,7 +34,7 @@ enum : uint8_t { FROM_HOST = 1, FROM_GUEST = 2, GOODBYE = 3, FROM_MATE = 4, MOVE
 enum : uint8_t { H_START = 1, H_STANDS = 2, H_TOO_LONG = 4, H_IN = 8, H_NAMES = 16, H_MEMBERS = 32, H_GAP = 64 };
 enum class Bye : uint8_t { Left = 0, Removed, Closed, Lost, LostFight, WonFight };
 enum : uint8_t { NEEDS_START = 0, CATCHES_UP = 1, IS_READY = 2 };
-const Micros PERIOD = 16667, LOST = 2000000, KEEP_LOST = 120000000, COMING = 25000000, TRY = 14000000, NEXT_TRY = 3500000, HOST_LOST = 1500000, AGAIN_ALONE = 15000000, AGAIN = 60000000;
+const Micros PERIOD = 16667, LOST = 2000000, KEEP_LOST = 120000000, COMING = 25000000, TRY = 14000000, NEXT_TRY = 3500000, HOST_LOST = 1500000, AGAIN_ALONE = 15000000, AGAIN = 115000000;
 
 struct Stamp { uint32_t number = 0, step = 0, pad = 0, held = 0; int16_t x = -1, y = -1; uint8_t pen = 0, player = 0; };       // player: 0, 1 .. at his PC
 struct Rec { uint32_t pad[SEATS] = {}; int16_t x[SEATS] = {-1, -1, -1, -1}, y[SEATS] = {-1, -1, -1, -1}; bool operator==(const Rec &o) const { return !memcmp(this, &o, sizeof o); } };
@@ -196,7 +196,10 @@ struct Mate {                                 // visitor: another one in this ga
     std::string name;
     // when the host is gone
     Micros heard = 0;
-    bool lost = false, first_host = false;
+    bool lost = false, first_host = false, keyed = false;       // keyed: his way uses this key and not that of the room
+    uint8_t key[32] = {};
+    std::vector<Address> to;
+    Micros since = 0;
     uint32_t have = 0;
 };
 struct Visit {
@@ -355,12 +358,13 @@ void put_members(Writer &w, const Guest &to) {
     memcpy(code, sCode.data(), std::min(sCode.size(), sizeof code));
     w.raw(code, 6);
     int n = 0;
-    for (auto &g : sGuest) n += g.on && g.here && &g != &to && g.id;
+    auto told = [&](const Guest &g) { return g.on && (g.here || g.lost || !g.by_letter) && &g != &to && g.id; };      // who is lost may come back: the way to him stays
+    for (auto &g : sGuest) n += told(g);
     w.u8((uint32_t) n);
     for (int k = 0; k < HUB_PEERS; k++) {
         const Guest &g = sGuest[k];
-        if (!(g.on && g.here && &g != &to && g.id)) continue;
-        w.u8(g.id), w.raw(g.who, 16), w.u8((uint32_t) (g.seat + 1) | (uint32_t) g.count << 3 | (g.rival ? 64u : 0u) | (g.leads ? 128u : 0u));
+        if (!told(g)) continue;
+        w.u8(g.id), w.raw(g.who, 16), w.u8((uint32_t) (g.lost ? 0 : g.seat + 1) | (uint32_t) g.count << 3 | (g.rival ? 64u : 0u) | (g.leads ? 128u : 0u));
         const std::string name = clean_name(g.name);
         w.u8((uint32_t) name.size()), w.raw(name.data(), (int) name.size());
         uint8_t key[32];
@@ -540,12 +544,13 @@ void hear_letter(const OpenList::Ask &a, Micros now) {
     sShown++;
 }
 
-void see_names(std::string name[SEATS]) {      // small lines for the screen: who came, who left. The own places are not told
+void see_names(std::string name[SEATS], uint32_t own) {      // small lines for the screen: who came, who left. The own places are not told
     for (int p = 0; p < SEATS; p++) {
+        if (own >> p & 1) { sSeen[p] = name[p]; continue; }
         if (name[p] == sSeen[p]) continue;
         const bool rival = visit_rival(p) != 0;
-        if (!sSeen[p].empty() && sSeen[p] != sName) event("out", sSeen[p], p);
-        if (!name[p].empty() && name[p] != sName) event(rival ? "rival" : "in", name[p], p);
+        if (!sSeen[p].empty()) event("out", sSeen[p], p);
+        if (!name[p].empty()) event(rival ? "rival" : "in", name[p], p);
         sSeen[p] = name[p];
     }
 }
@@ -582,7 +587,7 @@ void host_tick(Micros now) {
         for (auto &g : sGuest) in |= g.on && !g.leaves && g.mask() >> p & 1;
         if (in) name[p] = host_name(p);
     }
-    see_names(name);
+    see_names(name, sHost.mask());
 }
 
 // ---------------------------------------------------------------- the visitor's side
@@ -616,8 +621,10 @@ void take_members(Reader &r) {
         std::vector<Address> to((size_t) std::min(r.u8(), 6u));
         for (auto &a : to) a = get_address(r);
         if (r.bad) return;
-        for (auto &old : v.mates) if (old.id == m.id) m.peer = old.peer;
+        memcpy(m.key, key, 32), m.to = to, m.since = now_us();
+        for (auto &old : v.mates) if (old.id == m.id) m.peer = old.peer, m.keyed = old.keyed && !memcmp(old.key, key, 32), m.since = old.since;
         if (m.peer < 0) {
+            m.keyed = true;
             // In a room everybody has a way to everybody already, and the number is the place there
             for (int k = HUB_PEERS - 1; k >= 0; k--) {
                 bool used = k == v.peer || sHub.is_on(k);
@@ -747,7 +754,7 @@ void take_from_host(int peer, uint8_t generation, Reader &r, Micros at) {
         }
         v.rival = seat & 16, v.leads = seat & 32, v.host_seat = (int) (host_seat & 3);
         v.clock[v.clocks++ % 48] = whole + part / 256.0 - (double) at / PERIOD;
-        if (v.in) see_names(v.names);
+        if (v.in) see_names(v.names, v.mask());
     }
     if (sWake) SetEvent(sWake);
 }
@@ -836,6 +843,14 @@ void guest_tick(Micros now) {
         else if (v.said_bye && !v.was_in) return end_visit("The other player has closed the game.");
     }
     if (now - v.link.sent > 20000) send_to_host(now);
+    for (auto &m : v.mates) {                 // a way to another guest that does not come about: with the key that the host has given to both of us
+        if (m.peer < 0 || m.keyed || sHub.up(m.peer)) { if (m.peer >= 0 && sHub.up(m.peer)) m.since = now; continue; }
+        if (now - m.since < 2500000) continue;
+        m.keyed = true, m.since = now;
+        sHub.remove_player(m.peer);
+        sHub.add_pair(m.peer, m.key, v.id < m.id);
+        for (auto &a : m.to) sHub.add_address(m.peer, a);
+    }
 }
 
 // ---------------------------------------------------------------- the search

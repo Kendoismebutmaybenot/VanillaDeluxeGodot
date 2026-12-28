@@ -179,8 +179,9 @@ func _room(host: bool, pcs: int) -> void:
 	else:
 		o.open()
 		await until("there is an invitation", 60.0, func() -> bool: return FileAccess.file_exists(_file("way" + name_now.right(1))))
-		o._join_with(FileAccess.get_file_as_string(_file("way" + name_now.right(1))))
+		o.quick_text(FileAccess.get_file_as_string(_file("way" + name_now.right(1))))
 	await until("all are in the room", 40.0, func() -> bool: return o.page == MenuOnline.Page.ROOM and (o.p.members.size() == pcs if host else true))
+	if o.p.members.is_empty() or host and o.p.members.size() < pcs: say("room: %s %s" % [o.problem, o.p.link.status()])
 	await get_tree().create_timer(0.5).timeout
 	if host:
 		await until("all are ready", 40.0, func() -> bool: return o.all_ready())

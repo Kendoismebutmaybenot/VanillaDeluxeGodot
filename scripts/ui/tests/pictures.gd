@@ -203,7 +203,9 @@ func _quick(size: Vector2i) -> void:
 		OpenPlay.ask_first(app, Callable())
 		await _shot("quick_address")
 		app.pop()
-		app.push(AskScreen.ask(UiText.t("join.again"), Callable()))
+		var again := AskScreen.ask(UiText.t("join.again"), Callable())
+		again.first = 0
+		app.push(again)
 		await _shot("quick_return")
 	if _want("wait"):
 		for n in ["catching_up", "waiting", "too_long", "again"]:

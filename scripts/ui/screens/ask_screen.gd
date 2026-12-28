@@ -12,6 +12,7 @@ var text := ""
 var head := ""
 var choices: Array = []        # [[label, colour, what it does], ...]
 var safe := 0                  # the choice that has the focus first, and that Back uses
+var first := -1                # another one has the focus first
 
 
 static func ask(question: String, on_yes: Callable) -> AskScreen:
@@ -68,7 +69,7 @@ func build() -> void:
 
 
 func first_focus() -> int:
-	return safe
+	return first if first >= 0 else safe
 
 
 func _wide() -> float: return W if text.length() < 220 else minf(W_LONG, V.x - 60.0)

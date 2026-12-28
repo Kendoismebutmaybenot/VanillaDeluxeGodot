@@ -6,6 +6,7 @@ extends UiScreen
 
 const ROW := 66.0
 var row := ROW
+var note := 0.0                  # height of the line above the window, with others in the game
 
 
 func build() -> void:
@@ -27,7 +28,8 @@ func build() -> void:
 	if app.view.st.scene in ["level", "map"] and open.why_not() == "" and not open.is_guest():
 		list.insert(1, ["join", Color8(30, 150, 110), func(): app.push(JoinScreen.new())])
 	if app.can_states(): list.insert(1, ["states", Color8(200, 150, 20), func(): app.push(StateScreen.new())])
-	row = minf(ROW, (MenuDraw.H - 106.0 - 110.0) / list.size())      # the line of the buttons below stays free, also in a 16:10 window
+	if app.online_with or open.company(): note = 52.0
+	row = minf(ROW, (MenuDraw.H - 106.0 - 110.0 - note) / list.size())      # the line of the buttons below stays free, also in a 16:10 window
 	for e in list:
 		add(UiItem.make(e[0], UiText.t("pause." + e[0]), e[1], e[2]))
 	prompts = [["updown", "select"], ["accept", "ok"], ["back", "pause.resume"]]
@@ -52,7 +54,7 @@ func opened() -> void:
 
 
 func _top() -> float:
-	return maxf(V.y / 2.0 - (items.size() * row + 106.0) / 2.0 - 14.0, 8.0)
+	return maxf(V.y / 2.0 - (items.size() * row + 106.0) / 2.0 - 14.0, 8.0 + note)
 
 
 func place() -> void:
@@ -67,8 +69,8 @@ func paint(d: MenuDraw) -> void:
 	d.rect(Rect2(Vector2.ZERO, V), Color(0, 0.02, 0.08, 0.5 * e))
 	var b := Rect2(V.x / 2.0 - 262.0, _top(), 524, items.size() * row + 106.0)
 	d.window(b)
-	if app.online_with or app.open_play.company():
-		d.info(UiText.t("pause.online"), Rect2(V.x / 2.0 - 260.0, b.position.y - 58.0, 520, 46), 0.34, MenuDraw.GOLD)
+	if note > 0.0:
+		d.info(UiText.t("pause.online"), Rect2(V.x / 2.0 - 260.0, b.position.y - 52.0, 520, 44), 0.34, MenuDraw.GOLD)
 	d.text(UiText.t("pause.title"), Vector2(V.x / 2.0, b.position.y + 48.0), 0.76, MenuDraw.ORANGE, 1, 1)
 
 

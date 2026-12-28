@@ -24,7 +24,7 @@ func build() -> void:
 	if wall: title = UiText.t("menu.quick" if app.online_with is NetProviderVisit else "online.title")
 	if again: add(UiItem.make("alone", UiText.t("wait.alone"), Color8(40, 120, 220), func() -> void: open.link.command("visit alone")))
 	add(UiItem.make("leave", UiText.t("wait.leave" if again else "cancel"), Color8(210, 50, 45), leave))
-	prompts = [["accept", "ok"]]
+	prompts = [["accept", "ok"], ["back", "wait.leave" if again else "cancel"]]
 	_tell()
 
 
@@ -82,30 +82,32 @@ func back() -> void:
 
 
 # ---------------------------------------------------------------- the same look for searching, joining and connecting again
-const W := 800.0
+const W := 840.0
 
 static func buttons(items: Array[UiItem], v: Vector2, top: float) -> void:
 	var w := 0.0
-	for i in items: w = maxf(w, MenuDraw.text_w(i.label, i.scale) + 80.0)
-	w = clampf(w, 220.0, (W - 60.0) / items.size() - 30.0)
-	for n in items.size(): items[n].rect = Rect2(v.x / 2.0 + (n - (items.size() - 1) / 2.0) * (w + 36.0) - w / 2.0, top + 466.0, w, 60)
+	for i in items: w = maxf(w, MenuDraw.text_w(i.label, i.scale) + 90.0)
+	var most := (W - 60.0) / items.size() - 24.0
+	for i in items: i.scale *= minf(1.0, (most - 90.0) / maxf(1.0, MenuDraw.text_w(i.label, i.scale)))      # a long word: smaller letters, never up to the edge
+	w = clampf(w, 220.0, most)
+	for n in items.size(): items[n].rect = Rect2(v.x / 2.0 + (n - (items.size() - 1) / 2.0) * (w + 36.0) - w / 2.0, top + 498.0, w, 60)
 
 
 ## A window with the four faces, who is there in colour, and one or two sentences. part: how much is done, below 0 = nothing to show.
 static func board(d: MenuDraw, v: Vector2, top: float, t: float, words_: String, more_: String, there: int, part_: float) -> void:
-	var b := Rect2((v.x - W) / 2.0, top + 142.0, W, 408.0)
+	var b := Rect2((v.x - W) / 2.0, top + 198.0, W, 384.0)
 	d.window(b)
 	for n in 4:
 		var on := n <= there
 		var up := 12.0 * maxf(0.0, sin(t * 3.4 - n * 0.7))
-		var at := Vector2(v.x / 2.0 + (n - 1.5) * 128.0, b.position.y + 92.0)
+		var at := Vector2(v.x / 2.0 + (n - 1.5) * 128.0, b.position.y + 82.0)
 		d.circle(at, 50.0, Color(1, 1, 1, 0.10 if not on else 0.2))
 		d.icon(FACES[n], at - Vector2(0, up), 76, Color.WHITE if on else Color(0.05, 0.08, 0.2, 0.55))
-	d.text(words_, Vector2(v.x / 2.0, b.position.y + 192.0), 0.56, MenuDraw.ORANGE, 1, 1, W - 80.0)
+	d.text(words_, Vector2(v.x / 2.0, b.position.y + 176.0), 0.56, MenuDraw.ORANGE, 1, 1, W - 80.0)
 	if part_ >= 0.0:
-		var r := Rect2(v.x / 2.0 - 220.0, b.position.y + 276.0, 440.0, 16.0)
+		var r := Rect2(v.x / 2.0 - 220.0, b.position.y + 262.0, 440.0, 16.0)
 		d.rrect(r, 8.0, Color(0, 0, 0, 0.45))
 		d.rrect(Rect2(r.position, Vector2(maxf(16.0, r.size.x * clampf(part_, 0.0, 1.0)), r.size.y)), 8.0, Color8(96, 220, 70))
 	if more_ != "":
 		var lines := MenuDraw.lines_of(more_, 0.38, W - 100.0).size()
-		d.text_box(more_, Vector2(v.x / 2.0, b.position.y + 224.0 - (4.0 if part_ >= 0.0 else 0.0) + (10.0 if lines == 1 else 0.0)), 0.38, W - 100.0, 36.0, MenuDraw.WHITE2, 1)
+		d.text_box(more_, Vector2(v.x / 2.0, b.position.y + 208.0 - (4.0 if part_ >= 0.0 else 0.0) + (10.0 if lines == 1 else 0.0)), 0.38, W - 100.0, 36.0, MenuDraw.WHITE2, 1)

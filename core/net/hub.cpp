@@ -182,9 +182,7 @@ void Hub::arrived(int door, const Address &from, const uint8_t *d, int size, Mic
     if (d[0] == FIRST_HELLO && size == HELLO_SIZE) {
         int place = d[2];
         bool answer = false;
-        if (place < HUB_PEERS && peer_[place].on && !peer_[place].pair) {
-            if (!peer_[place].secure.take_hello(d, size, &answer)) return;
-        } else {                                                                     // the key says who it is
+        if (!(place < HUB_PEERS && peer_[place].on && !peer_[place].pair && peer_[place].secure.take_hello(d, size, &answer))) {      // a pair: the key says who it is
             for (place = 0; place < HUB_PEERS; place++) if (peer_[place].on && peer_[place].pair && peer_[place].secure.take_hello(d, size, &answer)) break;
             if (place == HUB_PEERS) return;
         }

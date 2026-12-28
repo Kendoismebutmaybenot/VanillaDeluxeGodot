@@ -305,7 +305,9 @@ func ask_again() -> void:
 	_forget()
 	if c == "": return
 	if app.view.game: app.view.game.set_paused(true)
-	app.push(AskScreen.ask(UiText.t("join.again"), func() -> void: app.quick_play(c)))
+	var s := AskScreen.ask(UiText.t("join.again"), func() -> void: app.quick_play(c))
+	s.first = 0
+	app.push(s)
 
 
 ## The game ends by the player's wish. The others hear it, and play on.
