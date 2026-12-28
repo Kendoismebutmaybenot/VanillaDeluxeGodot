@@ -13,6 +13,7 @@ uniform vec4 wrap = vec4(0.0);        // x y: 0 stop at the edge, 1 repeat, 2 mi
 uniform vec4 flash = vec4(0.0);       // the game colours what was hit (Bosses, a Bob-omb before it blows up). a = how much
 uniform float lit = 1.0;              // 0: the game chose the final colour itself (effects)
 uniform float soft = 0.0;             // 1: a Toad of core/coop/coop_toad.cpp. In place of a place in a picture his corners have their shadow, 0..255 / 16
+uniform float air = 0.0;              // 1: smoke, dust and sparks. They are always smooth, square dots do not belong into the air of a 3D picture
 uniform float sand = 0.0;             // 1: orange quicksand in a light desert, see HdPieces.SAND
 uniform float rough = 0.62;
 global uniform float hd_dots;         // 1: pictures of the DS keep their square dots (CoreOptions.dots)
@@ -45,7 +46,7 @@ vec4 smooth_picture(vec2 uv) {
 	vec4 plain = textureGrad(picture, vec2(wrap_one(uv.x, wrap.x, rim.x), wrap_one(uv.y, wrap.y, rim.y)), dx, dy);
 	float big = clamp((1.0 - texels) * 2.0, 0.0, 1.0);
 	if (big <= 0.0) return plain;
-	if (hd_dots > 0.5) {
+	if (hd_dots > 0.5 && air < 0.5) {
 		vec2 q = sharp_dots(uv, size, dx, dy);
 		return mix(plain, textureLod(picture, vec2(wrap_one(q.x, wrap.x, rim.x), wrap_one(q.y, wrap.y, rim.y)), 0.0), big);
 	}

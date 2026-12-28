@@ -15,6 +15,11 @@ const EDGE := Color("#8fc4e8")      # a fine line where one can stand, as on the
 const ROUND := [[0.6, -7.0, Vector2(1.0, -0.2)], [0.0, -2.0, Vector2(1, 0)], [0.0, 2.5, Vector2(1, 0.05)], [0.5, 5.0, Vector2(0.9, 0.45)], [0.7, 5.2, Vector2(0.9, 0.45)], [1.2, 5.9, Vector2(0.85, 0.5)], [2.6, 7.4, Vector2(0.55, 0.85)],
 	[6.0, 8.4, Vector2(0.1, 1)], [11.0, 8.0, Vector2(-0.25, 1)], [17.0, 5.5, Vector2(-0.7, 0.7)], [20.0, 1.0, Vector2(-1, 0.1)]]
 
+const STEP := 6.0            # dots between two columns
+static var _below := PackedFloat32Array(ROUND.map(func(r: Array) -> float: return r[0]))
+static var _deep := PackedFloat32Array(ROUND.map(func(r: Array) -> float: return r[1]))
+static var _out := PackedVector2Array(ROUND.map(func(r: Array) -> Vector2: return (r[2] as Vector2).normalized()))
+
 var _clouds := {}                   # object -> {node, body, puffs: [node, x, below, ...], line, step, seen}
 var _ball: ArrayMesh
 var _paint: Material
@@ -41,13 +46,20 @@ func step(feed: HdFeed, world: HdWorld) -> Array:
 				line[x] = maxf(line.get(x, -INF), y)
 	var out := []
 	var move := feed.piece_offset(false)
+	var whole := {}
+	if not lines.is_empty():
+		for row in feed.object_count():
+			var id := feed.object(row, HdFeed.Obj.ID)
+			if lines.has(id): whole[id] = [feed.object(row, HdFeed.Obj.X) / 4096.0, feed.object(row, HdFeed.Obj.PARAM)]
 	for id: int in lines:
 		var line := PackedVector2Array()
 		var at: Array = lines[id].keys()
 		at.sort()
 		for x: float in at: line.append(Vector2(x + move.x, lines[id][x] + move.y))
 		if line.size() < 2 or line[-1].x - line[0].x < 8.0: continue
-		_show(feed, id, line)
+		var ends := Vector2(line[0].x, line[-1].x)
+		if whole.has(id): ends = extent(whole[id][0], whole[id][1], ends, feed.ring * 16.0)
+		_show(feed, id, line, ends)
 		out.append(id)
 	for id: int in _clouds.keys():
 		var c: Dictionary = _clouds[id]
@@ -58,7 +70,15 @@ func step(feed: HdFeed, world: HdWorld) -> Array:
 	return out
 
 
-func _show(feed: HdFeed, id: int, line: PackedVector2Array) -> void:
+## The game cuts the strip off at the edge of the picture. How long the cloud really is follows from its first word. ring: width of a level without ends
+static func extent(x: float, word: int, seen: Vector2, ring: float) -> Vector2:
+	var long := ((word & 15) + 1) * 32.0 + 32.0
+	if ring > 0.0: x += roundf((seen.x + seen.y - 2.0 * x - long) / 2.0 / ring) * ring
+	if seen.x < x - 2.0 or seen.y > x + long + 2.0: return seen      # not what we think it is
+	return Vector2(x, x + long)
+
+
+func _show(feed: HdFeed, id: int, line: PackedVector2Array, ends: Vector2) -> void:
 	var c: Dictionary = _clouds.get(id, {})
 	if c.is_empty():
 		c = {"node": Node3D.new(), "body": MeshInstance3D.new(), "puffs": [], "line": PackedVector2Array(), "ends": Vector2.ZERO}
@@ -70,24 +90,31 @@ func _show(feed: HdFeed, id: int, line: PackedVector2Array) -> void:
 	c.step = feed.step
 	if c.line == line: return
 	c.line = line
-	c.body.mesh = _body(line)
-	var ends := Vector2(line[0].x, line[-1].x)
-	if c.ends != ends:                  # it comes into the picture, or there is more of it now
+	var high := heights(line, ends)
+	_body(c, high, ends)
+	if c.ends != ends:
 		c.ends = ends
 		for p: Array in c.puffs: p[0].queue_free()
 		c.puffs = _puffs(ends)
 		for p: Array in c.puffs: c.node.add_child(p[0])
-	for p: Array in c.puffs: p[0].position.y = height(line, p[1]) - p[2]
+	for p: Array in c.puffs: p[0].position.y = high[clampi(roundi((p[1] - ends.x) / STEP), 0, high.size() - 1)] - p[2]
 
 
 func show_moment(feed: HdFeed, _t: float) -> void:
 	for id: int in _clouds: _clouds[id].node.position = feed.moves.get(id, Vector3.ZERO)
 
 
-static func height(line: PackedVector2Array, x: float) -> float:
-	for i in line.size() - 1:
-		if x <= line[i + 1].x: return lerpf(line[i].y, line[i + 1].y, clampf((x - line[i].x) / maxf(line[i + 1].x - line[i].x, 0.001), 0.0, 1.0))
-	return line[-1].y
+## How high the edge is at every STEP from its left end on.
+static func heights(line: PackedVector2Array, ends: Vector2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var count := ceili((ends.y - ends.x) / STEP) + 1
+	out.resize(count)
+	var i := 0
+	for k in count:
+		var x := ends.x + k * STEP
+		while i < line.size() - 2 and line[i + 1].x < x: i += 1
+		out[k] = lerpf(line[i].y, line[i + 1].y, clampf((x - line[i].x) / maxf(line[i + 1].x - line[i].x, 0.001), 0.0, 1.0))
+	return out
 
 
 func _soft() -> Material:
@@ -97,22 +124,47 @@ func _soft() -> Material:
 	return _paint
 
 
-func _body(line: PackedVector2Array) -> ArrayMesh:
-	var m := HdMesh.new()
-	var from := line[0].x + 3.0
-	var to := line[-1].x - 3.0
-	var count := maxi(2, ceili((to - from) / 4.0))
-	for i in count + 1:
-		var x := lerpf(from, to, float(i) / count)
-		var end := 1.0 - clampf((minf(x - from, to - x) + 1.0) / 14.0, 0.0, 1.0)
+# While somebody walks on it this runs in every step: only places and directions are new then.
+func _body(c: Dictionary, high: PackedFloat32Array, ends: Vector2) -> void:
+	var rows := ROUND.size()
+	var count := high.size()
+	if c.get("shape") != ends:
+		c.shape = ends
+		c.high = PackedFloat32Array()
+		var m := HdMesh.new()
+		for i in count:
+			for r: Array in ROUND: m.vert(Vector3.ZERO, Vector3.UP, Vector2.ZERO, EDGE if r[0] < 0.8 else WHITE.lerp(LOW, clampf((r[0] - 2.0) / 16.0, 0.0, 1.0)))
+		m.grid(0, count, rows, true)
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = m.v; a[Mesh.ARRAY_NORMAL] = m.n; a[Mesh.ARRAY_TEX_UV] = m.uv; a[Mesh.ARRAY_COLOR] = m.col; a[Mesh.ARRAY_INDEX] = m.idx
+		c.arrays = a
+		c.body.mesh = ArrayMesh.new()
+	var place: PackedVector3Array = c.arrays[Mesh.ARRAY_VERTEX]
+	var way: PackedVector3Array = c.arrays[Mesh.ARRAY_NORMAL]
+	var before: PackedFloat32Array = c.high
+	var all := before.size() != count
+	for i in count:
+		var from := maxi(i - 1, 0)
+		var to := mini(i + 1, count - 1)
+		if not all and before[i] == high[i] and before[from] == high[from] and before[to] == high[to]: continue      # nothing moves there
+		var o := i * rows
+		var x := clampf(ends.x + i * STEP, ends.x + 3.0, ends.y - 3.0)
+		var end := 1.0 - clampf((minf(x - ends.x, ends.y - x) - 2.0) / 14.0, 0.0, 1.0)
 		var full := sqrt(1.0 - end * end)          # its ends are round, too
-		var y := height(line, x)
-		var slope := (height(line, x + 1.0) - height(line, x - 1.0)) / 2.0
-		for r: Array in ROUND:
-			var out: Vector2 = r[2]
-			m.vert(Vector3(x, y - r[0] * (1.0 if r[0] < 3.0 else lerpf(0.6, 1.0, full)), LAYER + r[1] * full), Vector3(-slope * maxf(out.x, 0.0), out.x, out.y).normalized(), Vector2.ZERO, EDGE if r[0] < 0.8 else WHITE.lerp(LOW, clampf((r[0] - 2.0) / 16.0, 0.0, 1.0)))
-	m.grid(0, count + 1, ROUND.size(), true)
-	return m.build()
+		var short := lerpf(0.6, 1.0, full)
+		var slope := (high[to] - high[from]) / (2.0 * STEP)
+		for k in rows:
+			var below := _below[k]
+			place[o] = Vector3(x, high[i] - (below if below < 3.0 else below * short), LAYER + _deep[k] * full)
+			way[o] = Vector3(-slope * maxf(_out[k].x, 0.0), _out[k].x, _out[k].y)
+			o += 1
+	c.high = high
+	c.arrays[Mesh.ARRAY_VERTEX] = place
+	c.arrays[Mesh.ARRAY_NORMAL] = way
+	var mesh: ArrayMesh = c.body.mesh
+	mesh.clear_surfaces()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, c.arrays)
 
 
 # Where they are follows from the place in the level alone, so nothing jumps when more of the cloud comes into the picture.

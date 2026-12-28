@@ -235,7 +235,8 @@ func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderM
 	var paint: PackedInt32Array = l.get("d3_model", PackedInt32Array())
 	var soft := figure >= 0 and figure * 12 + 11 < paint.size() and paint[figure * 12 + 11] > 0 and t >= 0 and _plain.has(key)
 	var sand := b[o + HdFeed.Batch.OBJECT_KIND] == SAND and CoreOptions.deluxe_style().begins_with("N_wiiu")
-	var name := [key, kind, wrap_s, wrap_t, lit, flash, turn, soft, sand]
+	var air := b[o + HdFeed.Batch.OBJECT_KIND] == PARTICLES
+	var name := [key, kind, wrap_s, wrap_t, lit, flash, turn, soft, sand, air]
 	if _materials.has(name):
 		return _materials[name]
 	var m := ShaderMaterial.new()
@@ -246,6 +247,7 @@ func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderM
 	m.set_shader_parameter("lit", float(lit))
 	m.set_shader_parameter("soft", float(soft))
 	m.set_shader_parameter("sand", float(sand))
+	m.set_shader_parameter("air", float(air))
 	m.set_shader_parameter("flash", Vector4(flash.r, flash.g, flash.b, flash.a))
 	if key == 0 or _pictures.has(key):      # else its picture may still come
 		_materials[name] = m
