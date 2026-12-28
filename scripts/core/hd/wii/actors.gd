@@ -75,6 +75,12 @@ func _process(_dt: float) -> void:        # one model after the other, the impor
 		_asked += 1
 
 
+## A level is about to begin: what stands in it is read before everything else, so that nothing changes its look in front of the player.
+func expect(names: Array[String]) -> void:
+	var now: Array = names.filter(func(n: String) -> bool: return not library._models.has(n) and not library._tasks.has(n))
+	_first = _first.slice(0, _asked) + now + _first.slice(_asked).filter(func(n: String) -> bool: return not n in now)
+
+
 ## New pictures of the lists: called with every step, also while something else is shown.
 func receive(l: Dictionary) -> void:
 	small.receive(l)

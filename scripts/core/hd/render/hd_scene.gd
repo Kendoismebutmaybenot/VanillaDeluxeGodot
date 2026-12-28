@@ -697,6 +697,7 @@ func _built(area: String, w: HdWorld, style: String, asked := -1) -> void:
 	_made_lock.unlock()
 	if w == null:
 		push_warning("Deluxe: no level file %s" % area)
+	elif actors and actors.has_method("expect") and w.course: actors.expect(w.course.models)
 	if area != _area and area != _coming and not _same_level(area, _area):   # built ahead for a level that is over
 		if w:
 			w.free()
