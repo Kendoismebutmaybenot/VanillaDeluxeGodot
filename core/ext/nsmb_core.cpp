@@ -538,6 +538,33 @@ void core_achieve_message(void *, const void *const *, Var &ret) {
     ret = Var::text(text ? text : "");
 }
 
+// ---------------------------------------------------------------- save states, core/ext/host/host_state.cpp
+// state_save(): the bytes, or a PackedByteArray with one byte that says why not (LINK_STATE_BUSY ..)
+void core_state_save(void *, const void *const *, Var &ret) {
+    int result = -1;
+    if (!link_state(LINK_STATE_SAVE, nullptr, 0, &result)) result = -1;
+    gd::Packed bytes(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY);
+    const LinkMemory *m = link_memory();
+    const uint32_t size = result == 0 && m ? m->state_size : 0;
+    if (size > 1 && size <= LINK_STATE_DATA) {
+        bytes.resize(size);
+        memcpy(bytes.data(), m->state_data, size);
+    } else {
+        bytes.resize(1);
+        *(uint8_t *) bytes.data() = result > 0 ? (uint8_t) result : (uint8_t) LINK_STATE_NOT_HERE;
+    }
+    ret = bytes.var();
+}
+// state_load(bytes): 0 = done, else why not, -1 = no game program is running. Only bytes that this PC made itself
+void core_state_load(void *, const void *const *args, Var &ret) {
+    const gd::View bytes(args[0]);
+    int result = -1;
+    if (bytes.type != GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY || !link_state(LINK_STATE_LOAD, bytes.data, (size_t) bytes.size, &result)) result = -1;
+    if (result == 0) link_state_loaded();
+    if (result == 0) game.seen_step = 0;   // its steps have other numbers
+    ret = Var::integer(result);
+}
+
 void core_set_muted(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~1u) | (gd::to_bool(args[0]) ? 1 : 0); }
 // true: the display plays the sounds of the Deluxe suits itself (list "deluxe"), the core leaves its own away
 void core_set_suit_sounds(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~2u) | (gd::to_bool(args[0]) ? 2 : 0); }
@@ -613,6 +640,8 @@ const gd::MethodDef core_methods[] = {
     {"net_command", core_net_command, 1, {STRING}, INT},
     {"net_status", core_net_status, 0, {}, STRING},     // text, about 10 times per second a new one
     {"achieve", core_achieve, 4, {INT, INT, INT, BYTES}, INT},
+    {"state_save", core_state_save, 0, {}, BYTES},
+    {"state_load", core_state_load, 1, {BYTES}, INT},
     {"achieve_message", core_achieve_message, 0, {}, STRING},   // JSON, "" = no more
     {"set_muted", core_set_muted, 1, {BOOL}, NIL},
     {"set_suit_sounds", core_set_suit_sounds, 1, {BOOL}, NIL},

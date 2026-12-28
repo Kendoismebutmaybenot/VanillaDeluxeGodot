@@ -230,6 +230,19 @@ bool link_achieve(int what, int id, int status, const void *data, size_t size, i
     return true;
 }
 
+bool link_state(int what, const void *data, size_t size, int *result) {
+    if (!alive || open_command || size > LINK_STATE_DATA) return false;
+    if (size) memcpy(mem->state_data, data, size);
+    mem->state_size = (uint32_t) size;
+    LinkCommand c = mem->command;   // keeps what the display wants to see
+    c.type = LINK_STATE;
+    c.arg[0] = what;
+    send(&c);
+    if (!receive(5000)) return false;
+    *result = mem->result;
+    return true;
+}
+
 const char *link_achieve_message(void) {
     static char *text;
     if (text) memset(text, 0, strlen(text)), free(text), text = nullptr;   // it can have a password in it

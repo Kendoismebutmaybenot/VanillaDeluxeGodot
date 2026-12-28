@@ -449,6 +449,43 @@ func open_menu() -> void:
 	push(PauseScreen.new())
 
 
+## Save states: the campaign on this PC with one picture, in a level or on the map.
+func can_states() -> bool:
+	return view.game != null and online_with == null and view.game.consoles() < 2 and not playing_minigames() and view.st.battle.is_empty() and view.st.scene in ["level", "map"]
+
+
+## Puts the running game into a place. "" or the key of the text that says why not.
+func save_state(n: int) -> String:
+	if not can_states(): return "state.not_here"
+	var shot := _before_menu if _before_menu and not stack.is_empty() else BugReport.picture(get_viewport())
+	return SaveStates.save(view.game.save_state(), mode_now, n, {"place": discord.place(view.st), "players": view.st.together}, shot)
+
+
+func load_state(n: int) -> void:
+	var wrong := "state.not_here"
+	if can_states():
+		var data := SaveStates.bytes(mode_now, n)
+		var result := view.game.load_state(data) if not data.is_empty() else 4
+		wrong = "" if result == 0 else SaveStates.WHY.get(result, "state.damaged")
+	if wrong != "":
+		if stack.is_empty(): toast(UiText.t(wrong), 5.0)
+		else: push(AskScreen.tell(UiText.t(wrong)))
+		return
+	if not stack.is_empty(): resume()
+	toast(UiText.t("state.loaded"))
+
+
+## F5 and F7: the first place, without a menu.
+func _quick_state(load_it: bool) -> void:
+	if not stack.is_empty() or not can_states(): return
+	if load_it:
+		if SaveStates.look(mode_now, StateScreen.QUICK).is_empty(): toast(UiText.t("state.none"))
+		else: load_state(StateScreen.QUICK)
+		return
+	var wrong := save_state(StateScreen.QUICK)
+	toast(UiText.t("state.kept" if wrong == "" else wrong))
+
+
 ## The bug report screen, over whatever is shown now. The game stands still meanwhile.
 func report_bug() -> void:
 	if top() is ReportScreen:
@@ -628,6 +665,10 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.physical_keycode == KEY_F1:
 		if e.pressed and not e.echo:
 			report_bug()
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventKey and e.physical_keycode in [KEY_F5, KEY_F7] and e.pressed and not e.echo:
+		_quick_state(e.physical_keycode == KEY_F7)
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.physical_keycode == KEY_F8 and e.pressed and not e.echo:

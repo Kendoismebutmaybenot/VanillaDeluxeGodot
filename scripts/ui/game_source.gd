@@ -23,6 +23,9 @@ func open_minigames(_players: int) -> bool: return false
 ## Mario vs. Luigi for two on this PC, each with a view of his own.
 func open_versus() -> bool: return false
 func is_versus() -> bool: return false
+## Save states: the bytes of the whole running game, or one byte that says why not. 0 = loaded, else why not (SaveStates.WHY).
+func save_state() -> PackedByteArray: return PackedByteArray([2])
+func load_state(_data: PackedByteArray) -> int: return 2
 ## How many consoles are on this PC: more than 1 only in the minigames and in Mario vs. Luigi.
 func consoles() -> int: return 1
 ## Upper and lower screen of one of them.

@@ -13,7 +13,7 @@
 
 enum : uint32_t {
     LINK_MAGIC = 0x314b4e4c,  // "LNK1"
-    LINK_VERSION = 11,        // change it with every change of this file
+    LINK_VERSION = 12,        // change it with every change of this file
     LINK_SLOTS = 5,           // finished steps kept: one the display reads, the newest two, one the core writes, one spare
     LINK_BLOB = 8u << 20,     // lists of one step
     LINK_AUDIO = 16384,       // sound frames, half a second
@@ -22,6 +22,7 @@ enum : uint32_t {
     LINK_INPUTS = 256,
     LINK_CHEEVO_DATA = 4u << 20,   // the longest answer of the achievements server
     LINK_CHEEVO_TEXT = 256u << 10,
+    LINK_STATE_DATA = 8u << 20,    // a save state, usually 1 to 2 MB
 };
 
 // ---------------------------------------------------------------- input
@@ -46,6 +47,18 @@ enum : uint32_t {
                     // everybody has a console of his own on this PC
     LINK_ACHIEVE,   // achievements, core/achievements/achievements.h. arg: RA_*, number of the request, HTTP status. The data is in cheevo_data
     LINK_START,     // arg: save file 0..2, character 0..1 or 2..4 = so many players together, 5 = LINK_OWN_CAMERAS, 0 = continue 1 = new, 1 = Deluxe mode: starts on the world map (core_start)
+    LINK_STATE,     // save states, host/host_state.cpp. arg[0]: LINK_STATE_SAVE or LINK_STATE_LOAD, the bytes are in state_data. result: 0 or LINK_STATE_BUSY ..
+};
+enum { LINK_STATE_SAVE = 1, LINK_STATE_LOAD };
+enum {
+    LINK_STATE_BUSY = 1,       // the game writes to its save chip right now: try again a moment later
+    LINK_STATE_NOT_HERE,       // online, or with a console for each player
+    LINK_STATE_TOO_LARGE,
+    LINK_STATE_DAMAGED,
+    LINK_STATE_OTHER_VERSION,  // of this program
+    LINK_STATE_OTHER_ROM,
+    LINK_STATE_OTHER_GAME,     // another number of players, or the Deluxe mode
+    LINK_STATE_NO_PLACE,       // its threads do not fit into this process
 };
 enum : uint32_t {
     LINK_ASK_TILES,          // arg 1..4: first column, first row, columns, rows (wide_tiles)
@@ -171,6 +184,10 @@ typedef struct LinkMemory {
     volatile uint32_t cheevo_written, cheevo_taken;
     uint8_t cheevo_data[LINK_CHEEVO_DATA];
     uint8_t cheevo_text[LINK_CHEEVO_TEXT];
+
+    // Save states: written by the core for LINK_STATE_SAVE, by the display for LINK_STATE_LOAD
+    alignas(64) uint32_t state_size;
+    alignas(16) uint8_t state_data[LINK_STATE_DATA];
 
     alignas(64) volatile uint32_t past_written;
     alignas(64) LinkPast past[LINK_PAST];      // step % LINK_PAST

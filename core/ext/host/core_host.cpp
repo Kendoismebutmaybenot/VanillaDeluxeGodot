@@ -68,6 +68,8 @@ extern "C" void host_no_deluxe(int) {}
 extern "C" void host_no_final(uint32_t) {}
 extern "C" int host_no_achievements(int, int, int, uint8_t *, uint32_t) { return 1; }
 extern "C" const char *host_no_message(void) { return nullptr; }
+extern "C" int host_no_state(int) { return LINK_STATE_NOT_HERE; }
+#pragma comment(linker, "/alternatename:_host_state=_host_no_state")
 #pragma comment(linker, "/alternatename:_ra_step=_host_no_final")
 #pragma comment(linker, "/alternatename:_ra_command=_host_no_achievements")
 #pragma comment(linker, "/alternatename:_ra_message=_host_no_message")
@@ -107,6 +109,7 @@ static int run(const LinkCommand *c) {
             return result;
         }
         case LINK_ACHIEVE: return ra_command(c->arg[0], c->arg[1], c->arg[2], host_link->cheevo_data, host_link->cheevo_size < LINK_CHEEVO_DATA ? host_link->cheevo_size : (uint32_t) LINK_CHEEVO_DATA);
+        case LINK_STATE: return host_state(c->arg[0]);
         case LINK_MINIGAMES: {
             ra_game_starts(0);
             host_ahead_stop();

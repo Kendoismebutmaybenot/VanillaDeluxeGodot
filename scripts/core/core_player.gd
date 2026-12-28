@@ -221,6 +221,31 @@ func _when_ready() -> void:
 		core.net_command("display 1")
 
 
+## Save states, see SaveStates. The bytes, or a single one that says why not.
+func save_state() -> PackedByteArray:
+	return core.state_save() if _running and not online and consoles < 2 and ahead.active and core.has_method("state_save") else PackedByteArray([2])
+
+
+## 0 = the game stands where the state was made. Else it goes on as before, see SaveStates.WHY.
+func load_state(state: PackedByteArray) -> int:
+	if not _running or online or consoles > 1 or not ahead.active or not core.has_method("state_load"): return 2
+	var result: int = core.state_load(state)
+	if result != 0: return result
+	ahead.resend()                 # the loudness and the cheats of now, not those of then
+	clock.reset()
+	_curtain_since = -1
+	_curtain_over = false
+	_card_from = -1
+	_card_since = -1
+	_card_over = false
+	_bridge_from = -1
+	_loaded_from = steps_done if deluxe and deluxe.visible else -1
+	if upscale: upscale.reset()
+	_hold()
+	_choose_picture()
+	return 0
+
+
 func stop() -> void:
 	if not _running:
 		return
@@ -469,8 +494,12 @@ func _draw_curtain(waits: bool) -> void:
 
 
 ## The DS picture is not for the eyes now: an old one, or one that would jump to the new look in a moment. The window shows black.
+const LOADED := 150              # steps: a 3D style shows black after a save state, until the place of that moment is there
+var _loaded_from := -1
 const CARD_NEW := 4              # steps: its first pictures still show the map
 func is_covered() -> bool:
+	if _loaded_from >= 0 and not (steps_done > _loaded_from and deluxe != null and deluxe.visible and not view.visible) and steps_done - _loaded_from < LOADED: return true
+	_loaded_from = -1
 	return _curtain_since >= 0 or _bridge_from >= 0 and not deluxe.visible and steps_done - _bridge_from < (BRIDGE_WIDE if view.wide_comes else BRIDGE) or _card_from >= 0 and steps_done - _card_from < CARD_NEW
 
 

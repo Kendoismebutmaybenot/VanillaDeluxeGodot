@@ -256,6 +256,8 @@ void ra_game_starts(int yes) {
     load_game();
 }
 
+void ra_state_loaded(void) { was_allowed = false; }
+
 void ra_step(uint32_t step) {
     if (!client || !rc_client_is_game_loaded(client)) return ra_idle();
     const bool here = ds_begin(step) == 0, followed = here && ds_heap_followed();

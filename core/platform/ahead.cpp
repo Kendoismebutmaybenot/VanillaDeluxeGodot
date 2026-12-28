@@ -309,6 +309,7 @@ void ahead_restart(int64_t now) {
     memcpy(sSave, hw_save, SAVE_SIZE);
     sSaveNumber++;
     reset_all(now);
+    if (sPaused) sPausedAt = now;  // its clock begins here, so only the rest of the pause counts
     if (sRunning && sConfig.remote) sound_show_start();
 }
 

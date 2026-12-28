@@ -70,6 +70,15 @@ func is_versus() -> bool:
 	return versus
 
 
+var kept := PackedByteArray([1])          # what save_state() gives: one byte = it says no
+var loaded := []                         # what load_state() was given
+var takes := 0                           # its answer
+func save_state() -> PackedByteArray: return kept
+func load_state(data: PackedByteArray) -> int:
+	loaded.append(data)
+	return takes
+
+
 func consoles() -> int:
 	return 2 if versus else maxi(1, minigames)
 
