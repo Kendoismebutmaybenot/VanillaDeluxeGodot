@@ -136,6 +136,10 @@ static void play_all(const AheadInput *in) {
     coop_step(p);
 }
 static void run_together(uint32_t, const AheadInput *in) { play_all(in); }
+static void finished(uint32_t step) {
+    if (!several()) ra_step(step);
+    host_state_step(step);
+}
 extern "C" void host_play(const LinkInput *i) {
     const AheadInput in = {{i->pad[0], i->pad[1], i->pad[2], i->pad[3]}, i->pen[0][0], i->pen[0][1],
                            {{i->pen[1][0], i->pen[1][1]}, {i->pen[2][0], i->pen[2][1]}, {i->pen[3][0], i->pen[3][1]}}};
@@ -187,7 +191,7 @@ extern "C" int host_ahead_command(const LinkCommand *c) {
         if (several()) a.run = run_together;
         a.before = before;
         a.after = after;
-        if (!several()) a.final = ra_step;
+        a.final = finished;
         input_taken = host_link->input_written ? host_link->input_written - 1 : 0;  // what is held now
         // An online game starts the scheduler itself as soon as everybody is ready, see core/net/net_ahead.cpp.
         if (net_playing()) net_show(before, after);

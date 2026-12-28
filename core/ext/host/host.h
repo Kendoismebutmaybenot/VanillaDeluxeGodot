@@ -25,6 +25,10 @@ bool host_ahead_running(void);
 int host_ahead_command(const LinkCommand *c);
 bool host_ahead_run(uint32_t request, void *event, void *display);  // works until this command comes. false: display is gone
 void host_ahead_stop(void);                                         // before the game ends
+
+// ---------------------------------------------------------------- host_state.cpp: save states
+int host_state(int what);              // LINK_STATE_SAVE or LINK_STATE_LOAD. 0 = done, else LINK_STATE_BUSY ..
+void host_state_step(uint32_t step);   // once per finished step
 }
 
 // One array of the frame. Returns where to write, NULL when it does not fit (then blob_full is set).

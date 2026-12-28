@@ -8,7 +8,7 @@
 #include <string.h>
 #include "../platform/platform.h"
 
-int hw_level_override[5], hw_place[4];       // tests of single rooms of the real game
+int hw_level_override[5], hw_place[5];       // tests of single rooms of the real game
 
 // A ROM whose byte 0x100 is 1 crashes after 30 steps, 2 reports an error, 3 hangs. For the tests of the link.
 static const uint8_t *image;

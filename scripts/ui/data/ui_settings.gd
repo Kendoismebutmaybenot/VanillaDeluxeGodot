@@ -7,7 +7,15 @@ static var path := "user://settings.json"
 
 const SIZES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
 const FPS := [-1, 0, 60, 75, 90, 120, 144, 165, 240, 360]   # -1 monitor, 0 unlimited
-const SHARES := [0, 100, 85, 75, 60, 50, 40]   # percent of the 3D picture, 0 automatic
+const SHARES := [0, 200, 150, 125, 100, 85, 75, 60, 50, 40]   # percent of the 3D picture, 0 automatic. Above 100: drawn larger and made smaller, for finer edges
+
+
+## "150 %  2880 x 1620": the real size in this window
+static func share_words(share: int) -> String:
+	if share == 0: return UiText.t("opt.render.0")
+	var window := Vector2(DisplayServer.window_get_size()) if DisplayServer.get_name() != "headless" else Vector2(1920, 1080)
+	var size := Vector2i(window * CoreOptions.share_of(share, window))
+	return "%d %%  %d x %d" % [share, size.x, size.y]
 const DEFAULTS := {
 	"window": 0,        # 0 fullscreen, 1 borderless, 2 window
 	"size": 0, "monitor": 0,
@@ -131,10 +139,11 @@ static func num(key: String) -> int:
 			for i in range(SHARES.size() - 1, 0, -1):      # the automatic one has more steps than the list
 				if SHARES[i] >= CoreOptions.deluxe_share():
 					return i
-			return 1
+			return SHARES.find(100)
 		"dlss": return CoreOptions.upscale()
 		"neural": return CoreOptions.neural()
 		"rays": return CoreOptions.rays()
+		"hdr": return int(CoreOptions.hdr())
 		"style": return maxi(0, MenuLook.styles().find(MenuLook.read(CoreOptions.deluxe_style())[""]))
 		"classic": return int((CoreOptions as GDScript).call("classic_look")) if classic_looks() else 0
 		"dots": return 0 if CoreOptions.dots() else 1
@@ -182,6 +191,10 @@ static func put(key: String, v: Variant) -> void:
 		"dlss": CoreOptions.set_upscale(v)
 		"neural": CoreOptions.set_neural(v)
 		"rays": CoreOptions.set_rays(v)
+		"hdr":
+			CoreOptions.set_hdr(v == 1)
+			CoreOptions.set_hdr_asked()
+			GfxStart.settle()
 		"style": CoreOptions.set_deluxe_style(MenuLook.styles()[v])
 		"classic": (CoreOptions as GDScript).call("set_classic_look", v)
 		"dots": CoreOptions.set_dots(v == 0)

@@ -107,6 +107,8 @@ class Gate extends RefCounted:
 	func net_status() -> String: return core.net_status()
 	func achieve(what: int, number: int, status: int, data: PackedByteArray) -> int: return core.achieve(what, number, status, data)
 	func achieve_message() -> String: return core.achieve_message()
+	func state_save() -> PackedByteArray: return core.state_save()
+	func state_load(data: PackedByteArray) -> int: return core.state_load(data)
 	func set_muted(on: bool) -> void: core.set_muted(on)
 	func set_sound_levels(music: int, effects: int) -> void: core.set_sound_levels(music, effects)
 	func set_suit_sounds(on: bool) -> void: core.set_suit_sounds(on)
@@ -209,6 +211,10 @@ func open_versus() -> bool:
 
 func is_versus() -> bool:
 	return _versus
+
+
+func save_state() -> PackedByteArray: return player.save_state() if player else super()
+func load_state(data: PackedByteArray) -> int: return player.load_state(data) if player else super(data)
 
 
 func consoles() -> int:

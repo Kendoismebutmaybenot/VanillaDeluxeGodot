@@ -221,6 +221,31 @@ func _when_ready() -> void:
 		core.net_command("display 1")
 
 
+## Save states, see SaveStates. The bytes, or a single one that says why not.
+func save_state() -> PackedByteArray:
+	return core.state_save() if _running and not online and consoles < 2 and ahead.active and core.has_method("state_save") else PackedByteArray([2])
+
+
+## 0 = the game stands where the state was made. Else it goes on as before, see SaveStates.WHY.
+func load_state(state: PackedByteArray) -> int:
+	if not _running or online or consoles > 1 or not ahead.active or not core.has_method("state_load"): return 2
+	var result: int = core.state_load(state)
+	if result != 0: return result
+	ahead.resend()                 # the loudness and the cheats of now, not those of then
+	clock.reset()
+	_curtain_since = -1
+	_curtain_over = false
+	_card_from = -1
+	_card_since = -1
+	_card_over = false
+	_bridge_from = -1
+	_loaded_from = steps_done if deluxe and deluxe.visible else -1
+	if upscale: upscale.reset()
+	_hold()
+	_choose_picture()
+	return 0
+
+
 func stop() -> void:
 	if not _running:
 		return
@@ -469,8 +494,12 @@ func _draw_curtain(waits: bool) -> void:
 
 
 ## The DS picture is not for the eyes now: an old one, or one that would jump to the new look in a moment. The window shows black.
+const LOADED := 150              # steps: a 3D style shows black after a save state, until the place of that moment is there
+var _loaded_from := -1
 const CARD_NEW := 4              # steps: its first pictures still show the map
 func is_covered() -> bool:
+	if _loaded_from >= 0 and not (steps_done > _loaded_from and deluxe != null and deluxe.visible and not view.visible) and steps_done - _loaded_from < LOADED: return true
+	_loaded_from = -1
 	return _curtain_since >= 0 or _bridge_from >= 0 and not deluxe.visible and steps_done - _bridge_from < (BRIDGE_WIDE if view.wide_comes else BRIDGE) or _card_from >= 0 and steps_done - _card_from < CARD_NEW
 
 
@@ -488,8 +517,8 @@ func _choose_rays(ready: bool) -> void:
 
 ## DLSS in Deluxe. Off, or on a PC that cannot do it, nothing here touches the viewport.
 func _choose_upscale(ready: bool) -> void:
-	var share := CoreOptions.deluxe_share() / 100.0 if ready else 0.25 if _warming or _preparing else 1.0     # nobody sees the preparation
-	if upscale and upscale.enabled: upscale.keep_scale(share)
+	var share := CoreOptions.share_of(CoreOptions.deluxe_share(), get_viewport_rect().size * get_viewport().get_stretch_transform().get_scale()) if ready else 0.25 if _warming or _preparing else 1.0     # nobody sees the preparation
+	if upscale and upscale.enabled: upscale.keep_scale(minf(share, 1.0))
 	elif get_viewport().scaling_3d_scale != share: get_viewport().scaling_3d_scale = share
 	var mode := CoreOptions.upscale() if ready else 0
 	if mode == 0 and upscale == null or mode > 0 and (GfxUpscale.is_starting() or GfxUpscale.why_not() != ""):

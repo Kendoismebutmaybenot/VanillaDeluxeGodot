@@ -45,6 +45,8 @@ func _ready() -> void:
 			DirAccess.remove_absolute(f)
 	CoreOptions.reset()                    # nothing of an earlier run
 	_fake_input()
+	ok(Cheevos.is_open(), "achievements are open for players")
+	Cheevos.open = false                   # no test talks to the real site
 	if not RomStore.is_ready() and OS.get_environment("VD_ROM") != "":
 		RomStore.load_rom_path(OS.get_environment("VD_ROM"))
 	if not RomStore.is_ready():
@@ -54,7 +56,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -278,7 +280,7 @@ func _settings() -> void:
 	UiSettings.values.look = STYLE
 
 
-## Achievements stay closed for players until one was earned on the real site, see Cheevos.OPEN.
+## A core that must never be asked, see _cheevos_closed.
 class NoSite extends RefCounted:
 	var asked := 0
 	func achieve(_what: int, _number: int, _status: int, _data: PackedByteArray) -> int:
@@ -2320,6 +2322,14 @@ func _online_paste() -> void:
 ## The option pages show a few rows, and all with the last one.
 func _options_few() -> void:
 	if app == null: await _make(Vector2i(1280, 720))
+	GfxHdr.test_screen = 2                 # the longest page: a screen in HDR mode
+	for look: int in UiStyles.ORDER:
+		UiStyles.use(look); UiSettings.put("more", 0)
+		var page := _open("options") as MainMenu
+		ok(page._rows_of(0).size() <= MainMenu.ROWS + 1, "%s: the video page is short: %d" % [UiStyles.IDS[look], page._rows_of(0).size()])
+		ok(page._rows_of(0).any(func(r: Dictionary) -> bool: return r.id == "render") == (UiSettings.num("graphics") == 1), "the resolution is on it in the 3D styles")
+	GfxHdr.test_screen = -1
+	UiStyles.use(UiStyles.ORIGINAL)
 	UiSettings.put("more", 0)
 	var m := _open("options") as MainMenu
 	for c in MainMenu.CATS.size():
@@ -2830,6 +2840,52 @@ func _one_menu() -> void:
 		ok(CoreInput.shared().read_pads()[0] & CoreInput.START == (0 if one else CoreInput.START) or app.top() != null, "and the game %s it" % ["does not see" if one else "sees"])
 		fake.down.clear()
 	CoreInput.start_is_menu = false
+
+
+## Save states: the page with the eight places, F5 and F7, and what is said when it does not work.
+func _states() -> void:
+	SaveStates.folder = "user://test_states"
+	for n in SaveStates.PLACES: SaveStates.remove("vanilla", n + 1)
+	var bytes := PackedByteArray(); bytes.resize(70000); bytes.fill(7)
+	for look: int in [UiStyles.ORIGINAL, UiStyles.WIIU]:
+		await _make(Vector2i(1920, 1080), "level")
+		UiStyles.use(look)
+		var press := func(code: Key) -> void:
+			var e := InputEventKey.new(); e.physical_keycode = code; e.pressed = true
+			app._input(e)
+		await frames(2)
+		press.call(KEY_F7)
+		ok(game.loaded.is_empty() and app._toast == UiText.t("state.none"), "F7 with nothing kept says so")
+		press.call(KEY_F5)
+		ok(app._toast == UiText.t("state.busy") and SaveStates.look("vanilla", 1).is_empty(), "the game is saving: said, and nothing is kept")
+		game.kept = bytes
+		press.call(KEY_F5)
+		eq(app._toast, UiText.t("state.kept"), "F5 keeps it")
+		press.call(KEY_F7)
+		ok(game.loaded == [bytes], "F7 gives the same bytes back")
+		app.open_menu(); await frames(2)
+		var row: UiItem = app.top().item("states")
+		if not ok(row != null, "it is in the menu"): return
+		app.top().accept(row); await frames(2)
+		if not ok(app.top() is StateScreen and app.top().items.size() == 8, "eight places"): return
+		app.top().take(3); await frames(1)
+		ok(app.top() is StateScreen and not SaveStates.look("vanilla", 3).is_empty(), "an empty place takes the game at once")
+		app.top().take(3); await frames(1)
+		ok(app.top() is AskScreen and app.top().items.size() == 4, "a used one asks: load, save, delete, back")
+		game.takes = 5
+		app.top().accept(app.top().items[0]); await frames(1)
+		ok(app.top() is AskScreen and app.top().text == UiText.t("state.version"), "another version: said, and the menu stays")
+		app.top().accept(app.top().items[0]); await frames(1)
+		game.takes = 0
+		app.top().take(3); await frames(1)
+		app.top().accept(app.top().items[2]); await frames(1)
+		ok(app.top() is StateScreen and SaveStates.look("vanilla", 3).is_empty(), "deleted")
+		app.top().take(1); await frames(1)
+		app.top().accept(app.top().items[0]); await frames(2)
+		ok(app.top() == null and game.loaded.size() == 3, "loaded from the menu: the game goes on")
+		game.d["scene"] = "title"; await frames(3)
+		ok(not app.can_states(), "not at the title")
+		SaveStates.remove("vanilla", 1)
 
 
 ## The extra buttons with the player's own bindings, read through scripts/core.

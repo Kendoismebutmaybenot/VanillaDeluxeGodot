@@ -6,6 +6,7 @@
 #include "../input/gc_adapter.h"
 #include "../platform/host_save.h"
 #include "discord_pipe.h"
+#include "screen_light.h"
 #include "gd.h"
 #include "../hw/snd_out.h"
 #include "link_client.h"
@@ -538,6 +539,33 @@ void core_achieve_message(void *, const void *const *, Var &ret) {
     ret = Var::text(text ? text : "");
 }
 
+// ---------------------------------------------------------------- save states, core/ext/host/host_state.cpp
+// state_save(): the bytes, or a PackedByteArray with one byte that says why not (LINK_STATE_BUSY ..)
+void core_state_save(void *, const void *const *, Var &ret) {
+    int result = -1;
+    if (!link_state(LINK_STATE_SAVE, nullptr, 0, &result)) result = -1;
+    gd::Packed bytes(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY);
+    const LinkMemory *m = link_memory();
+    const uint32_t size = result == 0 && m ? m->state_size : 0;
+    if (size > 1 && size <= LINK_STATE_DATA) {
+        bytes.resize(size);
+        memcpy(bytes.data(), m->state_data, size);
+    } else {
+        bytes.resize(1);
+        *(uint8_t *) bytes.data() = result > 0 ? (uint8_t) result : (uint8_t) LINK_STATE_NOT_HERE;
+    }
+    ret = bytes.var();
+}
+// state_load(bytes): 0 = done, else why not, -1 = no game program is running. Only bytes that this PC made itself
+void core_state_load(void *, const void *const *args, Var &ret) {
+    const gd::View bytes(args[0]);
+    int result = -1;
+    if (bytes.type != GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY || !link_state(LINK_STATE_LOAD, bytes.data, (size_t) bytes.size, &result)) result = -1;
+    if (result == 0) link_state_loaded();
+    if (result == 0) game.seen_step = 0;   // its steps have other numbers
+    ret = Var::integer(result);
+}
+
 void core_set_muted(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~1u) | (gd::to_bool(args[0]) ? 1 : 0); }
 // true: the display plays the sounds of the Deluxe suits itself (list "deluxe"), the core leaves its own away
 void core_set_suit_sounds(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~2u) | (gd::to_bool(args[0]) ? 2 : 0); }
@@ -613,6 +641,8 @@ const gd::MethodDef core_methods[] = {
     {"net_command", core_net_command, 1, {STRING}, INT},
     {"net_status", core_net_status, 0, {}, STRING},     // text, about 10 times per second a new one
     {"achieve", core_achieve, 4, {INT, INT, INT, BYTES}, INT},
+    {"state_save", core_state_save, 0, {}, BYTES},
+    {"state_load", core_state_load, 1, {BYTES}, INT},
     {"achieve_message", core_achieve_message, 0, {}, STRING},   // JSON, "" = no more
     {"set_muted", core_set_muted, 1, {BOOL}, NIL},
     {"set_suit_sounds", core_set_suit_sounds, 1, {BOOL}, NIL},
@@ -721,6 +751,20 @@ const gd::MethodDef discord_methods[] = {
     {"register", discord_register_, 1, {BYTES}, BOOL},
 };
 
+// ---------------------------------------------------------------- the screen
+// light(place on the desktop) -> [0 not known, 1 as always, 2 in HDR mode; the brightest it can do in nits]
+void screen_light_(void *, const void *const *args, Var &ret) {
+    const int32_t *at = (const int32_t *) args[0];
+    float peak;
+    const int kind = screen_light(at[0], at[1], &peak);
+    gd::Packed out(DOUBLES);
+    out.resize(2);
+    ((double *) out.data())[0] = kind;
+    ((double *) out.data())[1] = peak;
+    ret = out.var();
+}
+const gd::MethodDef screen_methods[] = {{"light", screen_light_, 1, {VEC2I}, DOUBLES}};
+
 // ---------------------------------------------------------------- start and end
 void *make_nothing() { return malloc(1); }  // the objects have no data of their own
 void free_nothing(void *p) { free(p); }
@@ -729,12 +773,14 @@ void free_nothing(void *p) { free(p); }
 const gd::ClassDef core_class = {"NsmbCore", make_nothing, free_nothing, core_methods, COUNT(core_methods)};
 const gd::ClassDef adapter_class = {"NsmbAdapter", make_nothing, free_nothing, adapter_methods, COUNT(adapter_methods)};
 const gd::ClassDef discord_class = {"NsmbDiscord", make_nothing, free_nothing, discord_methods, COUNT(discord_methods)};
+const gd::ClassDef screen_class = {"NsmbScreen", make_nothing, free_nothing, screen_methods, COUNT(screen_methods)};
 
 void initialize(void *, GDExtensionInitializationLevel level) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
     gd::add_class(core_class);
     gd::add_class(adapter_class);
     gd::add_class(discord_class);
+    gd::add_class(screen_class);
 }
 
 void deinitialize(void *, GDExtensionInitializationLevel level) {
@@ -746,6 +792,7 @@ void deinitialize(void *, GDExtensionInitializationLevel level) {
     free(game.save);
     game.save = nullptr;
     discord_close();
+    gd::remove_class(screen_class);
     gd::remove_class(discord_class);
     gd::remove_class(adapter_class);
     gd::remove_class(core_class);

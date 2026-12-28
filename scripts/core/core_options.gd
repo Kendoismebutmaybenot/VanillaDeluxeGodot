@@ -25,7 +25,7 @@ const DEFAULTS := {
 	"fps_mode": Fps.MONITOR, "fps_cap": 240, "vsync": true, "layout": Layout.MAIN, "sharp": true, "volume": 1.0, "music": 10, "effects": 10, "direct_sound": false,
 	"late_input": false, "low_delay": 1, "run_ahead": 2, "share_adapter": true, "adapter": true, "rom_path": "",
 	"graphics": Graphics.CLASSIC, "deluxe_quality": 2, "deluxe_style": "clean", "classic_look": 0, "classic_wide": true, "dots": -1, "upscale": 0, "rays": 0, "neural": 0,
-	"asked": 1, "fits_itself": true, "deluxe_share": 100, "own_share": false, "classic_fits": true,
+	"asked": 1, "fits_itself": true, "deluxe_share": 100, "own_share": false, "classic_fits": true, "hdr": false, "hdr_asked": false,
 }
 ## Who changes one of these chose the graphics himself: GfxFit leaves them alone from then on.
 ## Switching to Deluxe is no such choice: that is when a small PC needs it. Low is none either: it asks for a faster picture, and
@@ -93,14 +93,19 @@ static func deluxe_quality() -> int: return _read("deluxe_quality")
 static func set_deluxe_quality(value: int) -> void: _write("deluxe_quality", clampi(value, 0, QUALITY_NAMES.size() - 1))
 ## GfxFit may still make Deluxe easier for this PC. false: the player chose.
 static func fits_itself() -> bool: return _read("fits_itself")
-## Size of the 3D picture in percent, below 100 when GfxFit found this PC too slow for the full one, or when the player chose it.
+## Size of the 3D picture in percent of the window, below 100 when GfxFit found this PC too slow for the full one, or when the player chose it.
 ## Menus and counters are always drawn in full size.
 static func deluxe_share() -> int: return _read("deluxe_share")
 ## The player's own size. GfxFit leaves the graphics alone from then on, until the player gives them back to it.
 static func set_deluxe_share(percent: int) -> void:
 	_write("own_share", true)
 	_write("fits_itself", false)
-	_write("deluxe_share", clampi(percent, GfxFit.LEAST, 100))
+	_write("deluxe_share", clampi(percent, GfxFit.LEAST, SHARE_MOST))
+## What of it is really drawn in a window of this size: nothing wider than 8K, which no card has the memory for.
+const SHARE_MOST := 200
+const WIDEST := 7680.0
+static func share_of(percent: int, window: Vector2) -> float:
+	return minf(percent / 100.0, maxf(WIDEST / maxf(window.x, 1.0), 1.0))
 static func let_it_fit() -> void:
 	_write("own_share", false)
 	_write("fits_itself", true)
@@ -137,6 +142,11 @@ static func set_upscale(value: int) -> void: _write("upscale", clampi(value, 0, 
 ## NVIDIA's neural rendering after DLSS: 0 off, 1..3 = style A, B, C. Needs DLSS, an RTX 50 and the player's own file.
 static func neural() -> int: return _read("neural")
 static func set_neural(value: int) -> void: _write("neural", clampi(value, 0, 3))
+## HDR on a screen that has it, see GfxHdr. Counts from the next start of the program.
+static func hdr() -> bool: return _read("hdr")
+static func set_hdr(on: bool) -> void: _write("hdr", on)
+static func hdr_asked() -> bool: return _read("hdr_asked")
+static func set_hdr_asked() -> void: _write("hdr_asked", true)
 ## Ray traced light for Deluxe (HdRtx.Preset): 0 off, 1 ray traced, 2 path traced, 3 maximum. docs/RTX.md
 static func rays() -> int: return _read("rays")
 static func set_rays(value: int) -> void: _write("rays", clampi(value, 0, 3))
@@ -242,7 +252,7 @@ static func read_file() -> void:
 	_values.upscale = clampi(_values.upscale, 0, 4)
 	_values.neural = clampi(_values.neural, 0, 3)
 	_values.rays = clampi(_values.rays, 0, 3)
-	_values.deluxe_share = clampi(_values.deluxe_share, GfxFit.LEAST, 100)
+	_values.deluxe_share = clampi(_values.deluxe_share, GfxFit.LEAST, SHARE_MOST)
 
 
 static func _read(key: String) -> Variant:

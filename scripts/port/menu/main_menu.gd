@@ -1005,7 +1005,7 @@ func _set_skin(i: int) -> void:
 # --- Options ------------------------------------------------------------------------------------
 
 ## What most players look for. The rest comes with the last row, More Options, and what does not count now is left out until then.
-const FEW := {"video": ["look", "style", "quality", "classic", "dots", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["powers", "cheevo", "rom", "wiiu", "wii", "discord", "boot"]}
+const FEW := {"video": ["look", "style", "quality", "render", "classic", "layout", "window", "fps"], "audio": ["master", "music", "effects", "menuvol", "mute", "mic"], "game": ["powers", "cheevo", "wiiu", "wii", "discord"]}
 
 func _rows_of(c: int) -> Array[Dictionary]:
 	var all := _all_rows(c)
@@ -1014,7 +1014,7 @@ func _rows_of(c: int) -> Array[Dictionary]:
 	var open := UiSettings.num("more") == 1
 	var out: Array[Dictionary] = []
 	for r in all:
-		if open or r.id in few and r.on: out.append(r)
+		if open or r.id in few and r.on and (r.id != "layout" or UiSettings.num("graphics") == 0): out.append(r)      # the 3D styles have one picture
 	out.append({"id": "more", "label": UiText.t("opt.more"), "words": [UiText.t("opt.more.%d" % int(open))], "value": 0, "on": true, "act": _more, "note": UiText.t("opt.more.help")})
 	return out
 
@@ -1045,7 +1045,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("mix", [UiText.t("opt.open")], own_scenery, func(): _go(S.LOOK, 0))
 			add_row.call("quality", t.call(["opt.quality.0", "opt.quality.1", "opt.quality.2", "opt.quality.3"]), deluxe, Callable(), only)
 			# DLSS chooses the size itself
-			add_row.call("render", UiSettings.SHARES.map(func(s: int): return UiText.t("opt.render.0") if s == 0 else "%d %%" % s), deluxe and CoreOptions.upscale() == 0, Callable(), only)
+			add_row.call("render", UiSettings.SHARES.map(UiSettings.share_words), deluxe and CoreOptions.upscale() == 0, Callable(), only)
 			# Only what this PC can really do. Nothing is said about features the card or the build does not have.
 			# The one exception: a card that could, with a newer driver.
 			var no_dlss := GfxUpscale.why_not()
@@ -1058,6 +1058,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 					Callable(), only if only != "" else no_neural if no_neural != "" else GfxUpscale.neural_trouble())
 			if HdRtx.possible():
 				add_row.call("rays", t.call(["off", "opt.rays.1", "opt.rays.2", "opt.rays.3"]), deluxe, Callable(), only if only != "" else UiText.t("opt.ready.soon") if GfxReady.waiting() else "")
+			if CoreOptions.hdr() or GfxHdr.on_screen(): add_row.call("hdr", t.call(["off", "on"]), true, Callable(), "" if CoreOptions.hdr() == GfxHdr.started() else UiText.t("opt.hdr.next"))
 			add_row.call("dots", t.call(["opt.dots.0", "opt.dots.1"]), deluxe, Callable(), only)
 			if UiSettings.classic_looks():
 				add_row.call("classic", t.call(["opt.classic.0", "opt.classic.1", "opt.classic.2"]))

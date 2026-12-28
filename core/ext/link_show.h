@@ -7,6 +7,7 @@ enum LinkRun { LINK_RUN_OFF, LINK_RUN_ON, LINK_RUN_HOLD, LINK_RUN_MUSIC };  // M
 // show: see AheadConfig.show in core/platform/ahead.h. 2 = run-ahead. Can be called again to change show, pictures or hold.
 bool link_run(LinkRun mode, int show, const LinkWish *wish);
 bool link_is_running_free(void);
+void link_state_loaded(void);   // the game stands at another moment now: nothing of the last picture runs out
 
 // The buttons as they are now, with the time they were read. Any thread, one at a time per caller: a lock is inside.
 // Writes them to the game only when something changed, and wakes it.

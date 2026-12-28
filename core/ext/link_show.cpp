@@ -36,6 +36,8 @@ bool link_run(LinkRun mode, int show, const LinkWish *wish) {
     return true;
 }
 
+void link_state_loaded(void) { memset(&view, 0, sizeof view); }
+
 void link_input(const uint32_t pad[4], const int16_t pen[4][2], int64_t time) {
     AcquireSRWLockExclusive(&input_lock);
     LinkMemory *m = link_memory();

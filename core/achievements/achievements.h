@@ -26,6 +26,7 @@ enum {
 int ra_command(int what, int number, int status, uint8_t *data, uint32_t size);  // 0 = ok
 
 void ra_game_starts(int allowed);    // the game starts from the beginning. allowed = 0: with several players, Deluxe, online
+void ra_state_loaded(void);          // the game was put to another moment: nothing that was counted until now goes on
 void ra_step(uint32_t step);         // this step really happened (AheadConfig.final). Exactly once, in their order
 void ra_idle(void);                  // while no step runs, a few times per second
 void ra_close(void);

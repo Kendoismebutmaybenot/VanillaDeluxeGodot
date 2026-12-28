@@ -121,6 +121,7 @@ static struct {
     s32 lift;        // carrier: steps since he took hold
     s32 letting;     // carrier: steps since the throw began, 0 = none
     s32 from_x;      // where the other one stood
+    s32 soft, touched;  // he has just appeared: goes through the others until they are apart. In contact with somebody, steps
 } sState[COOP_MAX_PLAYERS];
 
 // A new game: nothing of the one before. Online the others may not have played it.
@@ -503,6 +504,10 @@ void coop_after_player(void *player) {
     coop_goal_after_player(p);
     s32 slot = p->mOwnerSlot;
     if (slot == 0) let_go_on();
+    // Out of a pipe, a door, the start of a level or floating back several can stand in the same place
+    if (p->mActionsBlocked || coop_player_returns(p)) sState[slot].soft = 1;
+    else if (sState[slot].touched == 0) sState[slot].soft = 0;
+    if (sState[slot].touched > 0) sState[slot].touched--;
     // He is lost and there was no life left for him: the next 1-Up brings him back
     if (IsDeathStarted(slot) && p->mLifeRemoved && !coop_player_returns(p) && GetSlotLivesRemaining(slot) != 0 && coop_others_play(slot) &&
         (gCourseEndFlags & COURSE_END_SLOT_BITS) == 0) {
@@ -565,6 +570,16 @@ void coop_travel(void *player) {
     }
 }
 
+// To the side, but never into a wall: with four in a narrow place somebody was pushed into it and nobody got out any more.
+static void push(SlotPlayer *p, s32 x) {
+    const s32 was = p->mPos.x;
+    const auto answer = gTileMapView->mTileFlags;  // the game remembers the last tile it was asked for
+    p->mPos.x += x;
+    const s32 side = p->mPos.x + (x < 0 ? -7 * PIXEL : 7 * PIXEL);  // his shoulder, not only his middle
+    if (!is_free(p) || GetTileValueAtFixedPos(side, p->mPos.y + 4 * PIXEL) != 0 || GetTileValueAtFixedPos(side, p->mPos.y + 12 * PIXEL) != 0) p->mPos.x = was;
+    gTileMapView->mTileFlags = answer;
+}
+
 // Returns 1 when the original's rules for two players shall go on. They can hurt, so the campaign has its own.
 int coop_contact(void *first, void *second) {
     if (!coop_campaign()) return 1;
@@ -579,10 +594,12 @@ int coop_contact(void *first, void *second) {
         return 0;
     }
     if (coop_rules.contact != COOP_CONTACT_FULL) return 0;
+    sState[a->mOwnerSlot].touched = sState[b->mOwnerSlot].touched = 2;
+    if (sState[a->mOwnerSlot].soft || sState[b->mOwnerSlot].soft) return 0;
     BOOL left = a->mPos.x < b->mPos.x || (a->mPos.x == b->mPos.x && a->mOwnerSlot < b->mOwnerSlot);
     if (a->mMoveSpeed == b->mMoveSpeed && a->mPos.x != b->mPos.x) return 0;
-    a->mPos.x += left ? -PIXEL : PIXEL;
-    b->mPos.x += left ? PIXEL : -PIXEL;
+    push(a, left ? -PIXEL : PIXEL);
+    push(b, left ? PIXEL : -PIXEL);
     return 0;
 }
 }

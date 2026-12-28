@@ -40,6 +40,8 @@ LinkMemory *link_memory(void);       // NULL when no core was started
 // Achievements: a command with data (RA_* in core/achievements/achievements.h), and the next message, NULL = none
 bool link_achieve(int what, int number, int status, const void *data, size_t size, int *result);
 const char *link_achieve_message(void);
+// Save states (LINK_STATE). result: 0 = done, else LINK_STATE_BUSY .. Saved bytes are in link_memory()->state_data, state_size
+bool link_state(int what, const void *data, size_t size, int *result);
 bool link_query(uint32_t what, const int32_t *arg, int args);  // the answer is in link_memory()->reply
 int link_take_audio(int16_t (*out)[2], int frames);            // frames < 0: all there is, at most LINK_AUDIO
 
