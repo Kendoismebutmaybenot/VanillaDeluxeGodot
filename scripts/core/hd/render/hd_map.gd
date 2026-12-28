@@ -345,6 +345,9 @@ func is_told(feed: HdFeed) -> bool:
 func look_again(feed: HdFeed) -> void:
 	if not is_told(feed): return
 	if wiiu: _step_wiiu(feed)
+	if pieces.again:                      # else the pieces of the other map would lie over the new one in its first picture
+		pieces.update(feed)
+		keep.watch(self)
 	can_show = _is_there()
 
 

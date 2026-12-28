@@ -587,7 +587,7 @@ func _warm_up() -> void:
 		var part := int(deluxe.warm_up_progress() * 4.0)
 		if Time.get_ticks_msec() - _warm_since > 1500 and part > _warm_told and part < 4:      # once at the start, then at 25, 50 and 75 %
 			_warm_told = part
-			eased.emit(tr("Deluxe is getting ready, you can play on: %d %%") % (part * 25) if part > 0 else tr("Deluxe is getting ready, you can play on meanwhile."))
+			eased.emit(tr("The graphics are getting ready, you can play on: %d %%") % (part * 25) if part > 0 else tr("The graphics are getting ready, you can play on meanwhile."))
 		_hold()
 		return
 	_warming = false

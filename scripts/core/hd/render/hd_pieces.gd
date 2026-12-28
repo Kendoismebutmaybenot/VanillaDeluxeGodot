@@ -221,6 +221,7 @@ func _take_pictures(l: Dictionary) -> void:
 		_pictures[l.d3_tex[i * 3]] = ImageTexture.create_from_image(image)
 
 
+const SAND := 0xe7              # quicksand: orange on the DS, light in the desert of the Wii U style
 func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderMaterial:
 	var t := b[o + HdFeed.Batch.TEXTURE]
 	var key: int = l.d3_tex[t * 3] if t >= 0 else 0
@@ -233,7 +234,8 @@ func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderM
 	var figure := b[o + HdFeed.Batch.MODEL]
 	var paint: PackedInt32Array = l.get("d3_model", PackedInt32Array())
 	var soft := figure >= 0 and figure * 12 + 11 < paint.size() and paint[figure * 12 + 11] > 0 and t >= 0 and _plain.has(key)
-	var name := [key, kind, wrap_s, wrap_t, lit, flash, turn, soft]
+	var sand := b[o + HdFeed.Batch.OBJECT_KIND] == SAND and CoreOptions.deluxe_style().begins_with("N_wiiu")
+	var name := [key, kind, wrap_s, wrap_t, lit, flash, turn, soft, sand]
 	if _materials.has(name):
 		return _materials[name]
 	var m := ShaderMaterial.new()
@@ -243,6 +245,7 @@ func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderM
 	m.set_shader_parameter("wrap", Vector4(wrap_s, wrap_t, 1.0 if _pictures.has(key) else 0.0, 0.0))
 	m.set_shader_parameter("lit", float(lit))
 	m.set_shader_parameter("soft", float(soft))
+	m.set_shader_parameter("sand", float(sand))
 	m.set_shader_parameter("flash", Vector4(flash.r, flash.g, flash.b, flash.a))
 	if key == 0 or _pictures.has(key):      # else its picture may still come
 		_materials[name] = m

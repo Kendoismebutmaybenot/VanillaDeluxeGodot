@@ -37,6 +37,7 @@ static func refresh() -> void:
 
 
 static func pic(n: String) -> Texture2D:
+	if n == "im_coin_01" and pic("hud_coin"): return pic("hud_coin")      # the same coin, but saved cleanly: the other one is full of squares when it is large
 	if _folder != folder():
 		refresh()
 		_folder = folder()
