@@ -8,7 +8,10 @@
 //   --name TEXT   --log FILE (step, scene and checksum of every final step)   --seed N   --mash
 //   --bad MS JITTER LOSS a bad connection, one way
 //   --level W L A   --save FILE
-//   --after SECONDS      begins only then   --stay SECONDS   guest: leaves after so long in the game   --vanish SECONDS   ends without a word after so long
+//   --partners           host: a room of friends, everybody's progress counts
+//   --after SECONDS      begins only then   --stay SECONDS   leaves by the menu after so long (guest: in the game)   --vanish SECONDS   ends without a word then
+//   --cut FROM FOR       the network cable of this PC is pulled out, for so many seconds
+//   --players N          guest: so many players at this PC
 //   --pause FROM TO      host: his game stands during these seconds, while nobody visits him
 //   --stall AT MS        this program stands still for so long, like a busy PC
 //   --close AT           host: closes the game for others then   --remove AT      host: sends everybody home
@@ -81,7 +84,9 @@ int main(int argc, char **argv) {
     const double seconds = atof(argv[3]);
     std::string book, space = "word", code_file, name = host ? "Host" : "Guest", log_path, save;
     double bad[3] = {}, begin_after = 0, stay = 1e9, vanish = 1e9, pause[2] = {1e9, 1e9}, stall[2] = {1e9, 0}, close_at = 1e9, remove_at = 1e9, wrong = 1e9;
-    bool rival = false, rivals = false, mash = false;
+    bool rival = false, rivals = false, mash = false, partners = false;
+    double cut[2] = {1e9, 0};
+    int players = 1;
     static void *const bots = calloc(1, coop_bot_memory(nullptr));
     coop_bot_memory(bots);
     for (int i = 4; i < argc; i++) {
@@ -96,6 +101,9 @@ int main(int argc, char **argv) {
         else if (a == "--log") log_path = next();
         else if (a == "--seed") sRandom = strtoul(next(), nullptr, 0);
         else if (a == "--mash") mash = true;
+        else if (a == "--partners") partners = true;
+        else if (a == "--cut") cut[0] = atof(next()), cut[1] = atof(next());
+        else if (a == "--players") players = atoi(next());
         else if (a == "--bad") for (double &b : bad) b = atof(next());
         else if (a == "--level") for (int k = 0; k < 3; k++) hw_level_override[k] = atoi(next());
         else if (a == "--save") save = next();
@@ -146,9 +154,9 @@ int main(int argc, char **argv) {
     while (t() < seconds) {
         const double s = t();
         if (s > begin_after && !asked) {
-            if (host) net_command((std::string("visit open ") + (code_file.empty() ? "2" : "1") + (rivals ? " 1" : " 0")).c_str()), asked = true;
+            if (host) net_command((std::string("visit open ") + (code_file.empty() ? "2" : "1") + (rivals ? " 1" : " 0") + (partners ? " 1" : " 0")).c_str()), asked = true;
             else if (code_file.empty()) net_command(rival ? "visit seek 1" : "visit seek 0"), asked = true;
-            else if (auto code = load(code_file.c_str()); code.size() >= 6) net_command(("visit code " + std::string((const char *) code.data(), 6)).c_str()), asked = true;
+            else if (auto code = load(code_file.c_str()); code.size() >= 6) net_command(("visit code " + std::string((const char *) code.data(), 6) + " " + std::to_string(players)).c_str()), asked = true;
             if (asked) say(host ? "opens the game" : "looks for a game"), looked = s;
         }
         if (s - said > 0.1) {
@@ -156,17 +164,24 @@ int main(int argc, char **argv) {
             std::string all = net_status_json();
             all = all.substr(all.find("\"visit\":") + 8);
             std::string brief;
-            if (host) {
+            const std::string role = part(all, "role");
+            static int seen_event;
+            for (size_t at = all.find("{\"n\":"); at != std::string::npos; at = all.find("{\"n\":", at + 5)) {
+                const std::string e = all.substr(at, all.find('}', at) - at + 1);
+                if (const int n = atoi(part(e, "n").c_str()); n > seen_event) seen_event = n, say(("* " + part(e, "what") + " " + part(e, "name")).c_str());
+            }
+            if (role == "host") {
                 brief = "open " + part(all, "open") + " runs " + part(all, "runs") + " listed " + part(all, "listed") + " code " + part(all, "code_known") + " coming " + part(all, "coming") + " visitors";
                 for (size_t at = all.find("\"name\":\"", all.find("\"visitors\"")); at != std::string::npos; at = all.find("\"name\":\"", at + 5)) brief += " " + all.substr(at + 8, all.find('"', at + 8) - at - 8);
                 if (!code_file.empty() && part(all, "code_known") == "true" && load(code_file.c_str()).empty())
                     if (FILE *o = fopen(code_file.c_str(), "wb")) fputs(part(all, "code").c_str(), o), fclose(o);
             } else {
                 brief = part(all, "role") + " " + part(all, "state") + " found " + part(all, "found") + " asked " + part(all, "asked") + " seat " + part(all, "seat") + " again " + part(all, "again") + " " + part(all, "error") + " " + part(all, "message");
-                if (part(all, "state") == "playing" && !played) played = true, in_at = s, printf("%7.2f IN after %.2f s, ping %s\n", s, s - looked, part(all, "ping").c_str());
-                if (part(all, "state") == "ended") { say(brief.c_str()); if (played) net_command("visit leave"); break; }
-                if (played && s - in_at > stay) { say("leaves"); net_command("visit leave"); break; }
+                const std::string state = part(all, "state");
+                if (state == "playing" && !played) played = true, in_at = s, printf("%7.2f IN after %.2f s, ping %s\n", s, s - looked, part(all, "ping").c_str());
+                if (state == "ended") { say(brief.c_str()); if (played) net_command("visit leave"); break; }
             }
+            if ((played || host) && s - in_at > stay) { say("leaves"); net_command("visit leave"); break; }
             static double shown;
             if (getenv("VISIT_LOG") && s - shown > 2) shown = s, say(part(all, "talk").c_str());
             if (brief != was) say(brief.c_str()), was = brief;
@@ -175,16 +190,21 @@ int main(int argc, char **argv) {
         if (s > close_at && !closed) closed = true, say("closes the game"), net_command("visit open 0 0");
         if (s > remove_at && !removed) removed = true, say("sends them home"), net_command("visit remove 1"), net_command("visit remove 2"), net_command("visit remove 3");
         if (s > stall[0] && !stalled) stalled = true, say("stands still"), Sleep((DWORD) stall[1]);
+        static int cutting;
+        if (s > cut[0] && !cutting) cutting = 1, say("the cable is out"), net_command("visit cut 1");
+        if (s > cut[0] + cut[1] && cutting == 1) cutting = 2, say("the cable is in"), net_command("visit cut 0");
         const bool stop = host && s > pause[0] && s < pause[1] && !visit_net_remote();
         if (stop != paused) paused = stop, say(stop ? "pauses" : "goes on"), ahead_pause(stop, now()), visit_net_stands(stop);
         // The buttons of a player, about every 60 ms something new
         if (s > next_press) {
             next_press = s + 0.03 + rnd(60) / 1000.0;
             const int seat = visit_net_seat();
-            if (state_scene() == 9) pads = rnd(4) == 0 ? PADB_A : rnd(6) == 0 ? PADB_RIGHT : rnd(20) == 0 ? PADB_UP : rnd(20) == 0 ? PADB_DOWN : 0;
-            else if (mash) pads = (rnd(4) ? PADB_RIGHT : rnd(2) ? PADB_LEFT : 0) | (rnd(2) ? PADB_B : 0) | (rnd(3) ? PADB_Y : 0) | (rnd(10) ? 0 : PADB_DOWN) | (host ? 0 : rnd(30) ? 0 : PADB_START);
-            else pads = coop_bot(seat);
-            if (host || (visit_net_guest() && visit_net_listens())) ahead_stamp((uint32_t) seat, pads | visit_net_bits(seat), -1, -1, now());
+            for (int k = 0; k < visit_net_seats() && (host || visit_net_on()) && visit_net_listens(); k++) {
+                if (state_scene() == 9) pads = rnd(4) == 0 ? PADB_A : rnd(6) == 0 ? PADB_RIGHT : rnd(20) == 0 ? PADB_UP : rnd(20) == 0 ? PADB_DOWN : 0;
+                else if (mash) pads = (rnd(4) ? PADB_RIGHT : rnd(2) ? PADB_LEFT : 0) | (rnd(2) ? PADB_B : 0) | (rnd(3) ? PADB_Y : 0) | (rnd(10) ? 0 : PADB_DOWN) | (seat == 0 ? 0 : rnd(30) ? 0 : PADB_START);
+                else pads = coop_bot(seat + k);
+                ahead_stamp((uint32_t) (seat + k), pads | visit_net_bits(k), -1, -1, now());
+            }
         }
         if (s > wrong && !wronged && played) wronged = true, say("something in the game changes by itself"), game_set_lives(0, 77);
         const int64_t a = now();

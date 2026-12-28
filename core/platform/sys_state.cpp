@@ -260,9 +260,9 @@ extern "C" const char *hw_state_json(void) {
     const u32 many = coop_players > 2 ? coop_players : 2;
     n += snprintf(text + n, sizeof text - n, "\"may\":%u,\"saves\":%u,", start_menu_may(), start_menu_saves());  // for the menu of the interface
     if (coop_campaign()) n += snprintf(text + n, sizeof text - n, "\"together\":%d,", coop_players);
-    if (visit_on) {  // open game: how many places the host has, and the fight with a rival: his place or -1, his tries, how it ended
+    if (visit_on) {  // open game: the first player who leads, and the fight with a rival: his place or -1, his tries, how it ended
         int tries, ended, rival = visit_fight(&tries, &ended);
-        n += snprintf(text + n, sizeof text - n, "\"open\":%d,\"rival\":[%d,%d,%d],", visit_own, rival, tries, ended);
+        n += snprintf(text + n, sizeof text - n, "\"open\":%d,\"rival\":[%d,%d,%d],", visit_first() + 1, rival, tries, ended);
     }
     n += snprintf(text + n, sizeof text - n, "\"players\":[");
     for (u32 k = 0; k < many; k++) {

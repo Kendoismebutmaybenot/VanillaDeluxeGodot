@@ -60,7 +60,7 @@ u32 coop_buttons(u32 player) {
     u32 bits = coop_pads[player].buttons;
     if (player == 0 && gCurrentKind != 3 && coop_rules.map_player_one == 0)
         for (s32 i = 1; i < coop_players; i++) if (visit_leads(i)) bits |= coop_pads[i].buttons;
-    if (!visit_leads(player)) bits &= ~0xc;  // a visitor opens no menu of the host
+    if (visit_guest(player)) bits &= ~0xc;  // a visitor opens no menu of the host
     return bits;
 }
 
@@ -144,9 +144,9 @@ int coop_in_rect(int rect) {
 
 int coop_others_play(int slot) {
     if (!coop_campaign() || gCurrentKind != 3) return 0;
-    if (visit_on && visit_leads(slot) && GetSlotLivesRemaining(slot) <= 1) return 0;  // the last life of the host: his game is over, with or without visitors
+    const BOOL last = visit_on && visit_leads(slot) && GetSlotLivesRemaining(slot) <= 1;  // the last life of the host: his game is over, with or without guests
     for (s32 i = 0; i < coop_players; i++)
-        if (i != slot && !visit_rival(i) && plays(GetObjectBySlot(i))) return 1;
+        if (i != slot && !visit_rival(i) && !(last && visit_guest(i)) && plays(GetObjectBySlot(i))) return 1;
     return 0;
 }
 
@@ -176,7 +176,7 @@ void coop_focus(void *process) {
         return;
     }
     if (visit_on && (p->mKindNumber == PROCESS_KIND_CHECKPOINT_FLAG_OFFSET_X || p->mKindNumber == PROCESS_KIND_CHECKPOINT_FLAG_OFFSET_X + 1)) {
-        gCurrentSlot = 0;  // the flag in the middle of the level is for the host
+        gCurrentSlot = visit_first();  // the flag in the middle of the level is for those whose progress counts
         return;
     }
     if (p->mKindNumber == PLAYER)

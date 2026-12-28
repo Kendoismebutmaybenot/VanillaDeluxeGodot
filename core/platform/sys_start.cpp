@@ -256,5 +256,6 @@ BOOL start_may_create_scene(void) {
     BOOL written = (gSaveCache.mWrittenBits & 1) != 0;
     gRequestedKind = KIND_MAP;
     gRequestedKindParam = written ? gSaveCache.mWorldIndex : 0;
+    visit_takes_scene(gRequestedKind, gRequestedKindParam);  // a room of friends: open from its first picture on
     return TRUE;
 }

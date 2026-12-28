@@ -5,6 +5,7 @@
 //   --steps N            stops after N steps (default 6000)
 //   --open N             the game is open from step N on (default 1). -1 = never: the original for one player
 //   --come SEED          visitors come and go at random moments. --rivals: player 4 is a rival
+//   --partners           a room of friends: everybody's progress counts, and player 1 comes and goes, too
 //   --visit P FROM TO [R]  player P (2 to 4) is there during these steps, R = 1: a rival. More than once is possible
 //   --level W L A        every level start loads this one
 //   --save FILE          save memory at the start (never written)
@@ -49,7 +50,7 @@ static void step(const Pads &p) {            // as the program does it, core/ext
 
 struct Visit { int player, from, to, rival; };
 static std::vector<Visit> sVisits;
-static bool sMash, sHostMash, sRivals;
+static bool sMash, sHostMash, sRivals, sPartners;
 static uint32_t sSeed;
 static int sScene = -1, sSince;
 
@@ -60,7 +61,7 @@ static Pads buttons(int n, int open) {         // by the turns of the game: a re
     static int here[4], leave[4], come[4];
     if (state_scene() == 9) {                 // the map: on to the next level
         const int t = n - sSince;
-        if (t > 200) p.pad[0] = t % 120 < 5 ? PADB_A : t % 240 / 8 == 8 ? PADB_RIGHT : t % 960 / 8 == 50 ? PADB_UP : t % 960 / 8 == 80 ? PADB_DOWN : 0;
+        if (t > 200) for (int i = 0; i < 4; i++) p.pad[i] = t % 120 < 5 ? PADB_A : t % 240 / 8 == 8 ? PADB_RIGHT : t % 960 / 8 == 50 ? PADB_UP : t % 960 / 8 == 80 ? PADB_DOWN : 0;
     } else if (state_scene() == 3) {
         for (int i = 0; i < 4; i++) {
             if (!(i ? sMash : sHostMash)) { p.pad[i] = coop_bot(i); continue; }
@@ -78,7 +79,16 @@ static Pads buttons(int n, int open) {         // by the turns of the game: a re
         if (here[i]) bits[i] = VISIT_HERE | (sRivals && i == 3 ? VISIT_RIVAL : 0);
     }
     for (int i = 1; i < 4; i++) p.pad[i] = visit_on && bits[i] ? p.pad[i] | bits[i] : 0;
-    if (open >= 0 && n >= open) p.pad[0] |= VISIT_OPEN;
+    if (open >= 0) p.pad[0] |= VISIT_HERE | VISIT_LEADS | (n >= open ? (uint32_t) VISIT_OPEN : 0);
+    // --partners: everybody's progress counts, and player 1 can go, too. The first who is there keeps the game open
+    if (sPartners && visit_on) {
+        for (int i = 1; i < 4; i++) if (p.pad[i] & VISIT_HERE) p.pad[i] |= VISIT_LEADS | VISIT_OPEN;
+        bool others = false;
+        for (int i = 1; i < 4; i++) others |= (p.pad[i] & VISIT_HERE) != 0;
+        static int away;
+        if (sSeed && others && n % 700 == 0) away = rnd(3) == 0;
+        if (away && others) p.pad[0] = 0;
+    }
     return p;
 }
 
@@ -211,6 +221,7 @@ int main(int argc, char **argv) {
         else if (a == "--open") open = atoi(next());
         else if (a == "--come") sSeed = strtoul(next(), nullptr, 0), sRandom = sSeed;
         else if (a == "--rivals") sRivals = true;
+        else if (a == "--partners") sPartners = true;
         else if (a == "--visit") {
             Visit v = {atoi(next()) - 1, 0, 0, 0};
             v.from = atoi(next()), v.to = atoi(next());

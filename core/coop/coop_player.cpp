@@ -132,6 +132,8 @@ extern "C" void coop_player_reset(void) {
 }
 
 static SlotPlayer *partner_of(s32 slot) {
+    SlotPlayer *first = visit_on ? GetObjectBySlot(visit_first()) : NULL;  // guests come to the host
+    if (first != NULL && visit_first() != slot && coop_player_plays(first)) return first;
     for (s32 i = 0; i < coop_players; i++)
         if (i != slot && !visit_rival(i) && GetObjectBySlot(i) != NULL && coop_player_plays(GetObjectBySlot(i))) return GetObjectBySlot(i);
     return NULL;

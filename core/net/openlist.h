@@ -35,6 +35,8 @@ struct Letter {
     std::string name;
     bool rival = false;
     uint32_t build = 0, rom = 0;
+    std::string code;            // when he has the code of the game: he is a friend
+    int players = 1;             // so many sit at his PC
     std::string card;            // his addresses, card.h
 };
 enum class Verdict : uint8_t { Come = 0, Full, OtherVersion, NoWay };

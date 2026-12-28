@@ -1,8 +1,8 @@
 // A game that is open: somebody plays the campaign, and others come and go while it runs. See docs/QUICKPLAY.md.
 //
-// An open game is a session of the campaign for four in which the places of the visitors are empty at first (`visit_on`). A place is
-// taken and left again by a bit beside the buttons of that player (VISIT_HERE), so it is part of the input like a button: the same on every
-// PC, it can be guessed, corrected and played again.
+// An open game is a session of the campaign for four in which places can be empty (`visit_on`). A place is taken and left again by a bit beside
+// the buttons of that player (VISIT_HERE), so it is part of the input like a button: the same on every PC, it can be guessed, corrected and
+// played again. That is so for all four, also for player 1: whoever began the game can leave it, and the others play on.
 //
 // Nobody loads the memory of somebody else. An open game starts anew, unseen, whenever the original changes to the card of a level or to the
 // map, in the black between two pictures. It starts from a short description (VisitStart) of everything that counts then, and every PC does
@@ -15,23 +15,25 @@ extern "C" {
 #endif
 
 enum {
-    VISIT_HERE = 1 << 24,        // beside the buttons of players 2 to 4: somebody is there
-    VISIT_RIVAL = 1 << 25,       // and he plays against the others
-    VISIT_OPEN = 1 << 26,        // beside those of player 1: his game is open. Without it the game is the original for one player
+    VISIT_HERE = 1 << 24,        // beside the buttons of a player: somebody is there
+    VISIT_RIVAL = 1 << 25,       // he plays against the others
+    VISIT_OPEN = 1 << 26,        // beside those of the PC that keeps the game: others may come. Without it the game is the original for one player
+    VISIT_LEADS = 1 << 27,       // his progress counts: the flag, pipes, Star Coins, the common lives. Without it he is a guest in somebody's game
+    VISIT_BITS = VISIT_HERE | VISIT_RIVAL | VISIT_OPEN | VISIT_LEADS,
 };
 enum { VISIT_START_MOST = 1024, RIVAL_TRIES = 3 };
 
 extern int visit_on;             // this game is open. Never changes within a scene
-extern int visit_own;            // so many of the first places belong to the PC of the host. The others are for visitors
 
 // Before every step: the buttons of all players with the bits above.
 void visit_input(const uint32_t pad[4]);
 
 int visit_here(int slot);        // somebody plays him. Always 1 when the game is not open
-int visit_guest(int slot);       // a place of a visitor, friend or rival
+int visit_guest(int slot);       // he is there, but his progress does not count: a visitor, friend or rival
+int visit_first(void);           // the first of those who lead. When nobody is left who does: the first who is there
 int visit_rival(int slot);
 int visit_leads(int slot);       // flags, pipes, doors, Star Coins, keys: 0 = not for him
-int visit_alone(void);           // open, and nobody has come
+int visit_alone(void);           // open, and only one is there
 // The fight in this level: slot of the rival or -1, the tries he has left, and how it ended: 0 not yet, 1 he has lost, 2 he has won
 int visit_fight(int *tries, int *ended);
 

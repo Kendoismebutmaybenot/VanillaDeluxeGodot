@@ -1,6 +1,7 @@
 // One UDP socket for IPv4 and IPv6. Never waits.
 #pragma once
 #include <string>
+#include <utility>
 #include <vector>
 #include "net_types.h"
 
@@ -30,6 +31,7 @@ public:
     bool send_any(const Address &to, const void *data, int size);  // also to a group of the home network (upnp.cpp)
     int receive(Address *from, void *out, int room);   // 0 = nothing there
     bool wait(int ms);                 // until something can be received
+    void swap(Udp &o) { std::swap(socket_, o.socket_), std::swap(v6_, o.v6_), std::swap(port_, o.port_); }
     // Tests: every packet goes to this address instead, with the real one in front (tests/net_lab.cpp, made-up routers)
     static Address lab;
     static std::vector<Address> own(uint16_t port);    // addresses of this PC in its own network, the one in use first

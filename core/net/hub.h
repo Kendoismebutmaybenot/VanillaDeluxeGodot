@@ -65,12 +65,15 @@ public:
     void close() { doors_.clear(); udp_.close(); }
     uint16_t port() const { return udp_.port(); }
     bool wait(int ms) { return udp_.wait(ms); }
+    void swap(Hub &o);                                       // a room becomes a running game: its sockets and ways go on there
+    std::vector<Address> addresses(int place) const;         // where this player was reached or may be reached, the best first
 
     void room(const uint8_t key[32], int own_place);         // forgets all players
     void add_player(int place);
     // Open games: this one has a secret with us that the others do not know. first: one side says true, the other one false
     void add_pair(int place, const uint8_t key[32], bool first);
     void remove_player(int place);
+    bool is_on(int place) const { return place >= 0 && place < HUB_PEERS && peer_[place].on; }
     void add_address(int place, const Address &a);
     // Asks a public STUN server how this PC looks from outside. The answer shows up in seen().
     void ask_outside(const Address &server);

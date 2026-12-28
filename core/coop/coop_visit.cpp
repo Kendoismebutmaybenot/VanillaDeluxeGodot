@@ -48,15 +48,15 @@ void *memcpy(void *dst, const void *src, __SIZE_TYPE__ size);
 void *memset(void *dst, int value, __SIZE_TYPE__ size);
 }
 
-enum { SCENE_LEVEL = 3, SCENE_MAP = 9, SCENE_CARD = 13, PLACES = COOP_MAX_PLAYERS, PIXEL = 0x1000, HIT_SAFE = 90, HIT_SPEED = 0x1000 };
-enum { START_MAGIC = 0x31545356, START_VERSION = 1 };       // "VST1"
+enum { SCENE_LEVEL = 3, SCENE_MAP = 9, SCENE_CARD = 13, PLACES = COOP_MAX_PLAYERS, PIXEL = 0x1000, HIT_SAFE = 90, HIT_SPEED = 0x1000, FLOATS_AWAY = 50, EVERYBODY = (1 << COOP_MAX_PLAYERS) - 1 };
+enum { START_MAGIC = 0x31545356, START_VERSION = 2 };       // "VST1"
 
 // Everything that counts when a scene begins and nothing of a level is left. Plain numbers, no addresses: visit_check looks at each of them.
 struct VisitStart {
     u32 mMagic, mVersion, mSize;
     u32 mStep;                       // hw_frame: the numbers of the steps go on
-    u32 mOpen, mPlayers, mOwn;       // mOpen 0: back to the original for one player
-    u32 mHere, mRival;               // bits of the places
+    u32 mOpen, mPlayers;             // mOpen 0: back to the original for one player
+    u32 mHere, mRival, mLead;        // bits of the places
     u32 mDeluxe, mCharacter, mFile;
     u32 mScene, mParam;              // which one is created
     u32 mGroup, mSubgroup, mItem;    // the level of a card
@@ -77,7 +77,7 @@ struct VisitStart {
 
 extern "C" {
 
-int visit_on, visit_own = 1;
+int visit_on;
 void (*visit_looks)(int when);
 int visit_keeps;
 static VisitStart sStart;
@@ -85,20 +85,28 @@ static s32 sWaits;                   // the game starts anew from sStart
 static s32 sFills;                   // its first scene is still to come
 static s32 sStarted;                 // this game began from sStart
 static s32 sStarts;
-static u32 sOpen, sHere, sRival;     // the bits of this step
+static u32 sOpen, sHere, sRival, sLead;  // the bits of this step
 static s32 sTries[PLACES];
 static s32 sFought, sEnded;          // a rival has been in this level; how it ended
 static s32 sSafe[PLACES];            // steps in which nobody of the other side can hit him
+static s32 sLeft[PLACES];            // steps since he has left: he floats away
 
 // ---------------------------------------------------------------- who is there
-int visit_guest(int slot) { return visit_on && slot >= visit_own && slot < PLACES; }
-int visit_here(int slot) { return !visit_guest(slot) || (sHere >> slot & 1) != 0; }
-int visit_rival(int slot) { return visit_guest(slot) && (sHere & sRival) >> slot & 1; }
-int visit_leads(int slot) { return !visit_on || (slot >= 0 && slot < visit_own); }
-int visit_alone(void) { return visit_on && sHere == 0; }
+int visit_here(int slot) { return !visit_on || (slot >= 0 && slot < PLACES && (sHere >> slot & 1) != 0); }
+int visit_leads(int slot) { return !visit_on || (slot >= 0 && slot < PLACES && (sHere & sLead) >> slot & 1); }
+int visit_guest(int slot) { return visit_on && slot >= 0 && slot < PLACES && (sHere & ~sLead) >> slot & 1; }
+int visit_rival(int slot) { return visit_guest(slot) && (sRival >> slot & 1) != 0; }
+int visit_alone(void) { return visit_on && (sHere & (sHere - 1)) == 0; }
+int visit_first(void) {
+    if (!visit_on) return 0;
+    for (s32 i = 0; i < PLACES; i++) if (visit_leads(i)) return i;
+    for (s32 i = 0; i < PLACES; i++) if (visit_here(i) && !visit_rival(i)) return i;
+    for (s32 i = 0; i < PLACES; i++) if (visit_here(i)) return i;
+    return 0;
+}
 
 static s32 rival_slot(void) {
-    for (s32 i = visit_own; visit_on && i < PLACES; i++) if (visit_rival(i)) return i;
+    for (s32 i = 0; visit_on && i < PLACES; i++) if (visit_rival(i)) return i;
     return -1;
 }
 int visit_fight(int *tries, int *ended) {
@@ -109,49 +117,58 @@ int visit_fight(int *tries, int *ended) {
 }
 
 void visit_reset(void) {             // the console starts: hw_boot. A restart fills in what goes on
-    visit_on = 0, visit_own = 1;
-    sOpen = sHere = sRival = 0;
+    visit_on = 0;
+    sOpen = sHere = sRival = sLead = 0;
     sFills = sStarted = 0;
     sFought = sEnded = 0;
-    for (s32 i = 0; i < PLACES; i++) sTries[i] = 0, sSafe[i] = 0;
+    for (s32 i = 0; i < PLACES; i++) sTries[i] = 0, sSafe[i] = 0, sLeft[i] = 0;
 }
 
-// The visitor has just come, or a new level begins: he has what everybody begins with, and his own purse
+// Somebody has just come: he has what everybody begins with. Whose progress does not count has a purse of his own
 static void outfit(s32 slot) {
     SetSlotPower(slot, 0);
     SetSlotStoredPower(slot, 1);
+    sTries[slot] = RIVAL_TRIES;
+    if (visit_leads(slot)) return;
     SetCoinCount(slot, 0);
     SetScore(slot, 0);
-    sTries[slot] = RIVAL_TRIES;
     SetLivesRemaining(slot, visit_rival(slot) ? RIVAL_TRIES : 99);
 }
 
 void visit_input(const u32 pad[4]) {
-    sOpen = (pad[0] & VISIT_OPEN) != 0;
-    if (!visit_on) return;
-    u32 here = 0, rival = 0;
-    for (s32 i = visit_own; i < PLACES; i++)
-        if ((pad[i] & VISIT_HERE) != 0) here |= 1 << i, rival |= (pad[i] & VISIT_RIVAL) != 0 ? 1 << i : 0;
+    u32 here = 0, rival = 0, lead = 0;
+    sOpen = 0;
+    for (s32 i = 0; i < PLACES; i++) {
+        if ((pad[i] & VISIT_HERE) == 0) continue;
+        here |= 1 << i;
+        rival |= (pad[i] & VISIT_RIVAL) != 0 ? 1 << i : 0;
+        lead |= (pad[i] & VISIT_LEADS) != 0 ? 1 << i : 0;
+        sOpen |= (pad[i] & VISIT_OPEN) != 0;
+    }
     const u32 came = here & ~sHere, gone = sHere & ~here;
-    sHere = here, sRival = rival;
-    if ((came | gone) == 0) return;
-    for (s32 i = visit_own; i < PLACES; i++) {
+    sHere = here, sRival = rival, sLead = lead;
+    if (!visit_on || (came | gone) == 0) return;
+    for (s32 i = 0; i < PLACES; i++) {
         SlotPlayer *p = gCurrentKind == SCENE_LEVEL ? GetObjectBySlot(i) : NULL;
         if ((came >> i & 1) != 0) {
             outfit(i);
+            sLeft[i] = 0;
             if (p == NULL) continue;
             SetDeathStarted(i, 0);
             p->mLifeRemoved = 0;
             p->SetActionFunc(&SlotPlayer::AdvanceCoopReturn, 0);      // he floats in
         }
-        if ((gone >> i & 1) != 0 && p != NULL) p->SetActionFunc(&SlotPlayer::AdvanceVisitAway, 0);
+        if ((gone >> i & 1) != 0 && p != NULL) {
+            sLeft[i] = coop_player_plays(p) && (gCourseEndFlags & COURSE_END_SLOT_BITS) == 0 ? 1 : 0;       // he floats away, when he was to be seen
+            if (p->mActionFunc != &SlotPlayer::AdvanceVisitAway) p->SetActionFunc(&SlotPlayer::AdvanceVisitAway, 0);
+        }
     }
 }
 
-// Nobody plays this one: he is not to be seen, touches nothing, and is where the host is, so that every part of the level that counts
-// players finds him in the same place.
+// Nobody plays this one: he is not to be seen, touches nothing, and is where the first one is, so that every part of the level that counts
+// players finds him in the same place. Whoever has just left goes up and out of the picture first, as he came.
 BOOL SlotPlayer::AdvanceVisitAway(s32 unused) {
-    SlotPlayer *host = GetObjectBySlot(0);
+    SlotPlayer *host = GetObjectBySlot(visit_first());
     switch (mActionFuncStep) {
         case -1:
             mActionFlags &= ~PLAYER_FLAG_HIDDEN;
@@ -169,10 +186,24 @@ BOOL SlotPlayer::AdvanceVisitAway(s32 unused) {
             BlockActions();
             gInvincibleTimers[mOwnerSlot] = 0;
             gIsSoundRequestSkippedForSlot[mOwnerSlot] = 1;
-            StartAnm(PLAYER_ANIMATION_WAIT, 1, 0, 0x1000, 0);
+            StartAnm(sLeft[mOwnerSlot] != 0 ? PLAYER_ANIMATION_JUMPED : PLAYER_ANIMATION_WAIT, 1, 0, 0x1000, 0);
         }
             // FALLTHROUGH
         default:
+            if (sLeft[mOwnerSlot] > 0 && sLeft[mOwnerSlot] < FLOATS_AWAY) {
+                s32 speed = sLeft[mOwnerSlot] * 0x180;
+                if (speed > 0x3000) speed = 0x3000;
+                if (++sLeft[mOwnerSlot] & 4) mActionFlags |= PLAYER_FLAG_HIDDEN;
+                else mActionFlags &= ~PLAYER_FLAG_HIDDEN;
+                mPos.y += speed;
+                mPos.z = 0x100000;
+                mVelocity.x = mVelocity.y = 0;
+                mMoveSpeed = mTargetSpeed = 0;
+                mInvulnerableTimer = 2;
+                AdvanceAnimation();
+                break;
+            }
+            sLeft[mOwnerSlot] = 0;
             mActionFlags |= PLAYER_FLAG_HIDDEN;
             mPos.z = 0x100000;       // in front of everything: nothing of the level is there
             if (host != NULL && host != this) mPos.x = host->mPos.x, mPos.y = host->mPos.y, mContainingRectId = host->mContainingRectId;
@@ -197,7 +228,7 @@ int visit_after_player(void *player) {
         if (r >= 0) sFought = 1;
         if (sFought && sEnded == 0) {
             if ((gCourseEndFlags & COURSE_END_SLOT_BITS) != 0 || (r >= 0 && sTries[r] <= 0)) sEnded = 1;
-            else if (r >= 0 && !coop_player_plays(p) && !coop_player_returns(p) && IsDeathStarted(0)) sEnded = 2;
+            else if (r >= 0 && IsDeathStarted(visit_first()) && !coop_others_play(visit_first())) sEnded = 2;
         }
     }
     if (visit_here(slot) && !(visit_rival(slot) && sTries[slot] <= 0)) return 0;
@@ -206,7 +237,7 @@ int visit_after_player(void *player) {
 }
 
 // ---------------------------------------------------------------- rivals
-int visit_spares(int slot) { return visit_on && slot < visit_own && rival_slot() >= 0; }
+int visit_spares(int slot) { return visit_on && visit_leads(slot) && rival_slot() >= 0; }
 
 // The rival has lost a try: he goes up into his bubble and comes back, as often as he has tries.
 static void knock_out(SlotPlayer *p) {
@@ -268,10 +299,9 @@ static void describe(VisitStart *d, u32 kind, u32 param) {
     memset(d, 0, sizeof *d);
     d->mMagic = START_MAGIC, d->mVersion = START_VERSION, d->mSize = sizeof *d;
     d->mStep = hw_frame;
-    d->mOpen = sOpen || sHere != 0;
-    d->mOwn = visit_on ? visit_own : coop_campaign() ? coop_players : 1;
-    d->mPlayers = d->mOpen ? PLACES : d->mOwn;
-    d->mHere = sHere, d->mRival = sHere & sRival;
+    d->mOpen = sOpen || !visit_alone();
+    d->mPlayers = d->mOpen ? PLACES : 1;
+    d->mHere = sHere, d->mRival = sHere & sRival, d->mLead = sHere & sLead;
     d->mDeluxe = deluxe_on != 0;
     d->mCharacter = gCharacterIndex;
     d->mFile = gSaveCache.mSlotIndexBlock.mSlotIndex;
@@ -295,7 +325,7 @@ static void describe(VisitStart *d, u32 kind, u32 param) {
     for (s32 i = 0; i < PLACES; i++) {
         d->mTries[i] = sTries[i] > 0 ? sTries[i] : 0;
         d->mDown[i] = gParticipantInputBits[i].mDownBits, d->mRepeat[i] = gRepeatTimers[i];
-        d->mLives[i] = GetSlotLivesRemaining(i), d->mCoins[i] = GetCoinCount(i), d->mScore[i] = GetScore(i);
+        d->mLives[i] = gLivesRemaining[i], d->mCoins[i] = gCoinCounts[i], d->mScore[i] = gScores[i];
         d->mPower[i] = GetSlotPower(i), d->mStored[i] = GetSlotStoredPower(i);
     }
     deluxe_keep(d->mExtra);
@@ -308,7 +338,7 @@ int visit_check(const void *start, int size) {
     if (size != (int) sizeof d) return 1;
     memcpy(&d, start, sizeof d);
     if (d.mMagic != START_MAGIC || d.mVersion != START_VERSION || d.mSize != sizeof d) return 2;
-    if (d.mStep == 0 || d.mStep > 0x7fffffff || d.mOpen > 1 || d.mPlayers < 1 || d.mPlayers > PLACES || d.mOwn < 1 || d.mOwn > PLACES || d.mHere > 15 || d.mRival > 15) return 3;
+    if (d.mStep == 0 || d.mStep > 0x7fffffff || d.mOpen > 1 || d.mPlayers < 1 || d.mPlayers > PLACES || d.mHere < 1 || d.mHere > EVERYBODY || (d.mRival & ~d.mHere) != 0 || (d.mLead & ~d.mHere) != 0) return 3;
     if (d.mDeluxe > 1 || d.mCharacter > 1 || d.mFile > 2) return 4;
     if (d.mScene == SCENE_CARD) {
         if (d.mGroup > 9 || d.mSubgroup > 30 || d.mItem > 8 || d.mEntry > 255 || d.mSetupBits > 3) return 5;
@@ -352,7 +382,7 @@ int visit_waits(void) { return sWaits; }
 
 int visit_takes_scene(int kind, uint32_t param) {
     if ((kind != SCENE_CARD && kind != SCENE_MAP) || gLinkSessionKind != 0 || coop_own_cameras() || coop_minigames()) return 0;
-    if ((!visit_on && !sOpen) || (visit_on && visit_keeps)) return 0;
+    if ((!visit_on && !sOpen) || (visit_on && visit_keeps) || sHere == 0) return 0;
     describe(&sStart, kind, param);
     sWaits = 1;
     if (visit_looks != NULL) visit_looks(0);
@@ -376,8 +406,8 @@ void visit_boot(void) {
     if (d.mPlayers > 1) coop_start(&session);
     deluxe_reset(d.mDeluxe);
     sStart = d;
-    visit_on = d.mOpen, visit_own = d.mOwn;
-    sOpen = d.mOpen, sHere = d.mHere, sRival = d.mRival;
+    visit_on = d.mOpen;
+    sOpen = d.mOpen, sHere = d.mHere, sRival = d.mRival, sLead = d.mLead;
     for (s32 i = 0; i < PLACES; i++) sTries[i] = d.mTries[i];
     sFills = 1, sStarted = d.mOpen, sStarts = starts + 1;
     game_run();                      // start-up, until the game waits for the first time
@@ -407,14 +437,14 @@ int visit_fills(int *kind, uint32_t *param) {
     SetSoundCharacterIndex(d.mCharacter);
     ResetSlotsAndRememberedState();
     for (s32 i = 0; i < PLACES; i++) {
-        SetLivesRemaining(i, d.mLives[i]);
-        SetCoinCount(i, d.mCoins[i]);
-        SetScore(i, d.mScore[i]);
+        gLivesRemaining[i] = d.mLives[i];
+        gCoinCounts[i] = d.mCoins[i];
+        gScores[i] = d.mScore[i];
         SetSlotPower(i, d.mPower[i]);
         SetSlotStoredPower(i, d.mStored[i]);
     }
     // Who had no purse of his own a moment ago, because the game was not open, or has left it
-    for (s32 i = d.mOwn; d.mOpen && i < PLACES; i++) if ((d.mHere >> i & 1) == 0) outfit(i);
+    for (s32 i = 0; d.mOpen && i < PLACES; i++) if ((d.mHere >> i & 1) == 0) SetSlotPower(i, 0), SetSlotStoredPower(i, 1);
     deluxe_put(d.mExtra);
     gRememberedCourseIndex = d.mRememberedCourse, gRememberedWorldIndex = d.mRememberedWorld, gIsRememberedGameStateSet = d.mRememberedSet;
     gRememberedProgress = d.mProgress;

@@ -367,6 +367,9 @@ void OpenList::write(const uint8_t key[32], const Letter &l, uint8_t shared[32])
     Writer w(plain, sizeof plain);
     w.u8(1), w.u8(l.rival), w.u32(l.build), w.u32(l.rom), w.raw(l.who, 16);
     w.u8((uint32_t) name.size()), w.raw(name.data(), (int) name.size());
+    char code[6] = {};
+    memcpy(code, l.code.data(), std::min(l.code.size(), sizeof code));
+    w.raw(code, 6), w.u8((uint32_t) l.players);
     w.u8((uint32_t) l.card.size()), w.raw(l.card.data(), (int) l.card.size());
     a.letter.assign(own, own + 32);
     hash_key(words, a.shared, "letter", nullptr, 0);
@@ -433,6 +436,10 @@ void OpenList::tick(Micros now) {
                 int size = (int) r.u8();
                 r.raw(t, size);
                 a.letter.name = clean_name(std::string(t, (size_t) size));
+                char code[7] = {};
+                r.raw(code, 6);
+                a.letter.code = code;
+                a.letter.players = (int) r.u8();
                 size = (int) r.u8();
                 memset(t, 0, sizeof t);
                 r.raw(t, size);

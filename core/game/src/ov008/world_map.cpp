@@ -1169,17 +1169,21 @@ s32 WorldMap::DrawObject() {
                 drawMatrix.mAxes.mElements[index] = gFacingAxes[mFacingIndex][index];
             }
         }
+        const s32 front = coop_campaign() ? visit_first() : 0;  // PORT: open games, player 1 can have left
+        if (front == 0) {
         if (mCharacterModels[mCharacterIndex].mBodyRow[1] == 1) hw_paint = deluxe_power(0) << 2;  // PORT: Deluxe mode, the suit he wears
         mCharacterModels[mCharacterIndex].DrawWithMatrixAndScale(&drawMatrix, &mCharacterScale);
         hw_paint = 0;
+        }
         if (coop_campaign()) {  // PORT: coop, the partner stands behind his shoulder. Only a picture: the map knows one player
             static const s32 kSide[COOP_MAX_PLAYERS] = {0, 0x9000, -0x9000, 0}, kBehind[COOP_MAX_PLAYERS] = {0, 0xb000, 0xb000, 0x14000};
             const auto leader = drawMatrix.mRows[3];
-            for (s32 i = 1; i < coop_players; i++) {
-                if (!visit_here(i)) continue;
-                drawMatrix.mRows[3].x = leader.x + MUL_FIXED12_ROUNDED(kSide[i], drawMatrix.mRows[0].x) - MUL_FIXED12_ROUNDED(kBehind[i], drawMatrix.mRows[2].x);
-                drawMatrix.mRows[3].z = leader.z + MUL_FIXED12_ROUNDED(kSide[i], drawMatrix.mRows[0].z) - MUL_FIXED12_ROUNDED(kBehind[i], drawMatrix.mRows[2].z);
-                hw_paint = i - 1;  // players 3 and 4 have other colours
+            for (s32 i = 0; i < coop_players; i++) {
+                if (!visit_here(i) || (i == 0 && front == 0)) continue;
+                const s32 at = i == front ? 0 : i == 0 ? front : i;
+                drawMatrix.mRows[3].x = leader.x + MUL_FIXED12_ROUNDED(kSide[at], drawMatrix.mRows[0].x) - MUL_FIXED12_ROUNDED(kBehind[at], drawMatrix.mRows[2].x);
+                drawMatrix.mRows[3].z = leader.z + MUL_FIXED12_ROUNDED(kSide[at], drawMatrix.mRows[0].z) - MUL_FIXED12_ROUNDED(kBehind[at], drawMatrix.mRows[2].z);
+                hw_paint = i > 1 ? i - 1 : 0;  // players 3 and 4 have other colours
                 // Small and tall figures are models of their own, each with its scale. Players 3 and 4 have the figures of 1 and 2
                 const s32 mine = gCharacterScaleByPower[sFigurePower[mCharacterIndex ^ (i & 1)]], first = gCharacterScaleByPower[sFigurePower[mCharacterIndex]];
                 Vector size((s32) ((s64) mCharacterScale.x * mine / first), (s32) ((s64) mCharacterScale.y * mine / first), (s32) ((s64) mCharacterScale.z * mine / first));

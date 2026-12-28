@@ -30,6 +30,20 @@ void Hub::room(const uint8_t key[32], int own_place) {
     for (auto &p : peer_) p = HubPeer();
     in_.clear();
 }
+void Hub::swap(Hub &o) {
+    udp_.swap(o.udp_);
+    std::swap(wire, o.wire), std::swap(notes, o.notes), std::swap(bad, o.bad);
+    std::swap(key_, o.key_), std::swap(own_, o.own_), std::swap(peer_, o.peer_), std::swap(in_, o.in_), std::swap(seen_, o.seen_), std::swap(bad_to_, o.bad_to_), std::swap(stun_, o.stun_);
+    std::swap(doors_, o.doors_), std::swap(next_door_, o.next_door_), std::swap(turn_, o.turn_), std::swap(tried_, o.tried_), std::swap(router_, o.router_), std::swap(measured_, o.measured_);
+    std::swap(steps_, o.steps_), std::swap(first_ask_, o.first_ask_), std::swap(steps_at_, o.steps_at_), std::swap(router_done_, o.router_done_);
+}
+std::vector<Address> Hub::addresses(int place) const {
+    std::vector<Address> out;
+    const HubPeer &p = peer_[place];
+    if (p.best >= 0) out.push_back(p.ways[(size_t) p.best].to);
+    for (auto &a : p.tries) if (std::find(out.begin(), out.end(), a) == out.end()) out.push_back(a);
+    return out;
+}
 void Hub::add_player(int place) {
     if (place < 0 || place >= HUB_PEERS || place == own_ || peer_[place].on) return;
     peer_[place] = HubPeer();
