@@ -146,6 +146,7 @@ func _pause(d: MenuDraw, v: Vector2) -> void:
 
 ## Online: signal bars with the friend's name, and the message of the game while it waits.
 func _friend(d: MenuDraw, v: Vector2, top := 14.0) -> void:
+	MenuDraw._k = d.k                        # the dots of the DS letters are as large as here, not as in the menus: the plate has to fit
 	if friend.get("sign", "") != "":         # the own game is open and nobody is here yet
 		var sw := MenuDraw.text_w(friend.sign, 0.28) + 58.0
 		var s := Rect2((v.x - sw) / 2.0, top, sw, 34)

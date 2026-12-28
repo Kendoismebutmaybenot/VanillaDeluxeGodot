@@ -67,7 +67,7 @@ func place() -> void:
 
 
 func _code() -> String: return open.code() if open.who > OpenPlay.NOBODY else ""
-func _panel() -> Rect2: return Rect2(V.x - MenuDraw.M - 640.0, y0() + MenuDraw.BAND_T, 640.0, 366.0)
+func _panel() -> Rect2: return Rect2(V.x - MenuDraw.M - 640.0, y0() + MenuDraw.BAND_T, 640.0, 362.0)
 
 
 func paint(d: MenuDraw) -> void:

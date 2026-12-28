@@ -82,7 +82,7 @@ func back() -> void:
 
 
 # ---------------------------------------------------------------- the same look for searching, joining and connecting again
-const W := 840.0
+const W := 880.0
 
 static func buttons(items: Array[UiItem], v: Vector2, top: float) -> void:
 	const GAP := 28.0

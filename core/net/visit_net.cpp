@@ -31,10 +31,10 @@ namespace {
 enum { SEATS = 4, HERE_MOST = 3, HOST_BACK = 10, GUEST_BACK = 20, SUMS = 256, WAY_BACK_LONGEST = 18000, FAR_BEHIND = 150, KNOCKS = 24 };     // steps
 enum : uint32_t { WHO_HE_IS = VISIT_HERE | VISIT_RIVAL | VISIT_LEADS, HOST_PAD = 0x3fffffu, PAD = 0x7fffu };
 enum : uint8_t { FROM_HOST = 1, FROM_GUEST = 2, GOODBYE = 3, FROM_MATE = 4, MOVED = 5 };
-enum : uint8_t { H_START = 1, H_STANDS = 2, H_TOO_LONG = 4, H_IN = 8, H_NAMES = 16, H_MEMBERS = 32, H_GAP = 64 };
+enum : uint8_t { H_START = 1, H_STANDS = 2, H_TOO_LONG = 4, H_IN = 8, H_NAMES = 16, H_MEMBERS = 32, H_GAP = 64, H_ALONE = 128 };
 enum class Bye : uint8_t { Left = 0, Removed, Closed, Lost, LostFight, WonFight };
 enum : uint8_t { NEEDS_START = 0, CATCHES_UP = 1, IS_READY = 2 };
-const Micros PERIOD = 16667, LOST = 2000000, KEEP_LOST = 120000000, COMING = 25000000, TRY = 14000000, NEXT_TRY = 3500000, HOST_LOST = 1500000, AGAIN_ALONE = 15000000, AGAIN = 115000000;
+const Micros PERIOD = 16667, LOST = 2000000, KEEP_LOST = 120000000, COMING = 25000000, TRY = 14000000, NEXT_TRY = 3500000, HOST_LOST = 1500000, AGAIN_ALONE = 1200000, AGAIN = 115000000;
 
 struct Stamp { uint32_t number = 0, step = 0, pad = 0, held = 0; int16_t x = -1, y = -1; uint8_t pen = 0, player = 0; };       // player: 0, 1 .. at his PC
 struct Rec { uint32_t pad[SEATS] = {}; int16_t x[SEATS] = {-1, -1, -1, -1}, y[SEATS] = {-1, -1, -1, -1}; bool operator==(const Rec &o) const { return !memcmp(this, &o, sizeof o); } };
@@ -191,6 +191,7 @@ struct Host {                                 // the host's game, written by the
     uint8_t next_id = 1, members = 1;
     uint8_t secret[32] = {};                  // the keys for the ways between the others come from it
     int moved = -1;                           // our line was cut, and the others have gone on: this one keeps their game
+    uint8_t moved_generation = 0;
     uint32_t mask() const { return ((1u << count) - 1) << seat; }
 } sHost;
 struct Mate {                                 // visitor: another one in this game
@@ -422,7 +423,7 @@ void send_to_guest(int peer, Micros now) {
     const bool start = g.phase == NEEDS_START && !too_long && !sHost.start.empty() && sHost.runs;
     const bool names = !start && g.link.out % 20 == 1, members = !start && !names && g.members != sHost.members && g.link.out % 4 == 2;
     w.u8((start ? H_START : 0u) | (sHost.stands ? H_STANDS : 0u) | (too_long ? H_TOO_LONG : 0u) | (g.seat >= 0 && !g.leaves ? H_IN : 0u) | (names ? H_NAMES : 0u) | (members ? H_MEMBERS : 0u) |
-         (g.phase != NEEDS_START && sHost.runs && (int32_t) (g.have + 1 - sHost.rec_first) < 0 ? H_GAP : 0u));
+         (g.phase != NEEDS_START && sHost.runs && (int32_t) (g.have + 1 - sHost.rec_first) < 0 ? H_GAP : 0u) | (sHost.remote ? 0u : H_ALONE));
     w.u8((uint32_t) (g.seat < 0 ? 0 : g.seat) | (uint32_t) g.count << 2 | (g.rival ? 16u : 0u) | (g.leads ? 32u : 0u));
     w.u8((uint32_t) sHost.seat);
     w.u32(sHost.base);
@@ -470,6 +471,7 @@ void send_to_guest(int peer, Micros now) {
 void take_from_guest(int peer, Reader &r, Micros at) {
     Guest &g = sGuest[peer];
     bool newest;
+    if (g.lost) g.link.in = 0;               // he comes back, perhaps after he had kept a game himself: his packets count from 1 again
     if (!take_head(r, g.link, at, &newest)) return;
     const uint8_t phase = (uint8_t) r.u8(), members = (uint8_t) r.u8(), wish = (uint8_t) r.u8();
     uint8_t who[16], pass[16];
@@ -1060,8 +1062,13 @@ void receive(Micros now) {
         const uint8_t generation = (uint8_t) r.u8();
         if (sRole == Role::Host) {
             if (kind == FROM_GUEST && sGuest[peer].on && !sGuest[peer].leaves && generation <= sGeneration) take_from_guest(peer, r, at);
-            else if (kind == FROM_HOST && sGuest[peer].on && sGuest[peer].lost && (int8_t) (generation - sGeneration) > 0 && sHost.moved != peer) {
-                sHost.moved = peer;           // the display asks whether he wants to go back to them
+            else if (kind == FROM_HOST && sGuest[peer].on && sGuest[peer].lost && sHost.moved != peer && n > 18) {
+                // The line is back, and both keep a game. Whoever took over later goes back when he is alone, else the first one comes to him
+                const bool alone_here = sHost.remote == 0, alone_there = d[18] & H_ALONE;
+                const int8_t later = (int8_t) (generation - sGeneration);
+                const bool goes = later > 0 ? !alone_there : later < 0 ? alone_here : alone_here != alone_there ? alone_here : sGuest[peer].old_seat < sHost.seat;
+                if (!goes) continue;
+                sHost.moved = peer, sHost.moved_generation = generation;           // the display does it, or asks first
                 event("moved", sGuest[peer].name, sGuest[peer].old_seat);
             }
         } else if (sRole == Role::Guest && !sVisit.ended) {
@@ -1804,6 +1811,7 @@ int visit_net_command(const char *line) {
         if (sRole != Role::Host || peer < 0) return 1;
         const bool partners = sHost.partners;
         const std::string code = sCode;
+        sGeneration = sHost.moved_generation;
         for (int k = 0; k < HUB_PEERS; k++) if (k != peer) sHub.remove_player(k);
         for (auto &g : sGuest) g = Guest();
         sList.end();

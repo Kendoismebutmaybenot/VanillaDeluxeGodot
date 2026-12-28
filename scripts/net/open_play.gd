@@ -33,6 +33,7 @@ var _lines: Array[String] = []
 var _wrote := 0.0
 var _noted := ""
 var _afterwards := []
+var _returned := []
 var _alone_since := 0.0
 var _had := false                 # somebody else was in this game
 
@@ -104,7 +105,8 @@ func others() -> Array[Dictionary]:
 
 ## Nobody has to give a name. Then he is called what his figure is called.
 func name_of(name: String, seat: int) -> String:
-	if not name in NAMELESS: return MenuOnline.short(name)
+	var second := name.length() > 2 and name[-2] == " " and name[-1] in "23"        # "Player 2": the second one at the same PC
+	if not (name.left(-2) if second else name) in NAMELESS: return MenuOnline.short(name)
 	return UiText.t(["name.mario", "name.luigi", "name.yellow", "name.blue"][PlayerLook.figure(seat, app.view.st.character ^ (app.view.st.me & 1)) if seat < 2 else clampi(seat, 0, 3)])
 
 
@@ -244,6 +246,10 @@ func _waits_long() -> bool:
 
 func _happened(e: Dictionary) -> void:
 	var name := name_of(e.name, int(e.get("seat", 0)))
+	if e.what == "back": _returned = [name, Time.get_ticks_msec()]
+	elif e.what == "in" and not _returned.is_empty() and _returned[0] == name and Time.get_ticks_msec() - int(_returned[1]) < 15000:      # one line is enough
+		_returned.clear()
+		return
 	match str(e.what):
 		"in", "out", "rival", "back", "won", "lost": _say(UiText.t("join.said." + e.what) % name)
 		"host": _afterwards = [UiText.t("join.said.host") % name, Time.get_ticks_msec() + 900]
