@@ -6,6 +6,7 @@ extends Node3D
 
 const KINDS := {0x116: 0, 0x117: 1, 0x119: 2}   # class of the game object -> look
 const SHADER := preload("shaders/hd_liquid.gdshader")
+const DROP := [0.5, 4.5, 1.5]   # so much lower than the upper row of the game's waves: their picture is empty above the flames. Measured on the DS
 const DEEP := 420.0
 const WIDE := 1100.0
 
@@ -81,7 +82,7 @@ func update(feed: HdFeed) -> void:
 			if y > top - 9.0:
 				sum += y
 				n += 1
-		var height := sum / n + feed.piece_offset(false).y
+		var height: float = sum / n + feed.piece_offset(false).y - DROP[KINDS[kind]]
 		var had: Array = _at.get(id, [height, height])
 		_at[id] = [height, had[0] if absf(had[0] - height) < 24.0 else height]
 		if not _nodes.has(id): _nodes[id] = _make(KINDS[kind])
