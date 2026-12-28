@@ -34,6 +34,7 @@
 //   --rollback N       after every step beyond 60: goes back N steps and plays them again; the state must be the same
 // At the end: one line with coop_hash and the hash of the complete memory.
 #define WIN32_LEAN_AND_MEAN
+#include <algorithm>
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -217,6 +218,7 @@ static void pads_for(int step, CoopPad *pads) {
     }
 }
 
+static std::vector<int> sFind;
 static bool sFlowers;
 static int sFlowersBad;
 
@@ -345,6 +347,7 @@ int main(int argc, char **argv) {
         else if (a == "--log") logEvery = atoi(next());
         else if (a == "--verbose") verbose = true;
         else if (a == "--objects") objectsAt = atoi(next());
+        else if (a == "--find") for (char *w = strtok((char *) next(), ","); w; w = strtok(nullptr, ",")) sFind.push_back(atoi(w));  // every object of these kinds when it appears
         else if (a == "--numbers") numbersAt = atoi(next());
         else if (a == "--level") for (int k = 0; k < 3; k++) hw_level_override[k] = atoi(next());
         else if (a == "--save") savePath = next();
@@ -499,6 +502,13 @@ int main(int argc, char **argv) {
                 for (int i = 0; i < n; i++) printf(i > 9 && i < 15 ? " %s %x" : " %s %d", names[i], v[i]);
                 puts("");
             }
+        if (!sFind.empty() && state_scene() == 3) {
+            static StateObject o[1000];
+            static std::vector<int> known;
+            for (int i = 0, n = state_objects(o, 1000); i < n; i++)
+                if (std::find(sFind.begin(), sFind.end(), o[i].kind) != sFind.end() && std::find(known.begin(), known.end(), o[i].id) == known.end())
+                    known.push_back(o[i].id), printf("step %d: kind %d param %x at %d %d\n", step, o[i].kind, o[i].param, o[i].x >> 12, o[i].y >> 12);
+        }
         if (step == objectsAt) {
             static StateObject o[1000];
             for (int i = 0, n = state_objects(o, 1000); i < n; i++)

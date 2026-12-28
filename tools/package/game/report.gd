@@ -68,6 +68,10 @@ var slow_frames := 0
 var frames := 0
 var unclean := false          # the session before did not end normally
 var sink := Sink.new()
+var _player: CorePlayer
+var _steps := 0
+var _stands := 0.0            # seconds
+var _told := false
 
 
 func _enter_tree() -> void:
@@ -136,6 +140,24 @@ func _process(delta: float) -> void:
 		sink.add("first picture after %d ms" % Time.get_ticks_msec())
 	if delta > 0.034 and frames > 120:
 		slow_frames += 1
+	if delta > 0.4 and frames > 120:
+		sink.add("one picture took %d ms" % int(delta * 1000.0))
+	_does_it_run(delta)
+
+
+## A game that stands although nobody paused it: "it froze" is hard to find without this.
+func _does_it_run(delta: float) -> void:
+	if not is_instance_valid(_player) or _player.paused or not get_window().has_focus():
+		_stands = 0.0
+		return
+	_stands = _stands + minf(delta, 0.1) if _player.steps_done == _steps else 0.0
+	if _steps != _player.steps_done and _told:
+		_told = false
+		sink.add("the game runs again")
+	_steps = _player.steps_done
+	if _stands > 2.0 and not _told:
+		_told = true
+		sink.add("the game stands still at step %d, nobody paused it" % _steps)
 
 
 ## What a bug report needs to know about the program and the PC.
@@ -175,6 +197,7 @@ func for_report() -> String:
 func _node_added(node: Node) -> void:
 	if not node is CorePlayer:
 		return
+	_player = node
 	node.started.connect(func() -> void: sink.add("game started"))
 	node.stopped.connect(func(reason: String) -> void: sink.add("game did not start: " + reason))
 	node.crashed.connect(_crashed.bind(node))

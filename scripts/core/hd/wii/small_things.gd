@@ -96,6 +96,7 @@ func step(feed: HdFeed, s: PackedInt32Array, keys: PackedInt64Array, reader: Ref
 	var seen := {}
 	for i in keys.size():
 		var o := i * C.SIZE
+		if s[o + C.FLAGS] & F.SCREEN and s[o + C.OBJECT] == 0 and _covers(s, o, feed): continue
 		if s[o + C.FLAGS] & (F.SCREEN | F.WINDOW) or not _look.has(keys[i]): continue
 		var q: Dictionary = _look[keys[i]]
 		if q.is_empty(): continue
@@ -227,6 +228,22 @@ func boo(key: int) -> Array:
 	var q: Dictionary = _look.get(key, {})
 	if q.is_empty() or q.box.size.x < 16: return []
 	return ["boo", 1 if q.red < 12 else 0, 0, 0, Color.WHITE, 32, 32, ""]
+
+
+## A block that was hit: for one step the map has it no more and its object is not there yet. The DS covers the gap with a loose picture of
+## 16 x 16 dots that belongs to nobody. It is the block, where it stood.
+func _covers(s: PackedInt32Array, o: int, feed: HdFeed) -> bool:
+	if world == null or s[o + C.W] != 16 or s[o + C.H] != 16: return false
+	var p := Vector2(s[o + C.X], s[o + C.Y]) / 4096.0 + feed.camera
+	for c: Vector2i in _gone:
+		if _step - _gone[c][1] > 2 or (Vector2(c) * 16.0).distance_to(p) > 6.0: continue
+		var node := _take("tile " + _gone[c][0])
+		if node == null: return false
+		s[o + C.FLAGS] |= F.WINDOW
+		var at := Vector3(c.x * 16.0 + 8.0, -c.y * 16.0 - 8.0, 0.0)
+		_rows.append([node, at, at, Basis.IDENTITY, 0.0, 0.0, 0, Vector2(8, 8)])
+		return true
+	return false
 
 
 # Which block stood there a moment ago?
