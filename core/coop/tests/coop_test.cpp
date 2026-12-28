@@ -249,6 +249,9 @@ static int outside(int step, int what, int a, int b, bool again = false) {
     if (!again) sOutside.push_back({step, what, a, b});
     if (what == 0) return coop_bot_hold(1);
     if (what == 1) coop_bot_power(a);
+    else if (what == 3) return coop_bot_kill(a);
+    else if (what == 4) coop_bot_hurry();
+    else if (what == 5) coop_bot_stop();
     else coop_bot_go(a, b);
     return 1;
 }
@@ -308,6 +311,7 @@ int main(int argc, char **argv) {
     auto &r = session.rules;
     int steps = 600, every = 0, files = 0, logEvery = 0, back = 0;
     bool verbose = false, twice = false, watch = false;
+    int hurryAt = -1, stopAt = -1, kill = -1, killAt = -1, killStopped = -1, stopped = 0;
     int power = -1, hold = -1, from = 0, at = 1 << 30;
     int objectsAt = -1, numbersAt = -1;
     std::string prefix, hashPath, savePath, goalPrefix;
@@ -358,6 +362,10 @@ int main(int argc, char **argv) {
         else if (a == "--quiet") deluxe_quiet = 1;  // like a PC with the original sounds: the same game must come out
         else if (a == "--flowers") r.deluxe = 1, sFlowers = true;  // picks up, swaps, stores, gets hurt, uses the box
         else if (a == "--watch") watch = true;
+        else if (a == "--hurry") hurryAt = atoi(next());
+        else if (a == "--stop") stopAt = atoi(next());
+        else if (a == "--kill") kill = atoi(next()), killAt = atoi(next());          // player and step, from 0
+        else if (a == "--kill-stopped") kill = atoi(next()), killStopped = atoi(next());  // so many steps after something has stopped the level
         else if (a == "--hold") hold = atoi(next());
         else if (a == "--power") power = atoi(next());
         else if (a == "--tour") for (char *w = strtok((char *) next(), ","); w; w = strtok(nullptr, ",")) sTour.push_back(atoi(w));
@@ -454,9 +462,15 @@ int main(int argc, char **argv) {
         }
         if (hold >= 0 && step >= hold && outside(step, 0, 0, 0)) printf("step %d: player 2 is held\n", step), hold = -1;
         if (power >= 0 && state_scene() == 13) outside(step, 1, power, 0);
+        stopped = coop_bot_stopped() & 0x26 ? stopped + 1 : 0;
+        if (verbose && stopped == 1) printf("step %d: the level stands (%x)\n", step, coop_bot_stopped());
+        if ((step == killAt || (killStopped >= 0 && stopped == killStopped + 1 && step > 400)) && outside(step, 3, kill, 0)) printf("step %d: player %d dies\n", step, kill + 1), killStopped = -1;
+        if (step == hurryAt) outside(step, 4, 0, 0);
+        if (step == stopAt) outside(step, 5, 0, 0);
         tour(step);
         if (sTourDone) steps = step < steps - 60 ? step + 60 : steps, sTour.clear();
         coop_bot_check();  // after the comparison: it asks the game for tiles, and the game remembers the last answer
+        if (static int still = 0; coop_bot_count()->still != still && (still = coop_bot_count()->still) == 300) printf("step %d: the clock of the level stands while somebody plays\n", step);
         if (twice && step >= at && step < at + 40) {  // --at STEP: the first bytes that differ in the second game
             static void *there[40];
             static char other[60000];
@@ -517,8 +531,8 @@ int main(int argc, char **argv) {
     if (sGrabSeed) printf("picked up %d, let go %d, in a wall %d (last at %d %d, course step %d)\n", (int) coop_bot_count()->picked, (int) coop_bot_count()->released, (int) coop_bot_count()->walls, (int) coop_bot_count()->x, (int) coop_bot_count()->y, (int) coop_bot_count()->frame);
     if (watch) {  // every level must be able to end: nobody held for ever, and the clock runs
         const CoopGrabCount &n = *coop_bot_count();
-        const bool stuck = n.held > 1900 || n.nobody > 900 || n.clock > 2400;
-        printf("%s: held %d steps at most, nobody played for %d, clock stood for %d; %d levels, at the end scene %d\n", stuck ? "STUCK" : "ok", (int) n.held, (int) n.nobody, (int) n.clock, sScene.count[3], state_scene());
+        const bool stuck = n.held > 1900 || n.nobody > 900 || n.clock > 2400 || n.still > 600;
+        printf("%s: held %d steps at most, nobody played for %d, clock stood for %d, things stood for %d; %d levels, at the end scene %d\n", stuck ? "STUCK" : "ok", (int) n.held, (int) n.nobody, (int) n.clock, (int) n.still, sScene.count[3], state_scene());
         bad += stuck;
     }
     if (twice) {

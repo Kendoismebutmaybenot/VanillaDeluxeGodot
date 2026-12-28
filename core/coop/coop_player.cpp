@@ -31,6 +31,7 @@
 #include "ov000/course_scene.h"
 #include "ov000/tile_map_view_ov000.h"
 #include "ov000/collider.h"
+#include "ov000/world_object.h"
 #include "ov000/tile_contact.h"
 #include "ov000/tile_contact_tile_pairs.h"
 #include "ov000/tile_contact_find.h"
@@ -96,6 +97,7 @@ enum {
     RETURN_MAX = 300,        // then he falls by himself
     RETURN_SAFE = 120,       // invulnerable steps after it
     AWAY_LIMIT = 45,         // steps outside the shared picture
+    STAND_LIMIT = 300,       // steps the level may stand still while somebody walks around in it
     HELD_LIMIT = 1800,       // steps held still while the level runs: whatever held him is gone
     DROP_KEYS = 0xc03,       // A B X Y
     GRAB_REACH = 22 * PIXEL, // distance between the two when one picks up the other
@@ -473,6 +475,25 @@ int coop_player_numbers(int slot, int32_t *out) {
 
 int coop_player_returns(void *player) { return ((SlotPlayer *) player)->mActionFunc == &SlotPlayer::AdvanceCoopReturn; }
 
+// The things of a level stand still while somebody changes or goes through a door. Alone that ends with the player's next step,
+// or the level ends with him. With others in the level nobody may take the end of it along: coins that do not turn, sparkles
+// that stay in the air. Longer than STAND_LIMIT nothing of the game stops a level in which somebody walks around.
+static s32 sStands;
+static void let_go_on(void) {
+    BOOL walks = FALSE;
+    for (s32 i = 0; i < coop_players; i++) {
+        SlotPlayer *p = GetObjectBySlot(i);
+        walks |= p != NULL && coop_player_plays(p) && !p->mActionsBlocked;
+    }
+    const BOOL stands = walks && (gExecuteBlockedMask & 0x26) != 0 && gMenuOpen == 0 && gMirrorTransitionState == 0 && (gCourseEndFlags & COURSE_END_SLOT_BITS) == 0;
+    sStands = stands ? sStands + 1 : 0;
+    if (sStands <= STAND_LIMIT) return;
+    sStands = 0;
+    gExecuteBlockedMask &= ~0x6e;
+    for (s32 i = 0; i < coop_players; i++)
+        if (GetObjectBySlot(i) != NULL) GetObjectBySlot(i)->mPaused = 0;
+}
+
 // After a player's turn. Shared camera: one who stays outside the picture floats back to the others.
 void coop_after_player(void *player) {
     SlotPlayer *p = (SlotPlayer *) player;
@@ -480,6 +501,7 @@ void coop_after_player(void *player) {
     carry_after_player(p);
     coop_goal_after_player(p);
     s32 slot = p->mOwnerSlot;
+    if (slot == 0) let_go_on();
     // Nobody may be stuck for ever. No scene of the game, pipe or enemy holds a player this long.
     sState[slot].held = coop_player_plays(p) && p->mActionsBlocked ? sState[slot].held + 1 : 0;
     if (sState[slot].held > HELD_LIMIT) {

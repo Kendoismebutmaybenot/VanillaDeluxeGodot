@@ -144,12 +144,16 @@ int coop_contact(void *first, void *second);
 uint32_t coop_bot(int player);     // buttons of a simple test player, coop_bot.cpp
 uint32_t coop_bot_grab(int player, uint32_t seed);  // one who picks up and throws the other all the time
 // held, nobody, clock: longest time in steps that a player was held still, that nobody played, that the level's clock stood
-typedef struct CoopGrabCount { int32_t picked, released, walls, x, y, frame, held, nobody, clock; } CoopGrabCount;
+typedef struct CoopGrabCount { int32_t picked, released, walls, x, y, frame, held, nobody, clock, still; } CoopGrabCount;
 uint32_t coop_bot_memory(void *memory);   // needs so many bytes, set to 0, before the first bot. Starts with nothing of the game
 const CoopGrabCount *coop_bot_count(void);
 void coop_bot_check(void);
 int coop_bot_area(void);                // tests: number of the area in the level, -1 = none
 int coop_bot_go(int area, int entry);  // tests: through a door to another area of the same level, by the game's own way
+int coop_bot_kill(int slot);            // tests: this player loses a life now
+void coop_bot_hurry(void);              // tests: the time is almost up
+void coop_bot_stop(void);               // tests: everything in the level stands still, and nobody ends it
+int coop_bot_stopped(void);             // tests: which kinds of things of the level stand still
 void coop_bot_power(int power);         // tests: what both wear when the next level starts
 
 #ifdef __cplusplus

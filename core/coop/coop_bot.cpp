@@ -12,6 +12,7 @@
 #include "main/set_next_and_loaded_object_id.h"
 #include "main/slot_players.h"
 #include "ov000/course_scene.h"
+#include "ov000/world_object.h"
 #include "ov000/reactive_object.h"
 #include "ov000/tile_map_view_ov000.h"
 #include "ov010/slot_player.h"
@@ -22,7 +23,7 @@ struct BotMemory {
     struct { s32 hold, rest, wall, was; } grab[COOP_MAX_PLAYERS];
     CoopGrabCount count;
     u32 seen;
-    s32 held[COOP_MAX_PLAYERS], nobody, clock, time;
+    s32 held[COOP_MAX_PLAYERS], nobody, clock, time, still;
 };
 static BotMemory *sMemory;
 extern "C" uint32_t coop_bot_memory(void *memory) {
@@ -110,6 +111,12 @@ extern "C" uint32_t coop_bot_grab(int player, uint32_t seed) {
 // After each step: counts, and whether somebody has been inside a wall for half a second.
 extern "C" void coop_bot_check(void) {
     u32 &seen = sMemory->seen;  // only while the level runs: before and after it there is no tile map
+    // The clock of the level turns the coins and moves the sparkles. It must not stand while somebody plays.
+    BOOL somebody = FALSE;
+    for (s32 i = 0; gCurrentKind == 3 && i < coop_players; i++) somebody |= GetObjectBySlot(i) != NULL && coop_player_plays(GetObjectBySlot(i));
+    const BOOL stands = somebody && gCourseFrames >= 60 && (gExecuteBlockedMask & 0x26) != 0 && gMenuOpen == 0 && (gCourseEndFlags & COURSE_END_SLOT_BITS) == 0;
+    sMemory->still = stands ? sMemory->still + 1 : 0;
+    if (sMemory->still > coop_grabs.still) coop_grabs.still = sMemory->still;
     const BOOL runs = gCurrentKind == 3 && gCourseFrames >= 60 && gCourseFrames != seen;
     seen = gCourseFrames;
     if (!runs) return;
@@ -154,6 +161,15 @@ extern "C" int coop_bot_go(int area, int entry) {
     StopSeqAndRequestEntryFadeOut();
     return 1;
 }
+extern "C" int coop_bot_kill(int slot) {
+    SlotPlayer *p = gCurrentKind == 3 ? GetObjectBySlot(slot) : NULL;
+    if (p == NULL || !coop_player_plays(p)) return 0;
+    p->SetActionFunc(&SlotPlayer::AdvanceDeath, 0);
+    return 1;
+}
+extern "C" void coop_bot_hurry(void) { if (gCurrentKind == 3) gTimeRemaining = 0x1000; }
+extern "C" void coop_bot_stop(void) { if (gCurrentKind == 3) gCourseSceneFlags |= 3; }
+extern "C" int coop_bot_stopped(void) { return gCurrentKind == 3 ? gExecuteBlockedMask : 0; }
 extern "C" void coop_bot_power(int power) {
     gSaveCache.mPower = power;
     for (s32 i = 0; i < coop_players; i++) SetSlotPower(i, (s8) power);
