@@ -1502,7 +1502,9 @@ func _accept() -> void:
 				_build()
 				return
 			UiSettings.put("crew", picked[0])
-			app.start_file(GAMES[game], file, picked[0] if _crew == 1 else CorePlayer.OWN_CAMERAS if _crew == 2 and own_cameras else _crew, picked.duplicate() if _crew > 1 else [] as Array[int])
+			var places: Array[int] = []
+			if _crew > 1: places.assign(picked)
+			app.start_file(GAMES[game], file, picked[0] if _crew == 1 else CorePlayer.OWN_CAMERAS if _crew == 2 and own_cameras else _crew, places)
 
 
 func nav(a: StringName, _repeat := false) -> void:

@@ -95,12 +95,12 @@ func _make(size: Vector2i, scene := "", wide := false) -> void:
 
 
 ## Every state of the main menu, and the screens around it.
-const SCREENS := ["title", "game", "files", "player", "online", "options0", "options1", "options2", "options3", "options4", "options5", "remap", "sound", "look",
+const SCREENS := ["title", "game", "files", "player", "who", "online", "options0", "options1", "options2", "options3", "options4", "options5", "remap", "sound", "look",
 	"first_start", "wrong_file", "changed_file", "ask", "tell", "blocked", "scanner", "crash", "pause", "style"]
 
 
 func _open(name: String) -> UiScreen:
-	var states := {"title": MainMenu.S.TITLE, "game": MainMenu.S.GAME, "files": MainMenu.S.FILES, "player": MainMenu.S.PLAYER, "online": MainMenu.S.ONLINE, "look": MainMenu.S.LOOK, "remap": MainMenu.S.REMAP, "sound": MainMenu.S.SOUND}
+	var states := {"title": MainMenu.S.TITLE, "game": MainMenu.S.GAME, "files": MainMenu.S.FILES, "player": MainMenu.S.PLAYER, "who": MainMenu.S.WHO, "online": MainMenu.S.ONLINE, "look": MainMenu.S.LOOK, "remap": MainMenu.S.REMAP, "sound": MainMenu.S.SOUND}
 	match name:
 		"first_start":
 			app.show_only(FirstStart.new())
@@ -961,7 +961,7 @@ func _layout() -> void:
 				var n := "%s %s%s" % [name, v, " without ROM" if own else ""]
 				ok(s.V.x >= 1279.9 and s.V.y >= 719.9, "%s has %s units" % [n, s.V])
 				if s is MainMenu:
-					for i in {"game": 4, "files": 3, "player": 5, "online": 4, "look": 6}.get(name, 1):
+					for i in {"game": 4, "files": 3, "player": 4, "who": 2, "online": 4, "look": 6}.get(name, 1):
 						s._hover(i)
 						s.now += 9.0
 						_check_screen(s, "%s, choice %d" % [n, i])
@@ -1232,9 +1232,9 @@ func _first_start_flow() -> void:
 	app.make_source = func(): game = FakeGame.new(); return game
 	app.first_screen()
 	ok(app.top() is MainMenu, "second start: the title")
-	for n in 4:
+	for n in 5:
 		pad(JOY_BUTTON_A)
-	ok(app.game_running() and app.stack.is_empty(), "four presses of A from the title to the game")
+	ok(app.game_running() and app.stack.is_empty(), "five presses of A from the title to the game")
 	eq(game.started_with.mode, "vanilla", "mode is handed over")
 	eq(game.opened, [0, 0], "file and player are handed over")
 	app.leave_game()
@@ -1246,8 +1246,7 @@ func _first_start_flow() -> void:
 	var m := _open("files") as MainMenu
 	pad(JOY_BUTTON_RIGHT_SHOULDER)
 	eq(m.game, 1, "the shoulder button shows the Deluxe files")
-	pad(JOY_BUTTON_A)
-	pad(JOY_BUTTON_A)
+	for n in 3: pad(JOY_BUTTON_A)
 	ok(app.game_running(), "a Deluxe file starts")
 	eq(game.started_with.mode, "deluxe", "in the Deluxe mode")
 	eq([app._toast, UiSettings.num("deluxe_told")], [UiText.t("mode.deluxe.first"), 1], "the first time a note says that some Fire Flowers are something else")
