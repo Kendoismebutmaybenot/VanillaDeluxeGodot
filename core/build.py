@@ -344,7 +344,8 @@ def write_ninja(opt, ubsan, stubs):
     rest += [CORE / "achievements/ds_map.cpp"]
     compile_one("pcc", CORE / "achievements/achievements.cpp", "obj/achievements.obj", "achievements.cpp",
                 lang=f'-std=c++17 -DRC_HASH_NO_DISC -DRC_HASH_NO_ENCRYPTED -DRC_HASH_NO_ZIP "-I{cheevos / "include"}"')
-    own += ["obj/achievements.obj"]
+    own += ["obj/achievements.obj", "obj/european.obj"]
+    compile_one("pcc", CORE / "achievements/european.cpp", "obj/european.obj", "european.cpp", lang="-std=c++17")
     for src in sorted(cheevos.glob("src/**/*.c")):
         # NDEBUG: its checks would end the game of a player, and they put the paths of this PC into the program
         lang = f'-x c -w -DNDEBUG -DRC_NO_THREADS -DRC_HASH_NO_DISC -DRC_HASH_NO_ENCRYPTED -DRC_HASH_NO_ZIP "-I{cheevos / "include"}" "-I{cheevos / "src"}"'

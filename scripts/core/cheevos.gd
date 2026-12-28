@@ -13,14 +13,13 @@ enum Tell { ON = 1, OFF, LOGIN_PASSWORD, LOGIN_TOKEN, LOGOUT, ANSWER, LIST }    
 
 enum Site { UNKNOWN, ACCEPTS, REFUSES }
 
-## Closed for players: nobody can sign in and no game is connected. The set of the site is made for the European version, whose variables
-## are at other addresses than in the USA version this game is made from, and the site does not accept the USA file (December 2026). Even if
-## it did, conditions would read the wrong variables here and players would earn wrong achievements. Open it only after an achievement was
-## really earned on the real site. Tests with a server on this PC work all the time.
+## Closed for players until an achievement was really earned on the real site. The set is made for the European version. The site allowed
+## this game to use it, and its conditions are translated: docs/ACHIEVEMENTS.md. Tests with a server on this PC work all the time.
 const OPEN := false
+const TRY := "--try-achievements"       # start the program with -- --try-achievements
 
 const HOST := "https://retroachievements.org"
-const USA := "46e614880c985b2bd662965cd7464c9e"      # what the site calls the USA version of the game file
+const EUROPE := "157223a8b0b6df3c0d0ca85980d3a443"   # what the site calls the version its set is made for, see core/achievements/achievements.cpp
 const REFUSED_FROM := 1000000000        # numbers of files the site knows but does not accept
 const LIBRARY := "rcheevos/12.5"        # what rcheevos calls itself, for the sign-in before a game runs. The same is sent all the time
 const WAIT := 30.0                      # seconds for one request
@@ -89,7 +88,7 @@ func signed_in() -> bool:
 # --- What the player does -----------------------------------------------------------------------
 
 static func is_open() -> bool:
-	return OPEN or host() != HOST
+	return OPEN or host() != HOST or TRY in OS.get_cmdline_user_args()
 
 
 ## No name and no password is needed for this question.
@@ -100,7 +99,7 @@ func ask_site() -> void:
 		return
 	if site != Site.UNKNOWN or _asking: return
 	_asking = true
-	_send(host() + "/dorequest.php", "r=gameid&m=" + USA, "", func(status: int, body: PackedByteArray) -> void:
+	_send(host() + "/dorequest.php", "r=gameid&m=" + EUROPE, "", func(status: int, body: PackedByteArray) -> void:
 		_asking = false
 		var json := JSON.new()
 		var d: Dictionary = json.data if status == 200 and json.parse(body.get_string_from_utf8()) == OK and json.data is Dictionary else {}
@@ -254,6 +253,8 @@ func _take(d: Dictionary) -> void:
 			ask_list()
 			_say(UiText.t("cheevo.ready") % [int(d.done), int(d.count)] if int(d.count) > 0 else UiText.t("cheevo.none"))
 			changed.emit()
+		"translated":                                         # for reports: what the set needs and this game does not know yet
+			print("achievements: %d conditions, %d left out, missing: %s" % [int(d.count), int(d.out), d.missing])
 		"no_game":
 			if d.text == "offline":
 				_unreachable()

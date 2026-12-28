@@ -39,6 +39,7 @@
 //                           OUT gets the names of what differs. --ds-every N: only every Nth turn
 //   --achievements FILE N OUT   the same achievements over this game and over that recording, see cheevo_test.h
 //   --no-draw               skips drawing, for speed
+//   --ds-dump TURN FILE     writes the main memory as the DS would have it after that turn
 //   --wav OUT.wav           records the sound
 //   --boots N               starts the game N times in one process (checks that a restart is clean)
 //   --watch NAME[+OFFSET]   prints the 32-bit value of a game variable every time it changes (needs --symbols)
@@ -207,6 +208,17 @@ static void compare_picture(int turn) {
 }
 
 // The wide picture made from the lists: where the DS picture is in the middle, those pixels must be the same.
+// The 4 MB of the DS as they would be after a turn, 0xEE where nothing is known. For looking up addresses.
+static std::vector<std::pair<int, std::string>> sDumps;
+static void ds_dump(const std::string &path) {
+    std::vector<uint8_t> all(0x400000, 0xee);
+    if (ds_begin(hw_frame) == 0) {
+        for (uint32_t k = 0; k < 0x400000; k += 4) ds_read(0x02000000 + k, &all[k], 4);
+        ds_end();
+    }
+    if (FILE *f = fopen(path.c_str(), "wb")) fwrite(all.data(), 1, all.size(), f), fclose(f);
+}
+
 static int sWideEvery;
 static std::string sWideOut;
 static void compare_wide(int turn) {
@@ -619,6 +631,11 @@ int main(int argc, char **argv) {
         else if (a == "--wav") wavPath = next(), snd_muted = 0;  // written to the file only, nothing is played
         else if (a == "--watch") watches.push_back({next(), nullptr, 0});
         else if (a == "--no-draw") hw_no_draw = 1;
+        else if (a == "--ds-dump") {
+            sDumps.push_back({atoi(next()), ""});
+            sDumps.back().second = next();
+            ds_heap_wanted = 1;
+        }
         else if (a == "--no-align") align = false;
         else if (a == "--boots") boots = atoi(next());
         else if (a == "--verbose") verbose = true;
@@ -719,6 +736,8 @@ int main(int argc, char **argv) {
             }
             if (checkHeaps)
                 if (const char *e = state_check_heaps()) return fprintf(stderr, "turn %d: %s\n", turn, e), 5;
+            for (const auto &d : sDumps)
+                if (d.first == turn) ds_dump(d.second);
             if (wav) {
                 int16_t buffer[2048 * 2];
                 int n = snd_ready();

@@ -10,10 +10,12 @@
 #include "../platform/ds_heap.h"
 #include "../platform/platform.h"
 #include "ds_map.h"
+#include "european.h"
 #include "rc_client.h"
 #include "rc_consoles.h"
 #include "rc_hash.h"
 
+extern "C" int cheats_on;             // core/deluxe/deluxe_cheats.cpp: nothing is earned with them
 extern "C" int rom_has_extras(void);  // sys_romdata.cpp: the file is another version of the game
 
 static rc_client_t *client;
@@ -129,11 +131,24 @@ static void RC_CCONV on_game(int result, const char *error, rc_client_t *, void 
     }
     if (result != RC_ABORTED) say("\"no_game\",\"text\":" + std::string(result == RC_NO_GAME_LOADED ? "\"unknown\"" : "\"offline\""));   // offline: no answer, or one that makes no sense
 }
+// The set of the site is made for the European version. This is what the site calls that file, and the one this port needs. The team of
+// RetroAchievements allowed Vanilla Deluxe to ask for the European set, see docs/ACHIEVEMENTS.md. The conditions are translated.
+static const char EUROPE[] = "157223a8b0b6df3c0d0ca85980d3a443", USA[] = "46e614880c985b2bd662965cd7464c9e";
+static const int EUROPEAN_SET = 11729;
+static bool is_european(const std::string &body) {
+    for (const char *name : {"\"GameId\":", "\"GameID\":", "\"ID\":"}) {
+        const size_t at = body.find(name);
+        if (at != std::string::npos && atoi(body.c_str() + at + strlen(name)) == EUROPEAN_SET) return true;
+    }
+    return false;
+}
+
 static void load_game(void) {
     if (!client || !signed_in || loading || rc_client_is_game_loaded(client) || !hw_rom) return;
     char hash[33];
     if (rom_has_extras()) return say("\"no_game\",\"text\":\"version\"");  // its own number is another one, and its memory, too
     if (ra_hash(hw_rom, hw_rom_size, hash) != 0) return say("\"no_game\",\"text\":\"file\"");
+    if (!strcmp(hash, USA)) strcpy(hash, EUROPE);
     loading = true;
     rc_client_begin_load_game(client, hash, on_game, nullptr);
 }
@@ -215,9 +230,16 @@ int ra_command(int what, int id, int status, uint8_t *data, uint32_t size) {
             if (w == waiting.end()) return 0;            // of a client that is gone
             const Waiting now = w->second;
             waiting.erase(w);
+            std::string body((const char *) data, size);
+            EuropeanReport report;
+            if (is_european(body) && european_answer(body, &report) && report.conditions > 0) {
+                std::string list;
+                for (const std::string &m : report.missing) list += (list.empty() ? "" : " ") + m;
+                say("\"translated\",\"count\":" + number(report.conditions) + ",\"out\":" + number(report.left_out) + ",\"missing\":" + quoted(list.c_str()));
+            }
             rc_api_server_response_t r = {};
-            r.body = (const char *) data;
-            r.body_length = size;
+            r.body = body.c_str();
+            r.body_length = body.size();
             r.http_status_code = status > 0 ? status : RC_API_SERVER_RESPONSE_RETRYABLE_CLIENT_ERROR;
             now.callback(&r, now.data);
             return 0;
@@ -237,9 +259,9 @@ void ra_game_starts(int yes) {
 void ra_step(uint32_t step) {
     if (!client || !rc_client_is_game_loaded(client)) return ra_idle();
     const bool here = ds_begin(step) == 0, followed = here && ds_heap_followed();
-    if (!followed || !allowed) {
+    if (!followed || !allowed || cheats_on) {
         ds_end();
-        if (here && allowed && !told_late && step > 60) told_late = true, say("\"late\"");
+        if (here && allowed && !cheats_on && !told_late && step > 60) told_late = true, say("\"late\"");
         was_allowed = false;
         return ra_idle();
     }

@@ -45,6 +45,8 @@
 #include "../../deluxe/deluxe.h"
 #include "platform.h"
 #include "state.h"
+#include "../../achievements/ds_map.h"
+#include "ds_heap.h"
 
 struct Input { int kind, nth, from, to; unsigned pad; int x, y; };
 extern "C" uint8_t hw_main_arena[];
@@ -313,6 +315,8 @@ int main(int argc, char **argv) {
     auto &r = session.rules;
     int steps = 600, every = 0, files = 0, logEvery = 0, back = 0;
     bool verbose = false, twice = false, watch = false;
+    int dumpAt = -1;
+    std::string dumpPath;
     int hurryAt = -1, stopAt = -1, kill = -1, killAt = -1, killStopped = -1, stopped = 0;
     int power = -1, hold = -1, from = 0, at = 1 << 30;
     int objectsAt = -1, numbersAt = -1;
@@ -348,6 +352,7 @@ int main(int argc, char **argv) {
         else if (a == "--verbose") verbose = true;
         else if (a == "--objects") objectsAt = atoi(next());
         else if (a == "--find") for (char *w = strtok((char *) next(), ","); w; w = strtok(nullptr, ",")) sFind.push_back(atoi(w));  // every object of these kinds when it appears
+        else if (a == "--ds-dump") dumpAt = atoi(next()), dumpPath = next(), ds_heap_wanted = 1;   // the 4 MB of the DS at this step, 0xEE where nothing is known
         else if (a == "--numbers") numbersAt = atoi(next());
         else if (a == "--level") for (int k = 0; k < 3; k++) hw_level_override[k] = atoi(next());
         else if (a == "--save") savePath = next();
@@ -508,6 +513,15 @@ int main(int argc, char **argv) {
             for (int i = 0, n = state_objects(o, 1000); i < n; i++)
                 if (std::find(sFind.begin(), sFind.end(), o[i].kind) != sFind.end() && std::find(known.begin(), known.end(), o[i].id) == known.end())
                     known.push_back(o[i].id), printf("step %d: kind %d param %x at %d %d\n", step, o[i].kind, o[i].param, o[i].x >> 12, o[i].y >> 12);
+        }
+        if (step == dumpAt) {
+            std::vector<uint8_t> all(0x400000, 0xee);
+            if (ds_begin(hw_frame) == 0) {
+                for (uint32_t k = 0; k < 0x400000; k += 4) ds_read(0x02000000 + k, &all[k], 4);
+                printf("dump: heap followed %d\n", ds_heap_followed());
+                ds_end();
+            }
+            if (FILE *f = fopen(dumpPath.c_str(), "wb")) fwrite(all.data(), 1, all.size(), f), fclose(f);
         }
         if (step == objectsAt) {
             static StateObject o[1000];

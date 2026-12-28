@@ -21,6 +21,7 @@
 #include "../../platform/state.h"
 #include "../achievements.h"
 #include "../ds_map.h"
+#include "../european.h"
 
 static const int64_t RATE = 10000000;
 static int failed;
@@ -34,7 +35,18 @@ static const struct { const char *title, *conditions; } SET[] = {
     {"5000 points", "0xX08b384>=5000"}, {"a life lost", "0xX08b364<d0xX08b364"}, {"600 turns", "0xX088bd8=600"}, {"x over 300, by the pointer", "I:0xW08b35c_0xX000060>1228800"},
     {"x over 2000, by the pointer", "I:0xW08b35c_0xX000060>8192000"}, {"x over 300, fixed place", "0xX1b6a3c>1228800"}, {"twelve coins, counted", "C:0xX08b37c>d0xX08b37c_M:0=1.12."},
     {"jumps", "I:0xW08b35c_0xX0000d4>0.5._R:0x 03bd34!=3"}, {"cannot work here", "0xH085ae4=1"},
+    // The same with the addresses of the European version, as the site sends them. They are translated first, see european.h
+    {"EU first coin", "0xX09dc18=1_d0xX09dc18=0"}, {"EU ten coins", "0xX09dc18=10_d0xX09dc18<10"}, {"EU 5000 points", "0xX09dc20>=5000"}, {"EU a life lost", "0xX09dc00<d0xX09dc00"},
+    {"EU x over 300, by the pointer", "I:0xW09dbf8_0xX00005c>1228800"}, {"EU x over 2000, by the pointer", "I:0xW09dbf8_0xX00005c>8192000"},
+    {"EU the level runs", "I:0xW139474_0xX001534=1_I:0xX139474&33554431_d0xX001534=0"}, {"EU the level is finished", "I:0xW139474_0xX001534=3_I:0xW139474_d0xX001534=1"},
+    {"EU ten seconds are gone", "0xX0dc968<1597440_0xX0dc968>0_0xH098054=0"}, {"EU health of Bowser", "0xH1bf16d=1"},
 };
+static const int FIRST_EU = 15, PAIRS[][2] = {{4, 15}, {5, 16}, {6, 17}, {7, 18}, {9, 19}, {10, 20}};
+static std::string conditions_of(int id) {
+    std::string t = SET[id - 1].conditions;
+    if (id >= FIRST_EU) european_condition(t, nullptr);
+    return t;
+}
 
 struct Server {
     std::map<int, uint32_t> earned;      // achievement, step
@@ -68,7 +80,7 @@ static void serve(void) {
                      "\"Title\":null,\"Type\":\"core\",\"ImageIconUrl\":\"\",\"Achievements\":[";
             int id = 0;
             for (auto &a : SET)
-                id++, answer += std::string(id > 1 ? "," : "") + "{\"ID\":" + std::to_string(id) + ",\"Title\":\"" + a.title + "\",\"Description\":\"D\",\"Flags\":3,\"Points\":1,\"MemAddr\":\"" + a.conditions +
+                id++, answer += std::string(id > 1 ? "," : "") + "{\"ID\":" + std::to_string(id) + ",\"Title\":\"" + a.title + "\",\"Description\":\"D\",\"Flags\":3,\"Points\":1,\"MemAddr\":\"" + conditions_of(id) +
                           "\",\"Author\":\"A\",\"BadgeName\":\"0\",\"Created\":1,\"Modified\":1}";
             answer += "],\"Leaderboards\":[]}]}";
         }
@@ -207,7 +219,12 @@ int main(int argc, char **argv) {
     for (auto &e : plain.earned) printf("       step %5u  %s\n", e.second, SET[e.first - 1].title);
     check(plain.earned.size() >= 9, "at least nine of the made up ones are earned");
     check(plain.game == "Made up" && plain.logins == 1, "signed in, and the game has its list");
-    check(plain.broken == 1 && !plain.earned.count(14), "the one that needs a variable without a name is marked as not possible");
+    check(plain.broken == 2 && !plain.earned.count(14) && !plain.earned.count(24), "those that need a variable without a name are marked as not possible");
+    for (auto &p : PAIRS) {
+        const auto a = plain.earned.find(p[0]), b = plain.earned.find(p[1]);
+        const bool both = (a == plain.earned.end()) == (b == plain.earned.end()) && (a == plain.earned.end() || a->second == b->second);
+        check(both, (std::string("the European condition says the same: ") + SET[p[0] - 1].title).c_str());
+    }
     check(plain.hardcore == 0, "hardcore was never asked for");
     ra_command(RA_LIST, 0, 0, nullptr, 0);
     serve();
