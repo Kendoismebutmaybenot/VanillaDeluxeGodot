@@ -70,12 +70,12 @@ int identify(ivec2 tile) {
 	if (rim.a < .99) return 0;
 	vec4 corner = texelFetch(source,tile,0);
 	vec4 end = texelFetch(source,tile+ivec2(15),0);
-	if (corner.a > .99 && distance(end,rim) < .015 &&
-		distance(texelFetch(source,tile+ivec2(15,8),0),rim) < .015 &&
-		distance(texelFetch(source,tile+ivec2(5,8),0),texelFetch(source,tile+ivec2(10,8),0)) < .24) {
-		// The light travels across the brick. Only the bottom and right edges stay dark.
-		if (distance(rim.rgb,vec3(.35,.063,.031)) < .025 && corner.r > .48 && corner.b < .25) return 3;
-		if (distance(rim.rgb,vec3(0,.094,.475)) < .025 && corner.b > .58 && corner.r < .45) return 3;
+	if (corner.a > .99 && end.a > .99 &&
+		distance(texelFetch(source,tile+ivec2(15,12),0),end) < .015 &&
+		distance(texelFetch(source,tile+ivec2(12,15),0),end) < .015) {
+		// Only the lower right corner stays dark through the entire glint animation.
+		if (distance(end.rgb,vec3(.35,.063,.031)) < .025 && corner.r > .40 && corner.r > corner.b+.34) return 3;
+		if (distance(end.rgb,vec3(0,.094,.475)) < .025 && corner.b > .49 && corner.b > corner.r+.26) return 3;
 	}
 	if (corner.a > .01 || end.a > .01) return 0;
 	if (top.r > .64 && top.g > .39 && top.b < .15 && rim.g > .23 && rim.b < .14 &&
