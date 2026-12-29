@@ -60,6 +60,49 @@ static bool sMash, sHostMash, sRivals, sPartners;
 static uint32_t sSeed;
 static int sScene = -1, sSince;
 
+// ---- --jr: a player who stays between two walls (DS pixels) and fights the thing of this kind, with luck. Says when it falls below its floor
+static int sFight[4], sFightAt[3], sFightSeen, sFightLow;      // kind, left, right, floor | x, y of it, x of the player
+static int sFightAt12, sFightTurns;                            // --fight-at: Bowser Jr. with two hits is put to this place (1/4096 pixels) while he stands
+extern "C" int boss_jr(void *address, int put_x, int *x);
+static int sFightX, sFightHurt, sFightWait;                             // --fight-wait: Bowser Jr. with two hits is left alone, the player hangs above him and moves now and then
+static uint32_t fighter(int n) {
+    static StateObject o[1000];
+    static uint32_t held, until;
+    int me = 0, it = 0, vx = 0;
+    bool there = false;
+    for (int i = 0, m = state_objects(o, 1000); i < m; i++) {
+        if (o[i].kind == 21 && !me) me = o[i].x >> 12, sFightAt[2] = me;
+        if (o[i].kind == sFight[0] && sFightWait) sFightHurt = boss_jr((void *) o[i].address, sFightHurt >= 0x60 ? sFightAt12 : 0, &sFightX);
+        if (o[i].kind == sFight[0]) there = true, it = o[i].x >> 12, vx = o[i].vx, sFightAt[0] = it, sFightAt[1] = o[i].y >> 12;
+    }
+    if (there) sFightSeen = n;
+    if (there && sFightAt[1] < sFight[3] - 6) {
+        if (!sFightLow++) printf("LOW turn %d it %.4f %d player %d\n", n, sFightX / 4096.0, sFightAt[1], me);
+    } else if (there) sFightLow = 0;
+    if (sFightWait && there && sFightHurt >= 0x60 && sFightHurt < 0x90) {
+        if (sFightAt12) {
+            if (there && sFightAt[1] > sFight[3] + 30 && !sFightTurns) sFightTurns = n, printf("JUMP turn %d\n", n);
+            hw_place[0] = sFight[1] + 14, hw_place[1] = -sFight[3] - 130, hw_place[2] = 1, hw_place[3] = 100000, hw_place[4] = 4;
+            return 0;
+        }
+        if ((uint32_t) n >= until) until = (uint32_t) n + 60 + rnd(200), hw_place[0] = sFight[1] + (int) rnd((uint32_t) (sFight[2] - sFight[1])), hw_place[1] = -sFight[3] - 130, hw_place[2] = 1, hw_place[3] = 100000, hw_place[4] = 4;
+        return 0;
+    }
+    if ((uint32_t) n >= until) {
+        until = (uint32_t) n + 6 + rnd(26);
+        const int way = it + vx / 0x1000 * 12 - me;
+        held = rnd(5) ? (way > 0 ? PADB_RIGHT : PADB_LEFT) : rnd(3) ? 0 : (way > 0 ? PADB_LEFT : PADB_RIGHT);
+        if (there && abs(way) < 60 ? rnd(3) != 0 : rnd(4) == 0) held |= PADB_B;
+        if (rnd(3) == 0) held |= PADB_Y;
+        if (rnd(7) == 0) held |= PADB_R;
+        if (rnd(9) == 0) held |= PADB_DOWN;
+    }
+    uint32_t b = held;
+    if (me < sFight[1]) b = (b & ~(uint32_t) (PADB_LEFT | PADB_DOWN)) | PADB_RIGHT;
+    if (me > sFight[2]) b = (b & ~(uint32_t) (PADB_RIGHT | PADB_DOWN)) | PADB_LEFT;
+    return b;
+}
+
 static Pads buttons(int n, int open) {         // by the turns of the game: a restart takes a step without a turn
     Pads p = {};
     n = state_turn();
@@ -70,6 +113,7 @@ static Pads buttons(int n, int open) {         // by the turns of the game: a re
         if (t > 200) for (int i = 0; i < 4; i++) p.pad[i] = t % 120 < 5 ? PADB_A : t % 240 / 8 == 8 ? PADB_RIGHT : t % 960 / 8 == 50 ? PADB_UP : t % 960 / 8 == 80 ? PADB_DOWN : 0;
     } else if (state_scene() == 3) {
         for (int i = 0; i < 4; i++) {
+            if (!i && sFight[0]) { p.pad[0] = fighter(n); continue; }
             if (!(i ? sMash : sHostMash)) { p.pad[i] = coop_bot(i); continue; }
             if ((uint32_t) n >= until[i])
                 until[i] = (uint32_t) n + 4 + rnd(40), held[i] = (rnd(4) ? PADB_RIGHT : PADB_LEFT) | (rnd(2) ? PADB_B : 0) | (rnd(2) ? PADB_Y : 0) | (rnd(6) ? 0 : PADB_DOWN) | (rnd(9) ? 0 : PADB_UP) | (i && !rnd(20) ? PADB_START : 0);
@@ -308,6 +352,10 @@ int main(int argc, char **argv) {
         else if (a == "--things") things = true;
         else if (a == "--luck") sRandom = strtoul(next(), nullptr, 0);   // other random buttons
         else if (a == "--entrance") hw_level_override[4] = atoi(next());
+        else if (a == "--power") hw_level_override[3] = atoi(next());
+        else if (a == "--fight-wait") sFightWait = 1;
+        else if (a == "--fight-at") sFightWait = 1, sFightAt12 = (int) (atof(next()) * 4096);
+        else if (a == "--fight") for (int k = 0; k < 4; k++) sFight[k] = atoi(next());   // kind, left, right, floor
         else if (a == "--put") for (int k = 0; k < 10; k++) hw_place[k] = atoi(next());   // two places, see platform.h
         else return fprintf(stderr, "unknown option %s\n", a.c_str()), 1;
     }
@@ -378,6 +426,7 @@ int main(int argc, char **argv) {
             }
             if (state_hash() != want && bad++ < 5) printf("step %d: another state after going back %d steps\n", n, back);
         }
+        if (sFight[0] && (sFightLow > 300 || (sFightSeen && state_turn() - sFightSeen > 60))) { printf("%s turn %d it %d %d player %d\n", sFightLow > 300 ? "STUCK" : "OVER", state_turn(), sFightAt[0], sFightAt[1], sFightAt[2]); break; }
         if (state_scene() != sScene) {
             sScene = state_scene(), sSince = state_turn(), levels += sScene == 3;
             if (verbose) printf("step %d: scene %d\n", n, sScene);

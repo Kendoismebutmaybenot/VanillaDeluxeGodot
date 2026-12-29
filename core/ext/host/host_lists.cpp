@@ -48,6 +48,7 @@ int link_zero_width;
 #pragma comment(linker, "/alternatename:_coop_player_plays=_link_no_plays")
 #pragma comment(linker, "/alternatename:_coop_player_returns=_link_no_plays")
 #pragma comment(linker, "/alternatename:_deluxe_list=_link_no_deluxe")
+#pragma comment(linker, "/alternatename:_coop_voice_list=_link_no_deluxe")
 #pragma comment(linker, "/alternatename:_deluxe_item_kind=_link_no_kind")
 #pragma comment(linker, "/alternatename:_deluxe_box_pixels=_link_no_items")
 #pragma comment(linker, "/alternatename:_state_objects=_link_no_objects")
@@ -612,6 +613,14 @@ static void pack_deluxe(LinkFrame *f) {
     if (int32_t *o = ints(f, "deluxe", n * 3)) memcpy(o, row, n * 12);
 }
 
+// voices: rows of 2, see coop_voice_list. Missing = no Toad said anything.
+static void pack_voices(LinkFrame *f) {
+    int32_t row[8 * 2];
+    const int n = coop_voice_list(row, 8);
+    if (n == 0) return;
+    if (int32_t *o = ints(f, "voices", n * 2)) memcpy(o, row, n * 8);
+}
+
 // classic_new: picture, w, h, first line, lines for every piece in classic_px that the display has not got yet. It counts as arrived
 // when lists with this number or a later one were read (core_get_lists of nsmb_core.cpp keeps them for whoever draws).
 static void pack_pictures(LinkFrame *f) {
@@ -655,6 +664,7 @@ void host_lists_pack(LinkFrame *f, uint32_t want) {
     if (int32_t *o = ints(f, "core", 2)) o[0] = core_left(), o[1] = (int32_t) list_number;
     if (want & LINK_LIST_3D) pack_carry(f), pack_who(f);
     pack_deluxe(f);
+    pack_voices(f);
     if (want & LINK_LIST_WIDE) {
         if (const WideFrame *w = wide_frame()) pack_wide(f, w);
         else if (scene_has_layers) pack_plain_sprites(f);

@@ -778,27 +778,27 @@ struct VoiceOfThisPlayer {
         mKept = gSoundCharacterIndex;
         if (coop_campaign()) gSoundCharacterIndex = brother;
     }
-    ~VoiceOfThisPlayer() { gSoundCharacterIndex = mKept; }
+    ~VoiceOfThisPlayer() { gSoundCharacterIndex = mKept; coop_voice_pitch = 0; }
 };
 
 void SlotPlayerState::StartSoundUnlessRunning(u32 soundId, Vector *position) {
     VoiceOfThisPlayer voice(mTableSetIndex);
-    StartSoundIdUnlessRunning(soundId, position);
+    if (!coop_voice(mOwnerSlot, soundId)) StartSoundIdUnlessRunning(soundId, position);
 }
 
 void SlotPlayerState::StartSoundUnlessRunningWithVolume(u32 soundId, Vector *position, s32 volume) {
     VoiceOfThisPlayer voice(mTableSetIndex);
-    StartSoundIdUnlessRunningWithVolume(soundId, position, volume);
+    if (!coop_voice(mOwnerSlot, soundId)) StartSoundIdUnlessRunningWithVolume(soundId, position, volume);
 }
 
 void SlotPlayerState::StartSoundStacked(u32 soundId, Vector *position) {
     VoiceOfThisPlayer voice(mTableSetIndex);
-    StartSoundIdStacked(soundId, position);
+    if (!coop_voice(mOwnerSlot, soundId)) StartSoundIdStacked(soundId, position);
 }
 
 void SlotPlayerState::StartSoundStackedWithVolume(u32 soundId, Vector *position, s32 volume) {
     VoiceOfThisPlayer voice(mTableSetIndex);
-    StartSoundIdStackedWithVolume(soundId, position, volume);
+    if (!coop_voice(mOwnerSlot, soundId)) StartSoundIdStackedWithVolume(soundId, position, volume);
 }
 
 void SlotPlayerState::StopSoundById(u32 soundId) {

@@ -28,6 +28,7 @@
 #include "main/course_table.h"
 #include "main/display_and_geometry_init.h"
 #include "main/main_oam_entries.h"
+#include "ov000/tile_contact.h"
 #include "main/process_lists.h"
 #include "ov000/world_object.h"
 #include "main/save_blocks.h"
@@ -630,11 +631,13 @@ static void create_early(s32 left, s32 right) {
 // that is in plain sight: they popped up there. So the pass draws them farther outside, and they come in a little faster until they are where
 // the game has them. Only in the 3D styles, because the original ones show the picture of the DS in the middle. And only the picture: nobody can be out there, and everything here is taken back after the pass.
 extern "C" int wide_in_pass(void) { return sPass; }
+static BOOL wide_in_wall(s32 x, s32 y) { return GetTileBitsAtWrappedPos(x, y, 0x08990000) != 0; }  // as IsSolidOrInsideAnyBounds
 extern "C" void koopa_jr_fly_on(Process *owner);  // Bowser Jr. after the fight in a tower: the game hides him as soon as he is outside of its picture
 static s32 from_outside(const Process *owner, s32 slot) {
     enum { TURNS = 84, FAR = 100 };
     const s32 kind = owner->mKindNumber;
     if (kind != PROCESS_KIND_HOJIRO && kind != PROCESS_KIND_PUKUPUKU && kind != PROCESS_KIND_KILLER && kind != 0x27) return 0;
+    if (kind == PROCESS_KIND_KILLER && (owner->mCreationParam & 15) <= 1) return 0;  // out of a cannon, and the cannon can be seen: it is there that it begins
     const s32 x = ((const WorldObject *) owner)->mPos.x;
     Arrival *a = NULL, *oldest = &sKept.arrival[0];
     for (Arrival &e : sKept.arrival) {
@@ -745,6 +748,10 @@ extern "C" void wide_draw_pass(void) {  // hook: right before the game draws
         if (wide_only_lists && coop_campaign()) coop_show_floating(owner);
         if (wide_only_lists && level && left + right != 0 && (owner->mId & EARLY_ID) == 0)
             if (const s32 out = from_outside(owner, gCurrentSlot)) ((WorldObject *) owner)->mPos.x += out;
+        if (wide_only_lists && level && owner->mKindNumber == PROCESS_KIND_IRON_BALL) {  // they start inside a wall, which the DS has outside of its picture
+            Vector &ball = ((WorldObject *) owner)->mPos;
+            if (wide_in_wall(ball.x, ball.y + 0x8000)) ball.z -= 0x30000;                // behind it until they have rolled out
+        }
         note_object(side, owner, owner->TryPassDrawGate() != 0);
         draw_wider(owner, draw, left, right);
         wide_level_sprites(0);

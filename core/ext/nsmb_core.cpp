@@ -570,6 +570,8 @@ void core_state_load(void *, const void *const *args, Var &ret) {
 void core_set_muted(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~1u) | (gd::to_bool(args[0]) ? 1 : 0); }
 // true: the display plays the sounds of the Deluxe suits itself (list "deluxe"), the core leaves its own away
 void core_set_suit_sounds(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~2u) | (gd::to_bool(args[0]) ? 2 : 0); }
+// true: the display has the voices of the Toads (list "voices")
+void core_set_toad_voices(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~64u) | (gd::to_bool(args[0]) ? 64 : 0); }
 // Cheats: the bits of deluxe.h. They count from the next step on
 void core_set_cheats(void *, const void *const *args, Var &) { game.wish.muted = (game.wish.muted & ~(15u << 2)) | ((uint32_t) gd::to_int(args[0]) & 15) << 2; }
 // set_sound_levels(music, effects): 0..10
@@ -647,6 +649,7 @@ const gd::MethodDef core_methods[] = {
     {"achieve_message", core_achieve_message, 0, {}, STRING},   // JSON, "" = no more
     {"set_muted", core_set_muted, 1, {BOOL}, NIL},
     {"set_suit_sounds", core_set_suit_sounds, 1, {BOOL}, NIL},
+    {"set_toad_voices", core_set_toad_voices, 1, {BOOL}, NIL},
     {"set_cheats", core_set_cheats, 1, {INT}, NIL},
     {"set_sound_levels", core_set_sound_levels, 2, {INT, INT}, NIL},
     {"open_sound", core_open_sound, 0, {}, BOOL},      // after load_rom

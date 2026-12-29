@@ -5470,7 +5470,7 @@ BOOL SlotPlayer::AdvanceGoalPutonCapSecondPart() {
     }
     if (mOwnerSlot == gCurrentSlot) {
         if (DoesAnimationReachFrame(0x29) != 0) {
-            StartSoundIdStacked(gAnimationSoundIds[mTableSetIndex], NULL);
+            StartSoundStacked(gAnimationSoundIds[mTableSetIndex], NULL);  // PORT: with the voice of this player
         }
     }
     return IsAnimationAtEnd();
@@ -5485,7 +5485,7 @@ BOOL SlotPlayer::AdvanceGoalPutonCapFirstPart() {
     }
     if (mOwnerSlot == gCurrentSlot) {
         if (DoesAnimationReachFrame(0x29) != 0) {
-            StartSoundIdStacked(gAnimationSoundIds[mTableSetIndex], NULL);
+            StartSoundStacked(gAnimationSoundIds[mTableSetIndex], NULL);  // PORT: with the voice of this player
         }
     }
     if (DoesAnimationReachFrame(0x3b) == 0) {
@@ -5497,7 +5497,7 @@ BOOL SlotPlayer::AdvanceGoalPutonCapFirstPart() {
 
 void SlotPlayer::StartBigGoalAnimationAndSound() {
     StartAnm(PLAYER_ANIMATION_BIG_GOAL, 0, 0, 0x1000, 0);
-    StartSoundIdStacked(gAnimationSoundIds[mTableSetIndex], NULL);
+    StartSoundStacked(gAnimationSoundIds[mTableSetIndex], NULL);  // PORT: with the voice of this player
 }
 
 BOOL SlotPlayer::IsBigGoalAnimationAtEndWrapper() {
@@ -5506,12 +5506,12 @@ BOOL SlotPlayer::IsBigGoalAnimationAtEndWrapper() {
 
 void SlotPlayer::StartBossKeyGetAnimationAndSound() {
     StartAnm(PLAYER_ANIMATION_BOSS_KEY_GET, 0, 0, 0x1000, 0);
-    StartSoundIdStacked(gAnimationSoundIds[mTableSetIndex], NULL);
+    StartSoundStacked(gAnimationSoundIds[mTableSetIndex], NULL);  // PORT: with the voice of this player
 }
 
 void SlotPlayer::StartJrCrearAnimationAndSound() {
     StartAnm(PLAYER_ANIMATION_JR_CREAR, 0, 0, 0x1000, 0);
-    StartSoundIdStacked(gAnimationSoundIds[mTableSetIndex], NULL);
+    StartSoundStacked(gAnimationSoundIds[mTableSetIndex], NULL);  // PORT: with the voice of this player
 }
 
 void SlotPlayer::StartMFallWaitAnimation() {
@@ -17481,6 +17481,7 @@ BOOL SlotPlayer::AdvanceOnExecute() {
     mPathProgressTracker.RefreshSlotProgress();
     coop_after_player(this);  // PORT: coop
     deluxe_step(mOwnerSlot);  // PORT: Deluxe mode
+    if (mOwnerSlot == 0) coop_voice_step();
     cheats_step(this);  // PORT: cheats
     return TRUE;
 }
@@ -17557,6 +17558,7 @@ void SlotPlayer::DrawModelWithViewFlag() {
 
 void SlotPlayer::DrawModel(BOOL drawFlag) {
     hw_paint = !coop_campaign() ? solo_look : mOwnerSlot >= 2 ? mOwnerSlot - 1 : 0;  // PORT: coop, players 3 and 4 have other colours
+    coop_toad_in_shell = mAnimationIndex == PLAYER_ANIMATION_SHELL_IN;  // PORT: a Toad
     if (mPaletteRow == 1) hw_paint |= deluxe_power(mOwnerSlot) << 2;  // PORT: Deluxe mode, cap and shirt of the suit in place of the fire suit
     mCharacterModel.Draw(&gScratchMatrix, &gDrawModelScale, mPaletteRow, drawFlag,
                          (u16) ((mDiffuseColor.mChannels[0] >> 8) | ((mDiffuseColor.mChannels[1] >> 8) << 5) |

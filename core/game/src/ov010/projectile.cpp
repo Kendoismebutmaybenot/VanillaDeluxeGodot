@@ -393,6 +393,12 @@ void Projectile::SetupSlotKind() {
 }
 
 void Projectile::CreateEmittersAndRemove() {
+    if (BALL_IS_PLAYERS(mKind) && deluxe_ball_colour(BALL_SLOT(mKind)) != 0) {  // PORT: an ice ball bursts like a small snowball, not like fire
+        CreateEmitterAt(0x79, &mPos);
+        CreateEmitterAt(0x7a, &mPos);
+        RemoveFromPool();
+        return;
+    }
     CreateEmitterAt(0xac, &mPos);
     CreateEmitterAt(0xad, &mPos);
     RemoveFromPool();

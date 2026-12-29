@@ -131,8 +131,8 @@ void deluxe_item_stored(void *item, int slot) {
 int deluxe_takes_r(void) { return deluxe_on; }
 
 void deluxe_one_up(int slot) {
-    SlotPlayer *p = deluxe_on && slot >= 0 && slot < 2 ? GetObjectBySlot(slot) : NULL;      // the Toads have no voices in this game
-    if (p != NULL) StartSoundIdStacked(p->mTableSetIndex ? SE_VOC_LU_WIN : SE_VOC_MA_WIN, &p->mPos);
+    SlotPlayer *p = deluxe_on && slot >= 0 && slot < SLOTS ? GetObjectBySlot(slot) : NULL;
+    if (p != NULL) p->StartSoundStacked(p->mTableSetIndex ? SE_VOC_LU_WIN : SE_VOC_MA_WIN, &p->mPos);
 }
 
 // Spin jump and spin in the air, as in New Super Mario Bros. U with R. The jump is the original's own from the whirling platforms,

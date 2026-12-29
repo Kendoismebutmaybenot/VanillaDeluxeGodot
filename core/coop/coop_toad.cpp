@@ -16,12 +16,22 @@
 #include "geometry_flush_and_node_opcodes.h"
 #include "linked_list_ops.h"
 
+int coop_toad_in_shell;  // slot_player.cpp: he is inside his shell, nothing of himself is seen
+
 namespace {
 #include "toad_shape.inl"
 
 enum { NOTHING, BODY, HEAD, HEAD_DONE };
 enum { OUTFIT_USUAL, OUTFIT_FIRE, FIXED = 8, IN_OUTFIT = 5, ALL = FIXED + 5 * IN_OUTFIT, HEAD_SCALE = 4 };  // the heads in toad_shape.inl are four times as small
 const s32 kSize[2] = {0x99a, 0xb16};  // 0.6 and 0.693
+const s32 kSizeMega = 0xb99, kHeadMega = 0xe3d;  // 0.725 and 0.89: as large as a house the usual one looks like a head without a body
+const s32 kShell = 0xc00;                        // the shell of a brother hid the arms and reached into the ground
+
+s32 grown(s32 scale) {      // 0 = as large as ever, 0x1000 = Mega. In between while he grows
+    const s32 t = (scale - 0x1400) * 0x1000 / (0x3000 - 0x1400);
+    return t < 0 ? 0 : t > 0x1000 ? 0x1000 : t;
+}
+s32 between(s32 a, s32 b, s32 t) { return a + ((b - a) * t >> 12); }
 
 struct { s32 part, small, who, outfit, unscale; } sNow;
 
@@ -80,7 +90,8 @@ void coop_toad_draw(CharacterModel *model, Vector *scale, u32 paletteRow, BOOL h
     ModelRender *body = model->mModelSets[model->mBodyIndex].mBodyModel;
     ModelRender *part = model->mModelSets[model->mBodyIndex].mPartModels[model->mPartIndex];
     const u32 flags = body->mRenderObject.mFlag;
-    const s32 size = kSize[model->mBodyIndex], back = (0x1000 << 12) / size;
+    const s32 mega = grown(scale->x);
+    const s32 size = between(kSize[model->mBodyIndex], kSizeMega, mega), back = (0x1000 << 12) / size;
 
     NNS_G3dGeFlushBuffer();
     hw_quiet = 1;
@@ -108,7 +119,7 @@ void coop_toad_draw(CharacterModel *model, Vector *scale, u32 paletteRow, BOOL h
 
     // The head is as large as the brothers', and hangs on its bone without the place Luigi's has in his own model
     body->TryRestoreNodeMatrix(15);
-    scale_by(back);
+    scale_by(MUL_FIXED12_ROUNDED(back, between(0x1000, kHeadMega, mega)));
     const NNSG3dResDict *nodes = part->GetNodeDict();
     const NNSG3dResDictEntryHeader *entry = PTR_AT(NNSG3dResDictEntryHeader, nodes, nodes->mOfsEntry);
     const u16 *record = PTR_AT(u16, nodes, entry->mUnk_04);
@@ -134,7 +145,7 @@ void coop_toad_draw(CharacterModel *model, Vector *scale, u32 paletteRow, BOOL h
     }
     if ((u8) (model->mDrawFlags & CHARACTER_MODEL_DRAW_FLAG_SHELL) != 0) {
         op1(0x14, 30);
-        scale_by(back);
+        scale_by(MUL_FIXED12_ROUNDED(back, coop_toad_in_shell ? 0x1000 : kShell));  // lying alone it is as large as the rules have it
         model->mShellModel.Draw(hidden, paletteRow, diffuse, ambient, shine);
     }
 }

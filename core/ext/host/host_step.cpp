@@ -16,6 +16,7 @@
 #include <windows.h>
 
 extern "C" int deluxe_quiet;
+extern "C" int toad_quiet;
 extern "C" int cheats_on;
 static uint32_t steps;
 
@@ -36,6 +37,7 @@ void host_sound(uint32_t muted) {
     snd_muted = muted & 1;
     deluxe_quiet = muted >> 1 & 1;
     cheats_on = muted >> 2 & 15;
+    toad_quiet = muted >> 6 & 1;
     sound_levels(10 - (int) (muted >> 8 & 255), 10 - (int) (muted >> 16 & 255));
 }
 

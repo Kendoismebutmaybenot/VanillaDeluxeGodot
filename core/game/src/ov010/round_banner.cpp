@@ -266,6 +266,7 @@ void RoundBanner::InitSlideIn() {
     } else {
         mOamSourceEntry = gSlideInOamSourceEntryByVariant[mVariant];
         UploadSlotFileToMainObjVram(gSlideInFileIdByVariant[mVariant], 0);
+        coop_toad_banner((void *) HW_ADDR(0x6400000));  // PORT: "Toad Clear"
     }
 }
 

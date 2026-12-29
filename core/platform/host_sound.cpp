@@ -10,6 +10,8 @@
 extern "C" int sound_owner(const void *record);
 extern "C" int deluxe_quiet;
 int deluxe_quiet;  // see deluxe.h. Here because it is not in the game's saves
+extern "C" int toad_quiet;
+int toad_quiet;    // see coop.h, the same
 extern "C" int cheats_on;
 int cheats_on;     // the same
 

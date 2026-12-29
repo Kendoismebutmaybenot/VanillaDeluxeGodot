@@ -4,6 +4,7 @@
 #include "types.h"
 #include "sound_archive_load.h"
 #include "sound_archive_item_loading.h"
+#include "main/sound_ids.h"
 
 enum { MARIO = 47, LUIGI = 48, MARIO_COMMON = 51, LUIGI_COMMON = 52 };  // groups of the sound archive
 
@@ -20,4 +21,49 @@ int coop_voices(void) {
     BOOL all = TRUE;
     for (s32 set : kSets) all &= NNS_SndArcLoadGroup(set, sVoices) != 0;  // what is there already is only connected again
     return all;
+}
+
+// ---------------------------------------------------------------- the Toads
+// Nobody recorded a Toad for this game. With the player's own Wii U files the display has their voices (scripts/core/suit_voice.gd),
+// else a Toad has the voice of a brother, but higher.
+int coop_voice_pitch;
+
+enum Voice { NONE, JUMP, JUMP_HIGH, WALL_JUMP, GOAL, SHOCK, BURNS, LETS_GO, CLIMBS, SLIPS, HOLDS, CANNON, ONLY_HIGHER };
+static const struct { uint16_t mario, luigi; uint8_t voice; } kVoices[] = {
+    {SE_VOC_MA_THROW, SE_VOC_LU_THROW, JUMP}, {SE_VOC_MA_THROW_1, SE_VOC_LU_THROW_1, JUMP}, {SE_VOC_MA_JUMP_03, SE_VOC_LU_JUMP_03, JUMP_HIGH},
+    {SE_PLY_KABE_KICK, SE_PLY_KABE_KICK_L, WALL_JUMP}, {SE_PLY_KABE_KICK_1, SE_PLY_KABE_KICK_L_1, WALL_JUMP}, {SE_PLY_KABE_KICK_2, SE_PLY_KABE_KICK_L_2, WALL_JUMP},
+    {SE_VOC_MA_WIN, SE_VOC_LU_WIN, GOAL}, {SE_VOC_BIRI, SE_VOC_BIRI_L, SHOCK}, {SE_PLY_BURN_DOWN, SE_PLY_BURN_DOWN_L, BURNS}, {SE_VOC_MA_WOOO, SE_VOC_LU_WOOO, LETS_GO},
+    {SE_VOC_MA_CLIMB, SE_VOC_LU_CLIMB, CLIMBS}, {SE_VOC_MA_HOH, SE_VOC_LU_HOH, SLIPS}, {SE_VOC_MA_DANGLE, SE_VOC_LU_DANGLE, HOLDS},
+    {SE_PLY_CANNON_SHOT, SE_PLY_CANNON_SHOT_L, CANNON}, {SE_VOC_MA_OTOTO, SE_VOC_LU_OTOTO, ONLY_HIGHER}, {SE_PLY_CHANGE_BIGGEST, SE_PLY_CHANGE_BIGGEST_L, ONLY_HIGHER},
+    {SE_VOC_MA_BURIED_IN_SNOW, SE_VOC_LU_BURIED_IN_SNOW, ONLY_HIGHER}, {SE_VOC_BAKU_EATEN, SE_VOC_BAKU_EATEN_L, ONLY_HIGHER}};
+enum { TOLD = 8, FRESH = 30 };
+static struct { u32 steps; s32 next; struct { s32 what; u32 step; } told[TOLD]; } sTold;
+
+static s32 toad_of(int slot) { return !coop_campaign() ? solo_look : slot >= 2 ? slot - 1 : 0; }   // as the picture has it, see SlotPlayer::Draw
+
+void coop_voice_step(void) { sTold.steps++; }
+
+int coop_voice(int slot, uint32_t sound) {
+    coop_voice_pitch = 0;
+    const s32 toad = toad_of(slot);
+    if (toad == 0) return 0;
+    s32 voice = NONE;
+    for (auto &v : kVoices)
+        if (v.mario == sound || v.luigi == sound) voice = v.voice;
+    if (voice == NONE) return 0;
+    if (voice != ONLY_HIGHER) {
+        sTold.told[sTold.next].what = voice | toad << 8 | slot << 16;
+        sTold.told[sTold.next].step = sTold.steps;
+        sTold.next = (sTold.next + 1) % TOLD;
+        if (toad_quiet) return 1;
+    }
+    coop_voice_pitch = toad == 1 ? 5 * 64 : 4 * 64;
+    return 0;
+}
+
+int coop_voice_list(int32_t *out, int max) {
+    int n = 0;
+    for (auto &t : sTold.told)
+        if (t.what != 0 && sTold.steps - t.step < FRESH && n < max) out[n * 2] = t.what, out[n * 2 + 1] = (s32) (sTold.steps - t.step), n++;
+    return n;
 }

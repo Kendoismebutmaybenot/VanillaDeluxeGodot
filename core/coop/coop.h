@@ -104,6 +104,11 @@ void coop_music_step(void);
 void coop_music_beat(void);
 int coop_voices(void);            // loads the voices of both brothers. 0 = not in co-op
 void coop_voices_reset(void);     // the console starts anew: nothing is loaded
+int coop_voice(int slot, uint32_t sound);   // a player is about to make this sound. 1 = he is a Toad, and the display has his own voice for it
+extern int coop_voice_pitch;      // so much higher is the next sound, in 1/64 of a half tone: the DS has no voice for a Toad, a brother's stands in
+void coop_voice_step(void);       // once per step
+int coop_voice_list(int32_t *out, int max);   // rows of 2 for the display: voice | Toad << 8 | slot << 16, steps ago
+extern int toad_quiet;            // per PC, not part of the game: the display plays the voices of the Toads
 int coop_campaign(void);          // 1 while several play the campaign
 uint32_t coop_buttons(uint32_t player);
 int coop_touch(uint32_t player, void *record);  // fills the touch part of a SharedRecord
@@ -114,6 +119,8 @@ int coop_rules_slots(void);       // number of players for rules that differ in 
 int coop_limit_slots(int slot);   // bits of the players whose camera gets a limit that is set for this one
 int coop_purse(int slot);         // whose lives, coins and score
 void *coop_zone_player(int which, int zone);  // things that know two players: 0 = the first of them, 1 = the second
+extern int coop_toad_in_shell;      // the player that is drawn now lies inside his blue shell (coop_toad.cpp)
+void coop_toad_banner(void *tiles); // the banner of the goal was put into the memory of the sprites: with the name of a Toad if he took the flag
 extern int solo_look;               // the campaign alone: 0 = one of the brothers, 1 = Yellow Toad, 2 = Blue Toad (sys_start.cpp)
 extern int hw_paint;                // the 3D pictures: 1 = this is player 3, 2 = player 4 (core/hw/hw.h, coop_toad.cpp)
 int coop_view_of(int slot);         // whose view shows this player: with one picture for all the first one's

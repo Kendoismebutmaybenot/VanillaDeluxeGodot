@@ -615,6 +615,11 @@ BOOL KoopaJr::IsFirstProbeZeroOrSecondNonzero(const TileBoundsRecord *tileBounds
     if (GetTileValueAtFixedPos(probeX, mPos.y + tileBoundsRecord->mSecond - 0x4000) == 0) {
         return TRUE;
     }
+    // PORT: the jump begins at a whole pixel, up to one pixel left of here. At 392.5 to 393 in the tower of World 2 he came down beside the platform
+    // and was gone in the sand, and nobody could go on. Every jump that ended on the ground is as it was
+    if (GetTileValueAtFixedPos(probeX - (mPos.x & 0xfff), mPos.y + tileBoundsRecord->mSecond - 0x4000) == 0) {
+        return TRUE;
+    }
     return GetTileValueAtFixedPos(probeX, mPos.y + tileBoundsRecord->mSecond + 0x8000) != 0;
 }
 
