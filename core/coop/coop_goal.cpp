@@ -3,7 +3,8 @@
 //
 // The original stops everybody else as soon as one has the flag. The scene of the first one (SlotPlayer::AdvanceGoalPole) goes on
 // as it is, with its times, its music and its points. The others play on beside it: they can come to the pole until the first one
-// runs home, get the points for their own height, and stand and run beside him.
+// runs home, get the points for their own height, and stand and run beside him. He holds on to the pole for them for a while: then they
+// come down together with the flag.
 #include "coop.h"
 #include "visit.h"
 #include "platform.h"
@@ -105,6 +106,7 @@ enum {
     FAR_BEHIND = 40 * PIXEL,
     NEAR_POLE = 256 * PIXEL, // each with his own picture: only who is near plays on
     PIPE_WAIT = 90,          // steps the first one waits in the pipe for the others
+    POLE_WAIT = 180,         // steps he holds on to the pole for them, when they are near
 };
 enum {  // mActionFuncStep of AdvanceCoopGoal
     GOAL_BEGIN = 0,
@@ -128,6 +130,7 @@ static struct {
     s32 broken;           // a Mega Mario has knocked it away
     s32 x, bottom, top;   // the pole
     s32 count;            // how many took hold of it after him
+    s32 waited;           // steps he has held on for the others
     struct {
         s32 plays;        // goes on playing
         s32 rank;         // 1 = the next one at the pole, 0 = he did not come in time
@@ -161,6 +164,20 @@ int coop_goal_begin(int first, int32_t x, int32_t bottom, int32_t top, int broke
         if (!sGoal.of[i].plays) p->TryEnterInertAction(1);
     }
     return 1;
+}
+
+// The first one holds the pole: 1 = he does not slide down yet, somebody is still on the way. The flag comes down with him.
+int coop_goal_waits(int slot) {
+    if (!coop_campaign() || coop_rules.alone || !sGoal.on || sGoal.broken || slot != sGoal.first || sGoal.waited >= POLE_WAIT) return 0;
+    for (s32 i = 0; i < coop_players; i++) {
+        SlotPlayer *p = GetObjectBySlot(i);
+        if (i == slot || p == NULL || !sGoal.of[i].plays || sGoal.of[i].rank != 0 || visit_rival(i) || !coop_player_plays(p) || p->mPower == SLOT_PLAYER_STATE_POWER_GIANT) continue;
+        const s32 away = p->mPos.x - sGoal.x;
+        if (away > NEAR_POLE || away < -NEAR_POLE) continue;
+        sGoal.waited++;
+        return 1;
+    }
+    return 0;
 }
 
 // Which picture of points hangs at the pole for this player, 0 = none
@@ -258,6 +275,7 @@ BOOL SlotPlayer::AdvanceCoopGoal(s32 unused) {
     const s32 at = first != NULL && first->mActionFunc == &SlotPlayer::AdvanceGoalPole ? first->mActionFuncStep : 0;
     switch (mActionFuncStep) {
         case GOAL_HOLD:
+            if (at != 0 && at <= SLOT_PLAYER_POLE_STEP_ANIMATION_END) break;  // all together
             if (IsAnimationAtEndWrapper() != 0) {
                 mActionFuncStep++;
                 StartTreePose();

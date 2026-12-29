@@ -16,6 +16,7 @@
 //   --camera W FILE    where the picture W DS pixels wide stands after every step
 //   --lives STEP N     so many lives from this step on (several times)
 //   --put X Y FROM TO  holds the first player at this place of the level (DS pixels) during these steps of the level
+//   --put-speed N      pixels a step on the way there
 //   --hash-log FILE    the parts of coop_hash() after every step, for comparing two cores or two runs
 //   --log EVERY        prints the players
 //   --objects STEP     prints the running objects after that step
@@ -367,6 +368,7 @@ int main(int argc, char **argv) {
         else if (a == "--find") for (char *w = strtok((char *) next(), ","); w; w = strtok(nullptr, ",")) sFind.push_back(atoi(w));  // every object of these kinds when it appears
         else if (a == "--ds-dump") dumpAt = atoi(next()), dumpPath = next(), ds_heap_wanted = 1;   // the 4 MB of the DS at this step, 0xEE where nothing is known
         else if (a == "--numbers") numbersAt = atoi(next());
+        else if (a == "--put-speed") hw_place[4] = atoi(next());
         else if (a == "--level") for (int k = 0; k < 3; k++) hw_level_override[k] = atoi(next());
         else if (a == "--kept") hw_level_override[3] = 1 | atoi(next()) << 8;   // the item player 1 has in the box, with --level: 5 = Mega Mushroom
         else if (a == "--beat") coop_hash_beat = 1;                  // what the enemies hop to is compared too

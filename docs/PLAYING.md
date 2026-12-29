@@ -150,7 +150,7 @@ Options, **Save Data**, **Import**, or drop the file on the window. It reads `.s
 | F5 / F7 | Quick save state: keep / load |
 | F8 | The next style: Original, Original Widescreen, Original + New UI, Hybrid, Wii U, Deluxe |
 | F1 | Report a bug: type what happened, press Enter |
-| F2 | In the main menu, when it says that a new version is out: its page |
+| F2 | In the main menu, when it says that a new version is out: put it in |
 | F11 or Alt + Enter | Full screen and back |
 | Mouse | The stylus |
 
@@ -173,7 +173,8 @@ A new version of the game uses the same folder, so your progress stays. Delete t
 - The game starts in the style Original, F8 goes to the others. Deluxe: on a PC without a graphics card of its own it can still be slow.
 - Controllers were tested with simulated devices only.
 - **Discord:** while you play, your friends there see the world, the level and who plays, and can join your room. Options, Game, **Discord Status** switches it off.
-- **New versions:** at the start the game asks GitHub once which version is the newest, and the main menu says so. Nothing else is sent, nothing is downloaded. Options, Game, **New Versions** switches it off.
+- **New versions:** at the start the game asks GitHub once which version is the newest, and the main menu says so. Nothing else is sent, and nothing is loaded before you say yes. Options, Game, **New Versions** switches it off.
+- **Update Now** loads the new version from the release page, compares it with the checksum GitHub gives, changes the files of the game and starts it again. The version before lies in the folder `previous version` until the new one stands in its menu. If a file cannot be changed, everything stays as it was. It needs a folder that can be written, so not `C:\Program Files`: there the page opens instead.
 - The first use of Deluxe graphics takes longer, because the graphics driver prepares everything once.
 
 ## When something goes wrong

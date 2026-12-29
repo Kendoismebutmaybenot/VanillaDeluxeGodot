@@ -33,7 +33,9 @@ In the minigames for several players every DS also sends what only it knows: its
 | Map | both can walk | only player 1 |
 
 - A lost player floats beside the other one and comes back with a jump button, or by himself after 5 seconds. The level is lost when both are gone. With no life left he stays away until somebody gets a 1-Up.
-- One takes the flag: the others can still reach it, and get their points (`core/coop/coop_goal.cpp`).
+- One picture for all: who is outside the wide picture (52 dots beside that of the DS, or far above or below) for 1.5 seconds floats back to the others. Up to 1.0.93 it was the narrow picture and 0.75 seconds: people disappeared while one saw them.
+- One takes the flag: the others can still reach it, and get their points (`core/coop/coop_goal.cpp`). He holds on to the pole for those who are near, 3 seconds at most (`POLE_WAIT`), then they come down together with the flag. Wish of TeyMax51 (#39).
+- Somebody jumps on the head of another: that one is pressed together for a moment (`coop_squash`), only in the picture. Wish of TeyMax51 (#38).
 - One goes into a pipe: the world does not stop, the others have 90 steps to come after, then they are taken along. With a camera each, pipes work as before.
 - A door takes everybody.
 - `CoopRules.alone` = the flag and the pipes as up to 1.0.5. Only for recordings made with it.

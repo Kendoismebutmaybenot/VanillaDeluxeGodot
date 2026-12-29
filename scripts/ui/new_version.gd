@@ -1,15 +1,18 @@
 class_name NewVersion
 extends Node
-## Asks GitHub once at the start which version is the newest. When it is newer than this one, the main menu says so, and F2 opens its page.
-## Nothing is sent but the question, nothing is downloaded. Options, Game, New Versions switches it off. Without an answer nothing happens.
+## Asks GitHub once at the start which version is the newest. When it is newer than this one, the main menu asks whether it should be put in
+## (Updater), and says so until then. F2 asks again. Nothing is sent but the question, and nothing is loaded before the player says yes.
+## Options, Game, New Versions switches it off. Without an answer nothing happens.
 
 const ADDRESS := "https://api.github.com/repos/seiiimy/VanillaDeluxeGodot/releases/latest"
 const PAGE := "https://github.com/seiiimy/VanillaDeluxeGodot/releases/latest"
 
 static var found := ""         # the newer version, "" = none
+static var release := {}       # what GitHub said about it
 static var opened := 0         # for tests
 
 var said := Callable()         # gets the version when there is one
+var _address := ADDRESS
 
 
 static func here() -> String: return str(ProjectSettings.get_setting("application/config/version", ""))
@@ -35,7 +38,11 @@ static func _numbers(v: String) -> Array[int]:
 
 
 func _ready() -> void:
-	if DisplayServer.get_name() == "headless" or OS.get_environment("VD_LEAD") != "" or UiSettings.num("newver") == 0: return       # tests ask nobody
+	var test := OS.get_environment("VD_UPDATE_TEST")      # a server on this PC and nothing else
+	if test.begins_with("http://127.0.0.1:"):
+		_address = test + "/latest"
+		Updater.home = test + "/"
+	elif DisplayServer.get_name() == "headless" or OS.get_environment("VD_LEAD") != "" or UiSettings.num("newver") == 0: return       # tests ask nobody
 	ask()
 
 
@@ -46,7 +53,7 @@ func ask() -> void:
 		http.queue_free()
 		if result == HTTPRequest.RESULT_SUCCESS and code == 200: answer(body.get_string_from_utf8()))
 	add_child(http)
-	if http.request(ADDRESS, ["Accept: application/vnd.github+json", "User-Agent: VanillaDeluxe"]) != OK: http.queue_free()
+	if http.request(_address, ["Accept: application/vnd.github+json", "User-Agent: VanillaDeluxe"]) != OK: http.queue_free()
 
 
 func answer(text: String) -> void:
@@ -55,6 +62,7 @@ func answer(text: String) -> void:
 	var v: String = d.tag_name.trim_prefix("v")
 	if v.length() > 12 or not newer(v, here()): return
 	found = v
+	release = d
 	if said.is_valid(): said.call(v)
 
 

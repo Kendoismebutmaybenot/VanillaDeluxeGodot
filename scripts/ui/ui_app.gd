@@ -119,6 +119,9 @@ func _begin() -> void:
 		SaveVault.folder = "user://test_saves"       # a test core never touches the player's saves
 	first_screen()
 	if RomCheck.remembered(): open_play.ask_again()
+	if Updater.is_fresh():               # the first start of a new version: when it stands here, the one before is not needed any more
+		toast(UiText.t("update.done") % NewVersion.here().get_slice(" ", 0), 8.0)
+	get_tree().create_timer(6.0).timeout.connect(func() -> void: Updater.tidy())
 	var asks := NewVersion.new()
 	asks.said = _new_version
 	add_child(asks)
@@ -129,8 +132,49 @@ func _begin() -> void:
 
 
 func _new_version(v: String) -> void:
+	if top() is MainMenu:
+		top()._build()
+		if str(UiSettings.values.told) != v:      # asked once for each version. The button in the menu stays
+			UiSettings.values.told = v
+			UiSettings.save_file()
+			ask_update()
+			return
 	if view.game == null or at_title(): toast(UiText.t("new.toast") % v, 12.0)
-	if top() is MainMenu: top()._build()
+
+
+## A new version is out: shall the game put it in? Where it cannot, its page opens.
+func ask_update() -> void:
+	if NewVersion.found == "" or top() is AskScreen: return
+	if Updater.why_not() != "" or Updater.pick(NewVersion.release).is_empty():
+		NewVersion.open()
+		return
+	var q := AskScreen.choose(UiText.t("update.ask") % [NewVersion.found, NewVersion.here().get_slice(" ", 0), roundi(Updater.pick(NewVersion.release).size / 1000000.0)], [
+		[UiText.t("update.now"), Color8(70, 180, 40), func() -> void:
+			end_title()
+			push(UpdateScreen.make(NewVersion.release))],
+		[UiText.t("update.what"), Color8(40, 120, 220), NewVersion.open],
+		[UiText.t("style.wiiu.later"), Color8(90, 90, 100), Callable()]], 2, UiText.t("new.button") % NewVersion.found)
+	q.first = 0
+	push(q)
+
+
+var restart_call := Callable()             # tests end nothing
+
+## The files of the new version take the places of these, then the game ends and starts again. Everything that has to be read or written happens
+## before. "" = done, else the file that could not be changed: then all is as it was.
+func install(work: Updater) -> String:
+	UiSettings.save_file()
+	open_play.closed()
+	if view.game: view.game.stop()
+	await cheevos.finish(3.0)
+	var stuck := work.swap()
+	if stuck != "": return stuck
+	if restart_call.is_valid():
+		restart_call.call()
+		return ""
+	OS.set_restart_on_exit(true, OS.get_cmdline_args())
+	get_tree().quit()
+	return ""
 
 
 ## The mouse pointer is a hand, as a real system pointer, so it has no delay.
@@ -730,7 +774,7 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.physical_keycode == KEY_F2 and NewVersion.found != "" and (view.game == null or at_title()):
-		if e.pressed and not e.echo: NewVersion.open()
+		if e.pressed and not e.echo: ask_update()
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.physical_keycode == KEY_F1:

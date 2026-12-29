@@ -58,7 +58,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _spanish, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen, _new_version]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow, _updater]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -506,6 +506,168 @@ func _new_version() -> void:
 	NewVersion.found = ""
 	ProjectSettings.set_setting("application/config/version", own)
 	n.free()
+
+
+## A new version is loaded, checked and put in the place of the old one. And everything that can go wrong on the way: afterwards all is as it was.
+func _updater() -> void:
+	await _make(Vector2i(1280, 720))
+	var page = preload("release_page.gd").new()
+	add_child(page)
+	var port: int = page.start()
+	var here := ProjectSettings.globalize_path("user://update_test")
+	Updater.home = "http://127.0.0.1:%d/" % port
+	Updater.place = here
+	var own := NewVersion.here()
+	ProjectSettings.set_setting("application/config/version", "1.0.93 (abcdef12)")
+	var fresh := {"Vanilla Deluxe.exe": "new program", "nsmb_core.exe": "new core", "nsmb_core.windows.x86_64.dll": "new library", "Licenses/New.txt": "new", "Read me.txt": "new words"}
+	var pack := func(what: Dictionary, top := "VanillaDeluxe-9.9.1-Windows-x64/") -> PackedByteArray:
+		var z := ZIPPacker.new(); z.open(here + ".zip")
+		for n: String in what:
+			z.start_file(top + n); z.write_file(str(what[n]).to_utf8_buffer() if not what[n] is PackedByteArray else what[n]); z.close_file()
+		z.close()
+		return FileAccess.get_file_as_bytes(here + ".zip")
+	var sum := func(d: PackedByteArray) -> String:
+		var h := HashingContext.new(); h.start(HashingContext.HASH_SHA256); h.update(d); return h.finish().hex_encode()
+	var put := func(what: Dictionary) -> void:
+		for n: String in what:
+			DirAccess.make_dir_recursive_absolute(here.path_join(n).get_base_dir())
+			var f := FileAccess.open(here.path_join(n), FileAccess.WRITE); f.store_string(what[n]); f.close()
+	var there := func() -> Dictionary:
+		var out := {}
+		var walk := func(me: Callable, at: String) -> void:
+			for n in DirAccess.get_files_at(here.path_join(at)): out[at.path_join(n) if at != "" else n] = FileAccess.get_file_as_string(here.path_join(at).path_join(n))
+			for n in DirAccess.get_directories_at(here.path_join(at)): me.call(me, at.path_join(n) if at != "" else n)
+		walk.call(walk, "")
+		return out
+	var old := {"Vanilla Deluxe.exe": "old program", "nsmb_core.exe": "old core", "nsmb_core.windows.x86_64.dll": "old library", "Read me.txt": "old words", "Licenses/Old.txt": "old", "my game.nds": "the player's own"}
+	var clean := func() -> void:
+		for n: String in there.call(): DirAccess.remove_absolute(here.path_join(n))
+		for n in ["update/new/Licenses", "update/new", "update", "previous version/Licenses", "previous version", "Licenses", "other"]: DirAccess.remove_absolute(here.path_join(n))
+	var release := func(zip: PackedByteArray, name := "VanillaDeluxe-9.9.1-Windows-x64.zip") -> Dictionary:
+		page.files["/v9.9.1/" + name] = zip
+		return {"tag_name": "v9.9.1", "assets": [{"name": name, "size": zip.size(), "digest": "sha256:" + sum.call(zip), "browser_download_url": Updater.home + "v9.9.1/" + name}]}
+	var run := func(r: Dictionary) -> Updater:
+		var u := Updater.new(); add_child(u); u.begin(r)
+		return u
+	var ends := func(u: Updater) -> void:
+		for i in 1200:
+			if u.state in [Updater.READY, Updater.FAILED]: return
+			await get_tree().process_frame
+	clean.call(); put.call(old)
+	# The way it should be. GitHub sends one on to another server
+	var zip: PackedByteArray = pack.call(fresh)
+	page.on["/v9.9.1/VanillaDeluxe-9.9.1-Windows-x64.zip"] = "http://127.0.0.1:%d/there.zip" % port
+	page.files["/there.zip"] = zip
+	eq(Updater.why_not(), "", "a folder that can be written")
+	var u: Updater = run.call(release.call(zip))
+	eq(u.state, Updater.LOADING, "it is being loaded")
+	await ends.call(u)
+	eq([u.state, u.problem, u.progress()], [Updater.READY, "", 1.0], "loaded, checked and unpacked")
+	eq(there.call().get("nsmb_core.exe"), "old core", "nothing has changed so far")
+	eq(u.swap(), "", "the files are changed")
+	var now: Dictionary = there.call()
+	for n: String in fresh: eq(now.get(n), fresh[n], "%s is the new one" % n)
+	eq([now.get("my game.nds"), now.get("Licenses/Old.txt")], ["the player's own", "old"], "files that do not belong to the new version stay")
+	for n: String in ["Vanilla Deluxe.exe", "nsmb_core.exe", "nsmb_core.windows.x86_64.dll", "Read me.txt"]: eq(now.get("previous version/" + n), old[n], "the version before is complete: %s" % n)
+	ok(not DirAccess.dir_exists_absolute(here.path_join("update")), "the folder of the download is gone")
+	ok(Updater.is_fresh(), "the next start knows that it is a new version")
+	put.call({"previous version/something.txt": "not ours"})
+	ok(Updater.tidy() and not Updater.is_fresh(), "the version before goes away")
+	eq(there.call().get("previous version/something.txt"), "not ours", "but nothing that is not on its list")
+	u.free()
+	# Again over it, with a folder in the way that is not ours
+	u = run.call(release.call(zip)); await ends.call(u)
+	eq([u.state, u.swap()], [Updater.READY, ""], "a second time, too")
+	Updater.tidy(); u.free(); clean.call()
+	# What must not happen
+	var whole: Dictionary
+	for bad: Array in [["another file than the one of the page", "update.broken"], ["cut off", "update.net"], ["not there", "update.net"], ["sent on for ever", "update.net"], ["no program in it", "update.broken"], ["a way out of the folder", "update.broken"], ["no zip", "update.broken"], ["stopped", ""], ["shorter than said", "update.net"], ["longer than said", "update.broken"]]:
+		clean.call(); put.call(old); whole = there.call()
+		var r: Dictionary = release.call(zip)
+		page.cut = -1; page.slow = 1 << 20; page.on = {}
+		match bad[0]:
+			"another file than the one of the page": r.assets[0].digest = "sha256:" + "0".repeat(64)
+			"cut off": page.cut = 300
+			"not there": page.files.erase("/v9.9.1/VanillaDeluxe-9.9.1-Windows-x64.zip")
+			"no program in it": r = release.call(pack.call({"Read me.txt": "words"}))
+			"a way out of the folder": r = release.call(pack.call(fresh.merged({"../outside.txt": "bad"}), ""))
+			"no zip": r = release.call("this is not a zip at all".to_utf8_buffer())
+			"stopped": page.slow = 20
+			"shorter than said": r.assets[0].size += 5
+			"longer than said": r.assets[0].size -= 5
+			"sent on for ever": page.on["/v9.9.1/VanillaDeluxe-9.9.1-Windows-x64.zip"] = "/v9.9.1/VanillaDeluxe-9.9.1-Windows-x64.zip"
+		u = run.call(r)
+		if bad[0] == "stopped":
+			await frames(5)
+			u.stop()
+		await ends.call(u)
+		eq([u.state, u.problem], [Updater.FAILED, bad[1]], bad[0])
+		eq(there.call(), whole, "%s: nothing has changed" % bad[0])
+		ok(not FileAccess.file_exists(here.get_base_dir().path_join("outside.txt")), "nothing is written outside")
+		u.free()
+	page.cut = -1; page.slow = 1 << 20; page.on = {}
+	# A file that Windows does not give: everything goes back
+	if OS.get_name() == "Windows":
+		clean.call(); put.call(old); whole = there.call()
+		u = run.call(release.call(zip)); await ends.call(u)
+		var held := FileAccess.open(here.path_join("Read me.txt"), FileAccess.READ)
+		eq(u.swap(), "Read me.txt", "the file that is in use is named")
+		held.close()
+		eq(there.call(), whole, "and all is as it was")
+		u.free()
+	# Which download: only from the own page, only with a checksum, and the kind the player has
+	var both := {"assets": [{"name": "VanillaDeluxe-9.9.1-Windows-x64-DLSS5.zip", "size": 2, "digest": "sha256:" + "a".repeat(64), "browser_download_url": Updater.home + "b"}, {"name": "VanillaDeluxe-9.9.1-Windows-x64.zip", "size": 1, "digest": "sha256:" + "b".repeat(64), "browser_download_url": Updater.home + "a"}]}
+	eq(Updater.pick(both).get("size"), 1, "the normal one")
+	put.call({"nvngx_dlssnr.dll": "large"})
+	eq(Updater.pick(both).get("size"), 2, "the one with DLSS 5 for who has it")
+	DirAccess.remove_absolute(here.path_join("nvngx_dlssnr.dll"))
+	for r: Array in [["browser_download_url", "https://example.com/x.zip"], ["digest", ""], ["digest", null], ["digest", "sha256:12"], ["name", "../VanillaDeluxe-9.9.1-Windows-x64.zip"], ["name", "Source.zip"]]:
+		var q: Dictionary = both.duplicate(true)
+		q.assets.remove_at(0); q.assets[0][r[0]] = r[1]
+		eq(Updater.pick(q), {}, "not taken: %s" % [r])
+	for q: Variant in [{}, {"assets": 5}, {"assets": [1, null]}]: eq(Updater.pick(q), {}, "an odd answer")
+	# In the menu: asked once, and the whole way
+	clean.call(); put.call(old)
+	UiSettings.values.told = ""
+	NewVersion.release = release.call(zip); NewVersion.found = "9.9.1"
+	app.show_only(MainMenu.new())
+	app._new_version("9.9.1")
+	ok(app.top() is AskScreen and app.top().text.contains("9.9.1") and app.top().text.contains("1.0.93"), "the menu asks")
+	for lang in ["en", "es", "zh"]:
+		UiText.choose({"en": 1, "es": 3, "zh": 2}.get(lang, 1))
+		app.pop(); app.ask_update(); app.top().now = 99.0
+		_check_screen(app.top(), "question about the update, %s" % lang)
+	UiText.choose(1)
+	pad(JOY_BUTTON_B)
+	ok(app.top() is MainMenu, "Not Now")
+	app._new_version("9.9.1")
+	ok(app.top() is MainMenu, "it is not asked twice")
+	app.ask_update()
+	ok(app.top() is AskScreen, "but the button asks again")
+	var again := [0]
+	app.restart_call = func() -> void: again[0] += 1
+	page.slow = 40
+	pad(JOY_BUTTON_A)
+	ok(app.top() is UpdateScreen, "Update Now")
+	await frames(3)
+	app.top().now = 99.0
+	_check_screen(app.top(), "the update is loaded")
+	page.slow = 1 << 20
+	await _until(func(): return again[0] > 0)
+	eq([again[0], there.call().get("nsmb_core.exe")], [1, "new core"], "the files are changed, the game starts again")
+	app.restart_call = Callable()
+	Updater.tidy(); clean.call(); put.call(old)
+	page.files.clear()
+	app.show_only(MainMenu.new()); app.ask_update()
+	pad(JOY_BUTTON_A)
+	await _until(func(): return not app.top() is UpdateScreen)
+	ok(app.top() is AskScreen and app.top().text.contains(UiText.t("update.nothing")), "what went wrong is said")
+	app.show_only(MainMenu.new())
+	clean.call(); DirAccess.remove_absolute(here); DirAccess.remove_absolute(here + ".zip")
+	NewVersion.release = {}; NewVersion.found = ""
+	Updater.place = ""; Updater.home = Updater.HOME
+	ProjectSettings.set_setting("application/config/version", own)
+	page.stop(); page.queue_free()
 
 
 ## A look that closes the program is taken back at the next start, see LookGuard.

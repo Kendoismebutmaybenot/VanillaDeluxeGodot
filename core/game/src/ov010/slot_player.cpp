@@ -3232,7 +3232,7 @@ BOOL SlotPlayer::AdvanceGoalPole(s32 funcArgument) {
                     }
                     break;
                 case SLOT_PLAYER_POLE_STEP_ANIMATION_END:
-                    if (IsAnimationAtEndWrapper() != 0) {
+                    if (IsAnimationAtEndWrapper() != 0 && !coop_goal_waits(mOwnerSlot)) {  // PORT: coop, he waits for the others
                         mActionFuncStep++;
                         mMotionFlags |= PLAYER_FLAG_GOAL_POLE_TREE_POSE_STARTED;
                         StartTreePose();
@@ -17596,6 +17596,7 @@ BOOL SlotPlayer::DrawObject() {
             ComputeFixed12ProductForDraw(ComputeFixed12ProductForDraw(mScale.y, mDrawScaleFactor), mDrawScaleYFactor),
             mScaleYFactor),
         ComputeFixed12ProductForDraw(ComputeFixed12ProductForDraw(mScale.z, mDrawScaleFactor), mDrawScaleXZFactor));
+    coop_squash(mOwnerSlot, &gDrawModelScale);  // PORT: coop
     Rotation drawRotation(mRotation);
     CallWrapPositionFunc(&gDrawPosition, &drawRotation, 1);
     switch (mAnimationIndex) {

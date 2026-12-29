@@ -34,6 +34,7 @@ const DEFAULTS := {
 	"mic": 0,           # 1: the microphone is used in minigames that are played by blowing
 	"nick": "",         # what the others read in online games, NameScreen
 	"nicked": 0,        # it was asked for once
+	"told": "",         # the newest version the player was asked about, see UiApp.ask_update
 	"micgain": 5, "micname": "",       # how loud, and which one: "" is the one Windows uses
 	"mode": "",         # last game played: vanilla or deluxe
 	"look": -1,         # style of picture and menus, see UiStyles. -1: not asked yet
@@ -93,6 +94,7 @@ static func load_file() -> void:
 				values.micname = v.micname
 			if v.get("nick") is String:
 				values.nick = v.nick.left(NameScreen.LONGEST)
+			if v.get("told") is String: values.told = v.told.left(12)
 
 
 static func _kept(d: Dictionary) -> Dictionary:

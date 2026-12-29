@@ -211,7 +211,7 @@ func _fill() -> void:
 			d.pill(UiText.t("bug.open") + "  F1", Color8(170, 50, 50), Rect2(0, 0, 250, 44) if state == S.TITLE else Rect2(0, 0, 290, 60), 0.4), func(): app.report_bug()).sig = ["bug", state]
 		if NewVersion.found != "":
 			var at := Rect2(M + 266, 662, 270, 44) if state == S.TITLE else Rect2(V.x - M - 290, 580, 290, 44)
-			_p(at, 0, "", func(d: MenuDraw): d.pill(UiText.t("new.button") % NewVersion.found + "  F2", Color8(30, 120, 70), Rect2(Vector2.ZERO, at.size), 0.4), NewVersion.open).sig = ["new", state, NewVersion.found]
+			_p(at, 0, "", func(d: MenuDraw): d.pill(UiText.t("new.button") % NewVersion.found + "  F2", Color8(30, 120, 70), Rect2(Vector2.ZERO, at.size), 0.4), func(): app.ask_update()).sig = ["new", state, NewVersion.found]
 	if state != S.TITLE:
 		var w := 200.0
 		_p(Rect2(V.x - M - w, 636, w, 60), 0, "", func(d: MenuDraw): d.pill(UiText.t("back"), Color8(50, 50, 55), Rect2(0, 0, w, 60)), back).sig = "back"

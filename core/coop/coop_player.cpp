@@ -97,7 +97,8 @@ enum {
     RETURN_MIN = 60,         // steps until the player may let go
     RETURN_MAX = 300,        // then he falls by himself
     RETURN_SAFE = 120,       // invulnerable steps after it
-    AWAY_LIMIT = 45,         // steps outside the shared picture
+    AWAY_LIMIT = 90,         // steps outside the shared picture
+    BESIDE = 52 * PIXEL,     // so far beside the DS picture one is still seen in a wide one (342 dots), or nearly
     STAND_LIMIT = 300,       // steps the level may stand still while somebody walks around in it
     HELD_LIMIT = 1800,       // steps held still while the level runs: whatever held him is gone
     DROP_KEYS = 0xc03,       // A B X Y
@@ -122,7 +123,9 @@ static struct {
     s32 letting;     // carrier: steps since the throw began, 0 = none
     s32 from_x;      // where the other one stood
     s32 soft, touched;  // he has just appeared: goes through the others until they are apart. In contact with somebody, steps
+    s32 squash;      // steps since somebody jumped on his head, 0 = nobody
 } sState[COOP_MAX_PLAYERS];
+enum { SQUASH_STEPS = 15 };
 
 // A new game: nothing of the one before. Online the others may not have played it.
 extern "C" void coop_goal_reset(void);
@@ -522,6 +525,7 @@ void coop_after_player(void *player) {
     if (p->mActionsBlocked || coop_player_returns(p)) sState[slot].soft = 1;
     else if (sState[slot].touched == 0) sState[slot].soft = 0;
     if (sState[slot].touched > 0) sState[slot].touched--;
+    if (sState[slot].squash > 0) sState[slot].squash = (sState[slot].squash + 1) % SQUASH_STEPS;
     // He is lost and there was no life left for him: the next 1-Up brings him back
     if (IsDeathStarted(slot) && p->mLifeRemoved && !coop_player_returns(p) && GetSlotLivesRemaining(slot) != 0 && coop_others_play(slot) &&
         (gCourseEndFlags & COURSE_END_SLOT_BITS) == 0) {
@@ -544,9 +548,10 @@ void coop_after_player(void *player) {
     s32 x = p->mPos.x - gViewLeft[slot];
     if ((u8) (gCourseTables[0].mRecord->mBits & COURSE_TABLE_FLAG_WRAP) != 0) x &= gWrapMask;
     s32 y = -p->mPos.y - gViewTop[slot];
-    BOOL out = x < -8 * PIXEL || x > gViewWidth[slot] + 8 * PIXEL || y < -48 * PIXEL || y > gViewHeight[slot] + 24 * PIXEL;
+    const s32 beside = coop_rules.alone ? 8 * PIXEL : BESIDE;
+    BOOL out = x < -beside || x > gViewWidth[slot] + beside || y < -48 * PIXEL || y > gViewHeight[slot] + 24 * PIXEL;
     sState[slot].away = out ? sState[slot].away + 1 : 0;
-    if (sState[slot].away < AWAY_LIMIT) return;
+    if (sState[slot].away < (coop_rules.alone ? AWAY_LIMIT / 2 : AWAY_LIMIT)) return;
     sState[slot].away = 0;
     p->SetActionFunc(&SlotPlayer::AdvanceCoopReturn, 0);
 }
@@ -648,6 +653,16 @@ void coop_stands_beside(void *player) {
     gTileMapView->mTileFlags = answer;
 }
 
+// Pressed together, a little too tall for a moment, and as before
+static const s32 kSquash[SQUASH_STEPS] = {0x1000, 0xea0, 0xce0, 0xba0, 0xb20, 0xb40, 0xc00, 0xd00, 0xe20, 0xf40, 0x1020, 0x10c0, 0x10d0, 0x1090, 0x1040};
+
+void coop_squash(int slot, void *scale) {
+    if (!coop_campaign() || slot < 0 || slot >= COOP_MAX_PLAYERS || sState[slot].squash == 0) return;
+    const s32 high = kSquash[sState[slot].squash], wide = 0x1000 + (0x1000 - high) / 2;
+    Vector *v = (Vector *) scale;
+    v->x = MUL_FIXED12_ROUNDED(v->x, wide), v->y = MUL_FIXED12_ROUNDED(v->y, high), v->z = MUL_FIXED12_ROUNDED(v->z, wide);
+}
+
 // Returns 1 when the original's rules for two players shall go on. They can hurt, so the campaign has its own.
 int coop_contact(void *first, void *second) {
     if (!coop_campaign()) return 1;
@@ -659,6 +674,7 @@ int coop_contact(void *first, void *second) {
     if (a->mPos.y - b->mPos.y > height / 2 && a->mVelocity.y < 0 && a->mVelocity.y < b->mVelocity.y) {
         a->StartJumpAfterContact(NULL);
         if (b->mVelocity.y > 0) b->mVelocity.y = 0;
+        sState[b->mOwnerSlot].squash = 1;
         return 0;
     }
     if (coop_rules.contact != COOP_CONTACT_FULL) return 0;

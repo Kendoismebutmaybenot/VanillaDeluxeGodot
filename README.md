@@ -84,6 +84,7 @@ How it works, with all numbers: [docs/ONLINE.md](docs/ONLINE.md) and [docs/QUICK
 - Two on one PC can have **a camera each**, side by side.
 - **Cheats**, if you want them: infinite lives, no damage, no time limit, and jumps that also count a moment early. All off at first.
 - **Saves from an emulator** can be imported: `.sav`, `.dsv`, `.srm` and `.duc`.
+- **Updates by itself:** the main menu says when a new version is out, one press puts it in. Saves and options stay.
 - The menus are in **English, Spanish and Simplified Chinese**.
 
 ### Controllers
