@@ -226,7 +226,7 @@ func _take_pictures(l: Dictionary) -> void:
 		_pictures[l.d3_tex[i * 3]] = ImageTexture.create_from_image(image)
 
 
-const SAND := 0xe7              # quicksand: orange on the DS, light in the desert of the Wii U style
+const SAND := 0xe7              # quicksand: in the Wii U style it has the colours of the painted ground beside it
 func _material(l: Dictionary, b: PackedInt32Array, o: int, turn := 0) -> ShaderMaterial:
 	var t := b[o + HdFeed.Batch.TEXTURE]
 	var key: int = l.d3_tex[t * 3] if t >= 0 else 0

@@ -19,6 +19,14 @@ const REACH := {"arm_l2": 1.45, "arm_r2": 1.45, "wrist_l1": 1.45, "wrist_r1": 1.
 
 var clips := {}                  # name -> Clip, empty until they are read
 var _task := -1
+const PALM := 2.2                # his wrist is so far below what he holds
+var grips := {}                  # object -> how high its hands are on the DS, now and one step ago, while a movement of the Toads is laid over it
+
+const TOADS := "KinopioAnm"      # the Toads' own movements: how they hang from a rope, duck, and are glad at the goal instead of taking a cap off
+const TOAD_IN_SUIT := {2: "PLKB_", 3: "MKB_"}
+var toad_clips := {}             # name of the DS movement with one of the prefixes -> Clip
+var _toad_task := -1
+var _toads := {}                 # object -> {turn, clip, frame, share, and the last two of the step before}
 
 
 ## Reads the animations on another thread, once.
@@ -42,7 +50,113 @@ func prepare(library: Library) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	if what != NOTIFICATION_PREDELETE: return
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	if _toad_task >= 0: WorkerThreadPool.wait_for_task_completion(_toad_task)
+
+
+func _prepare_toads(library: Library) -> void:
+	if _toad_task != -1: return
+	var path := library._path("wiiu", TOADS) if library.available("wiiu") else ""
+	if path == "": _toad_task = -2; return
+	_toad_task = WorkerThreadPool.add_task(func() -> void:
+		var files := Library._contents(path)
+		for f in files:
+			var r := Library._reader(files[f])
+			if r == null: continue
+			var all: Dictionary = r.clips()
+			var found := {}
+			for n: String in all: found[n] = r.clip(n, all[n])
+			(func() -> void: toad_clips = found).call_deferred())
+
+
+## A Toad is moved by the game like Mario. Where the files have his own movement of that name it is laid over the bones.
+## paint: column of d3_model that says who is a Toad. suits: object -> suit
+func toad_moves(l: Dictionary, names: PackedStringArray, clip_id: Callable, suits: Dictionary, library: Library, paint: int) -> void:
+	grips.clear()
+	var m: PackedInt32Array = l.d3_model
+	var f: PackedFloat32Array = l.d3_model_f
+	var turn := int(l.get("state", PackedInt32Array([0]))[0])
+	for k in m.size() / MODEL:
+		if m[k * MODEL + paint] <= 0 or not names[k].contains("\t" + ROOT): continue
+		_prepare_toads(library)
+		if toad_clips.is_empty(): return
+		var id := m[k * MODEL + 2]
+		if _moves.has(id) and (_moves[id].share > 0.0 or _moves[id].share_last > 0.0): continue      # his suit moves him
+		var s: Dictionary = _toads.get_or_add(id, {"turn": turn - 1, "clip": "", "frame": 0.0, "share": 0.0, "last": 0.0, "share_last": 0.0, "holds": false})
+		if turn != s.turn:
+			var a := k * 6 * 4
+			var want := ""; var frame := 0.0; var holds := false
+			if l.d3_anim.size() > a + 3 and l.d3_anim[a + 3] > 0 and clip_id.is_valid():
+				var n: Array = clip_id.call(l.d3_anim[a + 1], l.d3_anim[a + 2])
+				var called: String = n[1] if n.size() > 1 else ""
+				for pre: String in [TOAD_IN_SUIT.get(suits.get(id, 0), "KB_"), "KB_"]:
+					if want == "" and toad_clips.has(pre + called): want = pre + called
+				holds = called.begins_with("monkey_")
+				if want != "": frame = l.d3_anim_f[k * 6 * 3] / float(l.d3_anim[a + 3]) * toad_clips[want].frames
+			var same: bool = want == s.clip and turn == s.turn + 1
+			s.turn = turn
+			s.share_last = s.share
+			s.share = move_toward(s.share, 1.0 if want != "" else 0.0, BLEND)
+			if want != "":
+				if s.clip != want and s.share_last > 0.0: s.share = 1.0           # from one of his movements to the next
+				s.last = s.frame if same else frame
+				s.frame = frame
+				s.clip = want
+				s.holds = holds
+			else: s.last = s.frame
+		if s.share <= 0.0 and s.share_last <= 0.0: continue
+		var legs := _legs(library, names[k].get_slice("\t", 0))
+		if legs <= 0.0: continue
+		var c: Clip = toad_clips[s.clip]
+		var node := names[k].split("\t").slice(1)
+		var first := m[k * MODEL + 6]
+		if s.holds:
+			var high := [-INF, -INF]
+			for t in 2:
+				for n: String in ["wrist_l1", "wrist_r1"]:
+					if node.has(n): high[t] = maxf(high[t], l.d3_bone_f[(first + node.find(n)) * 24 + t * 12 + 10])
+				# the core has made his bones smaller for the picture (kSize in core/coop/coop_toad.cpp), but the rope is where a brother has his hands
+				var foot := f[k * 24 + t * 12 + 10]
+				s.reach = maxf(s.get("reach", 0.0), (high[t] - foot) / (0.693 if names[k].begins_with("s") else 0.6))      # one hand is always up there, also while he swings on
+				high[t] = foot + s.reach + PALM
+			grips[id] = high
+		else: s.reach = 0.0
+		_lay(l, k, id, node, first, c, s, legs, func(_t: int) -> Basis: return Basis.IDENTITY)
+
+
+# Hips of the DS model against those of the Toad's: his movements are made for his own size. 0 while it is not read
+var _toad_legs := {}
+func _legs(library: Library, ds: String) -> float:
+	if _toad_legs.has(ds): return _toad_legs[ds]
+	var toad = library._models.get(ds + "%0"); var own = library._ds_model(ds)
+	if toad == null or own == null: return 0.0
+	var a: int = toad.data.bone(ROOT); var b: int = own.data.bone(ROOT)
+	_toad_legs[ds] = own.data.bind[b].origin.y / toad.data.bind[a].origin.y if a >= 0 and b >= 0 and toad.data.bind[a].origin.y > 0.01 else 0.0
+	return _toad_legs[ds]
+
+
+# Lays the movement over the bones of row k, now and one step ago. Head and cap sit on the neck. s: frame, last, share, share_last
+func _lay(l: Dictionary, k: int, id: int, node: PackedStringArray, first: int, c: Clip, s: Dictionary, legs: float, stance: Callable) -> void:
+	var b: PackedFloat32Array = l.d3_bone_f
+	var m: PackedInt32Array = l.d3_model
+	for t in 2:                       # 0 = now, 1 = one step ago
+		var at := t * 12
+		var share: float = s.share if t == 0 else s.share_last
+		if share <= 0.0: continue
+		var neck: int = (first + node.find("face_1")) * 24 + at
+		var before := _read(b, neck)
+		var frame: float = s.frame if t == 0 else s.last
+		frame = fposmod(frame, c.frames) if c.loop else minf(frame, c.frames)
+		_pose(b, l.d3_bone, first, node, at, c, frame, false, legs, 0.0, share, stance.call(t))
+		if not node.has("face_1"): continue
+		var change := _read(b, neck) * before.affine_inverse()
+		for o in m.size() / MODEL:
+			if o == k or m[o * MODEL + 2] != id: continue
+			for j in m[o * MODEL + 7]:
+				var x := (m[o * MODEL + 6] + j) * 24 + at
+				_write(b, x, change * _read(b, x))
+	l.d3_bone_f = b
 
 
 ## Changes d3_bone_f of everybody who lifts, holds or throws. names: the lines of d3_names.
@@ -142,27 +256,8 @@ func suit_moves(l: Dictionary, names: PackedStringArray, clip_id: Callable, suit
 			var lean := LEAN * minf(fast / LEAN_AT, 1.0) if move[0] in [Move.GLIDE, Move.PUSH] else 0.0
 			s.lean = move_toward(s.lean, lean, LEAN_STEP if lean > 0.0 else LEAN_STEP * 4.0)
 		if s.share <= 0.0 and s.share_last <= 0.0: continue
-		var c: Clip = clips[s.clip]
-		var b: PackedFloat32Array = l.d3_bone_f
-		var node := names[k].split("\t").slice(1)
-		var first := m[k * MODEL + 6]
-		for t in 2:                       # 0 = now, 1 = one step ago
-			var at := t * 12
-			var share: float = s.share if t == 0 else s.share_last
-			if share <= 0.0: continue
-			var neck: int = (first + node.find("face_1")) * 24 + at
-			var before := _read(b, neck)
-			var frame: float = s.frame if t == 0 else s.last
-			frame = fposmod(frame, c.frames) if c.loop else minf(frame, c.frames)
-			_pose(b, l.d3_bone, first, node, at, c, frame, false, LEGS, 0.0, share, _stance(suit, s.clip, _read(f, k * 24 + at).basis, s.lean if t == 0 else s.lean_last))
-			if not node.has("face_1"): continue
-			var change := _read(b, neck) * before.affine_inverse()
-			for o in m.size() / MODEL:     # head and cap sit on the neck
-				if o == k or m[o * MODEL + 2] != id: continue
-				for j in m[o * MODEL + 7]:
-					var x := (m[o * MODEL + 6] + j) * 24 + at
-					_write(b, x, change * _read(b, x))
-		l.d3_bone_f = b
+		_lay(l, k, id, names[k].split("\t").slice(1), m[k * MODEL + 6], clips[s.clip], s, LEGS, func(t: int) -> Basis:
+			return _stance(suit, s.clip, _read(f, k * 24 + t * 12).basis, s.lean if t == 0 else s.lean_last))
 
 
 # How the acorn of the original stands in the air, compared picture by picture: turned this much from the viewer to the side, leaning

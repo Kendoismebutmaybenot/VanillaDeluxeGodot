@@ -15,6 +15,9 @@ const NAMES := ["SE_PLY_THROW_ICEBALL", "SE_OBJ_PNGN_ICE_FREEZE", "SE_OBJ_PNGN_I
 	"SE_PLY_PRPL_LETDOWN_FAST", "SE_PLY_PRPL_LETDOWN_FAST_LAND", "SE_PLY_MSSB_JUMP", "SE_PLY_MSSB_FLYING", "SE_PLY_MSSB_FALL", "SE_PLY_MSSB_CATCHWALL",
 	"SE_PLY_MSSB_WALLJUMP"]
 const VOICES := ["SE_VOC_MA_PRPL_JUMP", "SE_VOC_LU_PRPL_JUMP"]      # a copy without one of the brothers is fine
+## What a Toad says, for the Yellow one (KO) and the Blue one (KO2)
+const TOADS := ["SE_VOC_KO_", "SE_VOC_KO2_"]
+const TOAD_WORDS := ["JUMP_2ND", "JUMP_3RD", "WALL_KICK", "CLEAR_NORMAL", "DAMAGE_ELEC", "DAMAGE_FIRE", "ROPE_RELEASE", "CLIFF_UP", "CLIFF_DOWN", "ROPE_CATCH", "CANNON_SHOT", "PRPL_JUMP"]
 const PACK := "suit_sounds.bin"
 const MARK := 0x31535644          # "DVS1"
 ## Attacks of the fastest settings, 127 down to 109
@@ -33,6 +36,13 @@ var _chance := RandomNumberGenerator.new()
 
 ## Can these be used in place of the DS sounds? found: a dictionary with the names.
 static func enough(found: Dictionary) -> bool: return NAMES.all(func(n: String) -> bool: return found.has(n) or n in VOICES)
+## Made before the Toads had voices?
+static func has_toads(found: Dictionary) -> bool: return TOADS.all(func(t: String) -> bool: return TOAD_WORDS.all(func(w: String) -> bool: return found.has(t + w)))
+static func names() -> Array:
+	var out := NAMES.duplicate()
+	for t: String in TOADS:
+		for w: String in TOAD_WORDS: out.append(t + w)
+	return out
 
 
 ## Reads the archive, makes all sounds, writes them to a file. true = done. Takes some seconds: for a worker thread.
@@ -42,7 +52,7 @@ static func make(archive: PackedByteArray, to: String) -> bool:
 	var f := FileAccess.open(to + ".new", FileAccess.WRITE)
 	if f == null: return false
 	f.store_32(MARK)
-	for n: String in NAMES:
+	for n: String in names():
 		var v: PackedVector2Array = s.sound(n)
 		if v.is_empty(): continue
 		var b := PackedByteArray()
@@ -127,7 +137,7 @@ func open(archive: PackedByteArray) -> bool:
 		_tables[k] = list
 	if not _tables.has_all([0x2100, 0x2101, 0x2103, 0x2106]): return false
 	var wanted := {}
-	for n: String in NAMES: wanted[n] = true
+	for n: String in names(): wanted[n] = true
 	for i in _tables[0x2100].size():
 		var o: int = _tables[0x2100][i] + 0x14
 		if not _u(d, o) & 1: continue

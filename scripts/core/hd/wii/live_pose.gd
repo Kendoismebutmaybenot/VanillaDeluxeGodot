@@ -15,6 +15,7 @@ var own_root := false             # the whole thing sits on the bone as its own 
 var spin := Vector2.ZERO           # turn of the parts that hang on a head (propeller), one step ago and now
 var grip := false                 # he hangs by his hands: those have to be where the DS has them, not his hips
 var _gripped := false             # the same one step ago
+var grip_at := []                 # how high the hands have to be, now and one step ago, when another movement lies over that of the DS. Empty: where the bones have them
 var neck_shift := [Vector3.ZERO, Vector3.ZERO]  # accumulated body offsets, last and now
 var _single := false
 var _partner := PackedInt32Array()  # bone -> bone of the DS model, -1 = none
@@ -122,7 +123,8 @@ func _row(row: int, b: PackedFloat32Array, at: int, shift: Vector3, holds := fal
 		if i >= 0 and _partner[i] >= 0 and (hand < 0 or place[i].origin.y > place[hand].origin.y): hand = i
 	if hand < 0: return
 	var up := -moved[hand].y
-	if up > 1.0: up += 1.5              # the hand itself is smaller, too
+	if grip_at.size() == 2 and is_finite(grip_at[1 if row == LAST else 0]): up += grip_at[1 if row == LAST else 0] - place[hand].origin.y
+	elif up > 1.0: up += 1.5              # the hand itself is smaller, too
 	for i in _partner.size(): _data[(row * _w + i * 3) * 4 + 7] += up
 	neck_shift[row - LAST].y += up
 

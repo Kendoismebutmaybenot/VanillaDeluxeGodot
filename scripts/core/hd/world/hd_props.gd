@@ -130,6 +130,7 @@ func open(cells: Dictionary, theme: HdTheme, tileset: String, from: HdPictures, 
 
 
 func knows(id: int) -> bool: return _kind.has(id)
+var without := []        # kinds that this style does not show: what lies behind has the same already
 
 
 func set_tile(cell: Vector2i, id: int) -> void:
@@ -161,6 +162,7 @@ func _build(cells: Array) -> void:
 		var first: Vector2i = left.keys()[0]
 		var kind: String = left[first]
 		left.erase(first)
+		if kind in without: continue
 		var group := {first: _tiles[first]}
 		var list := [first]
 		var i := 0
@@ -435,13 +437,17 @@ func _each(group: Dictionary, box: Rect2i, what: Callable) -> void:
 func _ring(group: Dictionary, box: Rect2i) -> void:
 	_with("gold")
 	_each(group, box, func(x: float, y: float, _id: int, _c: Vector2i) -> void:
+		# the shape of _donut in wii/small_things.gd: that is the same block while somebody stands on it, red as on the DS
 		var line := PackedVector2Array()
-		for i in 25:
-			var a := TAU * i / 24.0
-			var p := Vector2(cos(a), sin(a))
-			line.append(Vector2(x + 8.0 + signf(p.x) * pow(absf(p.x), 0.6) * 5.6, -y - 7.0 + signf(p.y) * pow(absf(p.y), 0.6) * 4.6))
+		for i in 41:
+			var a := TAU * i / 40.0
+			line.append(Vector2(x + 8.0 + signf(cos(a)) * pow(absf(cos(a)), 0.7) * 5.6, -y - 8.0 + signf(sin(a)) * pow(absf(sin(a)), 0.7) * 4.6))
 		_m.tint = Color("#ffb21e")
-		_m.add_stroke(line, 4.2, 5.0, 1.9, false))
+		_m.add_stroke(line, 4.9, 13.0, 2.2, false)
+		_m.tint = Color("#5a3404")
+		_m.xf.origin = Vector3(x + 8.0, -y - 8.0, -5.0)
+		_m.add_round_box(Vector3(9.0, 6.4, 2.0), 0.6, 1)
+		_m.xf = Transform3D.IDENTITY)
 
 
 func _outline(group: Dictionary, box: Rect2i) -> void:

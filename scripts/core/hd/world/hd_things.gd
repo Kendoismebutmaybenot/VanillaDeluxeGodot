@@ -119,6 +119,7 @@ func _refresh() -> void:
 			_nodes[kind] = node
 			add_child(node)
 		var mm: MultiMesh = _nodes[kind].multimesh
+		_nodes[kind].set_meta("made", _nodes[kind].get_meta("made", 0) + 1)      # for whoever keeps a copy, see rtx_geometry.gd
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, centre(list[i])))

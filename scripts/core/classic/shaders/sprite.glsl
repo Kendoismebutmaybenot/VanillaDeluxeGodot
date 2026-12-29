@@ -2,7 +2,7 @@
 #version 450
 // Sprites as squares, back to front, into a picture of the output's size.
 layout(set = 0, binding = 0, std430) readonly buffer Block { uint b[]; };
-layout(push_constant) uniform Push { vec2 to_clip; float k; float t; vec2 cam; float zoom; float origin; vec2 snap; int at; uint pick; vec2 atlas_size; float pixels; float no_counters; } p;
+layout(push_constant) uniform Push { vec2 to_clip; float k; float t; vec2 cam; float zoom; float origin; vec2 snap; int at; uint pick; vec2 atlas_size; float pixels; float no_counters; float middle; } p;
 layout(location = 0) out vec2 uv;
 layout(location = 1) flat out vec4 rect;
 layout(location = 2) flat out float alpha;
@@ -18,11 +18,11 @@ void main() {
 	// Coins and time of the game, when the player's own counters stand at the borders of the wide picture
 	if (p.no_counters > 0. && screen && now.y + float(I(9)) <= 24. && abs(now.x + float(I(8)) * .5 - 128.) > 32.) { gl_Position = vec4(2, 2, 0, 1); return; }
 	at = screen ? at : (at - p.cam) / p.zoom;
-	at.x += p.origin;
+	at.x += screen ? p.middle : p.origin;  // the menu, "Mario Clear" and the like hang on the middle of the wide picture, also at the end of a zone
 	vec2 box = vec2(I(8), I(9)), size = vec2(I(2), I(3));  // the box is on the screen: when the camera zooms, the DS has already made the sprite smaller
 	vec2 o = at * p.k + (screen ? vec2(0) : p.snap);
 	bool affine = (flags & 2u) != 0u;
-	if (!affine) o = floor(o + .5);  // whole output pixels: always equally sharp
+	if (!affine && p.pixels == 0.) o = floor(o + .5);  // whole output pixels: always equally sharp
 	vec2 c = vec2(gl_VertexIndex & 1, gl_VertexIndex >> 1);
 	float grow = affine ? 0. : .5;   // DS pixels around it, for the soft rim
 	vec2 e = c * (box + 2. * grow) - grow;
@@ -34,23 +34,27 @@ void main() {
 	}
 	uv += vec2(I(0), I(1));
 	rect = vec4(vec2(I(0), I(1)) - .5, vec2(I(0), I(1)) + size + .5);
-	alpha = F(20);
+	alpha = affine ? -F(20) : F(20);
 	gl_Position = vec4((o + e * p.k) * p.to_clip - 1., 0, 1);
 }
 #[fragment]
 #version 450
 layout(set = 0, binding = 1) uniform sampler2D atlas;
 layout(set = 0, binding = 2) uniform sampler2D pixels;
-layout(push_constant) uniform Push { vec2 to_clip; float k; float t; vec2 cam; float zoom; float origin; vec2 snap; int at; uint pick; vec2 atlas_size; float pixels_on; float pad; } p;
+layout(push_constant) uniform Push { vec2 to_clip; float k; float t; vec2 cam; float zoom; float origin; vec2 snap; int at; uint pick; vec2 atlas_size; float pixels_on; float pad; float middle; } p;
 layout(location = 0) in vec2 uv;
 layout(location = 1) flat in vec4 rect;
 layout(location = 2) flat in float alpha;
 layout(location = 0) out vec4 result;
 void main() {
 	if (any(lessThan(uv, rect.xy)) || any(greaterThan(uv, rect.zw))) discard;
-	if (p.pixels_on > 0.) {
+	float much = abs(alpha);
+	if (p.pixels_on > 0. && alpha > 0.) {  // not turned: hard dots on the same places as those of the backgrounds
+		if (any(lessThan(uv, rect.xy + .5)) || any(greaterThanEqual(uv, rect.zw - .5))) discard;
+		result = texelFetch(pixels, ivec2(floor(uv)), 0) * much;
+	} else if (p.pixels_on > 0.) {
 		vec2 e = uv - .5, f = fract(e), w = max(fwidth(uv), 1e-4);
 		e = floor(e) + clamp((f - .5) / w + .5, 0., 1.) + .5;
-		result = texture(pixels, e / p.atlas_size) * alpha;
-	} else result = texture(atlas, uv / p.atlas_size) * alpha;
+		result = texture(pixels, e / p.atlas_size) * much;
+	} else result = texture(atlas, uv / p.atlas_size) * much;
 }

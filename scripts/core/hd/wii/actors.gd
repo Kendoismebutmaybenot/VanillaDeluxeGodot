@@ -30,6 +30,7 @@ const PLAYERS := ["small_model", "small_head_cap", "mario_model", "mario_head_ca
 ## dots the DS draws it behind its place.
 const KOOPA := {"ds": [0.5, 5.0], "wiiu": [0.58, 4.0], "wii": [0.58, 4.0]}
 ## It comes out of its shell: DS picture -> part of the movement, for the newer game's "revival" and, backwards, for the "dive_st" of the DS model
+const DANCE := 16                 # steps, about as long as on the DS
 const GET_UP := {24: [0.5, 1.0], 25: [0.58, 0.75], 26: [0.7, 0.5], 27: [0.77, 0.35], 28: [0.9, 0.1]}
 const TURN_STEPS := 7.0          # a figure turns around in this many steps, the DS picture in one
 
@@ -60,6 +61,7 @@ func open(rom: PackedByteArray) -> void:
 		library.ds_file = r.get_file
 		_rom = r
 		players.library = library
+		frozen.library = library
 		players.clip_id = _clip_id
 		players.face_keys = _face_keys
 		add_child(players)
@@ -309,7 +311,8 @@ func _pose(r: Dictionary) -> bool:
 	match r.name:
 		"goomba":
 			figure = "kuribo_model"; tall = 19.0
-			r.wings = _step - int(r.get("flown", -99)) <= 4
+			r.wings = _step - int(r.get("flown", -99)) <= 4 or n >= 14 and n <= 24      # the one that hops has its wings in the same picture
+			if n >= 14 and n <= 21: r.flap = (n - 14) / 8.0
 			r.clip = "walk"
 			r.phase = _walk(r, n % 8, 8) if n < 8 or n >= 26 else 0.0
 			if n == 8: r.squash = Vector3(1.2, 0.5, 1.1)
@@ -337,6 +340,13 @@ func _pose(r: Dictionary) -> bool:
 					r.phase = move_toward(was, want, 0.06 * _gone)
 					if from == "ds": r.up = 5.0 * sin(clampf((0.75 - r.phase) / 0.6, 0.0, 1.0) * PI)       # and hops, in the other clip this is in it
 				if n in [21, 38, 41]: r.faces = false
+				# On two beats of the music the DS turns him to the front and back (pictures 22, 21, 41, 21, 22). The Wii U game has a movement of his for that
+				if n == 22 and int(r.get("picture", 99)) < 16 and _gone > 0: r.dance = _step; r.picture = 99
+				elif n < 16: r.dance = -99
+				if from == "wiiu" and not r.wings and _step - int(r.get("dance", -99)) <= DANCE:
+					r.clip = "dance"
+					r.phase = (_step - int(r.dance)) / float(DANCE)
+					r.faces = true
 		"boo":
 			figure = "balloon_teresa"; tall = 21.0
 			r.up = -tall * 0.5
@@ -385,7 +395,7 @@ func _pose(r: Dictionary) -> bool:
 		else:
 			if r.clip == "revival" and not m.has_clip("revival"): r.clip = "walk"
 			r.play = Library.Table.match_clip(r.clip, e, Array(m.clip_names()))
-			r.cycle = _cycle(figure, m, r.play)
+			r.cycle = float(maxi(m.clip(r.play).frames, 1)) if r.clip == "dance" else _cycle(figure, m, r.play)
 		r.phase_now = r.phase
 		r.frame = r.phase * r.cycle
 		if m.clip(r.play).textures.size(): r.character.values(r.play, _step % maxi(m.clip(r.play).frames, 1))

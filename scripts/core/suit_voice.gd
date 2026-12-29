@@ -35,6 +35,7 @@ func begin(core: RefCounted, muted: bool) -> void:
 	end()
 	ready_now = false
 	if core.has_method("set_suit_sounds"): core.set_suit_sounds(false)
+	if core.has_method("set_toad_voices"): core.set_toad_voices(false)
 	if muted or not core.has_method("set_suit_sounds") or _task != -1: return
 	_task = WorkerThreadPool.add_task(func() -> void:
 		var found := _find()
@@ -54,13 +55,15 @@ func _exit_tree() -> void:
 
 static func _find() -> Dictionary:
 	var out: Dictionary = Sounds.read(Files.COPY.path_join(Sounds.PACK))
-	if not Sounds.enough(out): out = Sounds.read(OWN)
-	if Sounds.enough(out): return out
+	if not Sounds.enough(out) or not Sounds.has_toads(out):
+		var own := Sounds.read(OWN)
+		if Sounds.enough(own) and (Sounds.has_toads(own) or not Sounds.enough(out)): out = own
+	if Sounds.enough(out) and Sounds.has_toads(out): return out
 	for root: String in [OS.get_environment("WIIU_DIR"), Files.root()]:      # a folder that is used where it is
 		if root == "" or not FileAccess.file_exists(root.path_join(Sounds.PLACE)): continue
 		if Sounds.make(FileAccess.get_file_as_bytes(root.path_join(Sounds.PLACE)), OWN): return Sounds.read(OWN)
 	var d: PackedByteArray = Files.sound_archive()          # files that were read before the game used their sounds
-	return Sounds.read(OWN) if d.size() and Sounds.make(d, OWN) else {}
+	return Sounds.read(OWN) if d.size() and Sounds.make(d, OWN) else out if Sounds.enough(out) else {}
 
 
 func end() -> void:
@@ -76,9 +79,12 @@ func step(core: RefCounted, volume: float, steps := 1) -> void:
 	if not ready_now:
 		ready_now = true
 		core.set_suit_sounds(true)
+		if core.has_method("set_toad_voices"): core.set_toad_voices(Sounds.has_toads(_streams))
 		return
 	_last = Time.get_ticks_msec()
-	var l: PackedInt32Array = core.get_lists().get("deluxe", PackedInt32Array())
+	var lists: Dictionary = core.get_lists()
+	if Sounds.has_toads(_streams): _toads(lists.get("voices", PackedInt32Array()), volume)
+	var l: PackedInt32Array = lists.get("deluxe", PackedInt32Array())
 	var now := {}
 	for i in range(0, l.size() - 2, 3):
 		if l[i] == 3: now[l[i + 2] >> 4 & 15] = [l[i + 2] & 15, l[i + 2] >> 8]
@@ -92,7 +98,9 @@ func step(core: RefCounted, volume: float, steps := 1) -> void:
 			if had[0] == Move.DRILL and is_now[0] == Move.NONE: play("SE_PLY_PRPL_LETDOWN_FAST_LAND", volume)
 			if is_now[0] == Move.FLY:
 				play("SE_PLY_PRPL_JUMP", volume)
-				play("SE_VOC_LU_PRPL_JUMP" if _is_luigi(core, slot) else "SE_VOC_MA_PRPL_JUMP", volume)
+				var who := _who(core, slot)
+				var toad: String = Sounds.TOADS[who - TOAD] + "PRPL_JUMP" if who >= TOAD else ""
+				play(toad if _streams.has(toad) else "SE_VOC_LU_PRPL_JUMP" if who == 1 else "SE_VOC_MA_PRPL_JUMP", volume)
 			elif not GOES_ON.has(is_now[0]):
 				for n: String in STARTS.get(is_now[0], []): play(n, volume)
 			had = [is_now[0], age, null, age]
@@ -104,11 +112,27 @@ func step(core: RefCounted, volume: float, steps := 1) -> void:
 		_moves[slot] = had
 
 
-## Alone somebody can play as Luigi, too: then he is player 1.
-static func _is_luigi(core: RefCounted, slot: int) -> bool:
+const TOAD := 8                   # as CorePlayer.TOADS: 8 the Yellow Toad, 9 the Blue one
+
+## Alone somebody can play as Luigi or a Toad, too: then he is player 1. 0 Mario, 1 Luigi, from TOAD on a Toad
+static func _who(core: RefCounted, slot: int) -> int:
+	if slot >= 2: return TOAD + slot - 2
 	for p: Dictionary in core.get_state().get("players", []) if core.has_method("get_state") else []:
-		if int(p.get("slot", -1)) == slot: return int(p.get("character", slot & 1)) == 1
-	return slot & 1 == 1
+		if int(p.get("slot", -1)) == slot:
+			var look := int(p.get("look", 0))
+			return TOAD + look - 1 if look > 0 else int(p.get("character", slot & 1))
+	return slot & 1
+
+
+# What the Toads say: rows of 2, see coop_voice_list in core/coop/coop_voices.cpp. The numbers are those of Voice there
+const WORDS := {1: "JUMP_2ND", 2: "JUMP_3RD", 3: "WALL_KICK", 4: "CLEAR_NORMAL", 5: "DAMAGE_ELEC", 6: "DAMAGE_FIRE", 7: "ROPE_RELEASE", 8: "CLIFF_UP", 9: "CLIFF_DOWN", 10: "ROPE_CATCH", 11: "CANNON_SHOT"}
+func _toads(l: PackedInt32Array, volume: float) -> void:
+	for i in range(0, l.size() - 1, 2):
+		var at := _step - l[i + 1]
+		var what := l[i] | 1 << 24                    # not one of the sounds of the suits
+		if l[i + 1] > LATE or absi(at - int(_heard.get(what, -1000))) <= NEAR: continue
+		_heard[what] = at
+		play(Sounds.TOADS[clampi((l[i] >> 8 & 255) - 1, 0, 1)] + WORDS.get(l[i] & 255, ""), volume)
 
 
 func _single(what: int, ago: int, volume: float) -> void:

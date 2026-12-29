@@ -22,7 +22,7 @@ const OLDER := {"7-3": ["7-1", 1]}
 ## DS background -> distant view
 ## The levels of World 1 of the Wii U game name Isiyama_3 and Isiyama_2, those of the other worlds what stands here for them.
 const DISTANCE := {"nohara": "Isiyama_3", "nohara_W1_1": "Isiyama_3", "nohara2": "Isiyama_2", "nohara_VS": "Isiyama_3", "dokansoto": "Toride", "dokan_W1": "Isiyama_3",
-	"sabaku": "Sabaku", "sabaku2": "Sabaku_2", "sabaku3": "Sabaku_2", "sabaku4": "Sabaku", "sabaku5": "Sabaku", "sabaku_boss": "Toride", "dokan_W2": "Sabaku",
+	"sabaku": "Sabaku", "sabaku2": "Sabaku_2", "sabaku3": "Sabaku", "sabaku4": "Sabaku", "sabaku5": "Sabaku", "sabaku_boss": "Toride", "dokan_W2": "Sabaku",
 	"kaigan": "Kaigan", "kaigan2": "Kaigan_2", "dokan_W3": "Kaigan", "setsugen": "Setugen", "setsugen2": "Setugen_2", "setsugen3": "Setugen", "dokan_W5": "Setugen",
 	"jungle": "Mori_2", "jungle2": "Mori", "dokan_W4": "Isiyama_3", "kazan": "Iwaba", "kazangake": "Iwaba", "kazangake2": "Iwaba_2",
 	"kumo": "KumoUe", "kumo2": "KumoUe", "koopa_heigen": "Yougan_Ue", "koopa_iwa": "Yougan_Ue", "yougan": "Yougan", "yougantate": "Yougan",
@@ -30,17 +30,20 @@ const DISTANCE := {"nohara": "Isiyama_3", "nohara_W1_1": "Isiyama_3", "nohara2":
 	"toride": "Toride", "toride_boss": "Toride", "yakata": "Siro", "yakata_boss": "Siro", "koopa_shiro": "Siro_2", "obakeyasiki": "Obake", "obake_soto": "Obake_Soto"}
 ## Ground and distance of the Wii U game in the colours of the DS place: [colour over there, colour here], see wiiu_paint.gd
 const PURPLE := [["9aa32a", "8a6cd6"], ["62a01e", "7f62cc"], ["1f7a45", "6f9bd2"], ["c9d2bb", "a9cdee"]]
+const SAND_ROCK := [["d0cbb8", "d8bc68"], ["4c9a2c", "58a828"]]      # the oases of World 2: the chalk of the beach is sandstone there
 const RED_EARTH := [["7d5526", "a8502b"], ["e6d3a3", "f4c08a"]]
 const STONE := [["8a4a1c", "7f869c"], ["f0d98a", "cfdcd2"]]
 const RUIN := [["9aa32a", "9a7cc8"], ["62a01e", "9274c0"], ["1f7a45", "bfa862"], ["c9d2bb", "dccd96"]]
-const PAINT := {"toride": PURPLE, "toride_boss": PURPLE, "yakata": STONE, "yakata2": STONE, "yakata_boss": [["8a4a1c", "5fa488"], ["f0d98a", "d6d49a"]], "sabaku": RED_EARTH, "sabaku_boss": RUIN, "kazan": [["a8a27a", "6f5c4c"], ["4f8f80", "3f3532"]], "dokansoto": [["8a4a1c", "b08c30"], ["f0d98a", "e6cf6a"]]}
+const PAINT := {"toride": PURPLE, "toride_boss": PURPLE, "yakata": STONE, "yakata2": STONE, "yakata_boss": [["8a4a1c", "5fa488"], ["f0d98a", "d6d49a"]], "sabaku": RED_EARTH, "kaigan3": SAND_ROCK, "sabaku_boss": RUIN, "kazan": [["a8a27a", "6f5c4c"], ["4f8f80", "3f3532"]], "dokansoto": [["8a4a1c", "b08c30"], ["f0d98a", "e6cf6a"]]}
 const HALL := [["47423b", "2b3a86"], ["8a2a12", "26337a"], ["d8d2cc", "7d92d8"]]
 const DAY := [["1c56a8", "58b0e8"], ["6a78a4", "d4ecf8"], ["4a2a5e", "63aebd"]]      # the forest of World 5 lies in the sun
 const ROCKS := [["8d97a3", "a8967f"], ["4f9be0", "2fa597"]]
 const EMBERS := [["8d97a3", "643525"], ["4f9be0", "858c2c"]]      # the volcanoes of World 8: red clouds over an olive sky
 const DUSK := [["7a2c2c", "843c7e"], ["e58a62", "c23a2c"], ["d6d2ce", "a894b8"]]
 const POWER := {"setsugen": 0.55, "setsugen3": 0.55, "dokan_W5": 0.55}
-const PAINT_FAR := {"toride": [["4a4a48", "4a3d72"]], "toride_boss": [["4a4a48", "2f5a5a"]], "yakata": HALL, "yakata_boss": [["47423b", "3f6a66"], ["8a2a12", "8c2226"], ["d8d2cc", "c23a34"]],
+## The desert of the DS lies under a yellow sky
+const NOON := [["f6e6b4", "fbd84a"], ["f0a24a", "f2a638"], ["97917a", "c2a05a"]]
+const PAINT_FAR := {"sabaku": NOON, "sabaku3": NOON, "sabaku4": NOON, "sabaku5": NOON, "toride": [["4a4a48", "4a3d72"]], "toride_boss": [["4a4a48", "2f5a5a"]], "yakata": HALL, "yakata_boss": [["47423b", "3f6a66"], ["8a2a12", "8c2226"], ["d8d2cc", "c23a34"]],
 	"setsugen": DAY, "setsugen3": DAY, "dokan_W5": [["1c56a8", "8a3a80"], ["6a78a4", "bfd8ee"], ["4a2a5e", "6fa6c4"]],
 	"kazan": EMBERS, "kazangake": ROCKS, "kazangake2": ROCKS, "dokan_W6": ROCKS, "koopa_shiro": [["47504f", "5e4c44"], ["4fc8c8", "b0683a"]], "dokansoto": [["4a4a48", "2c4640"]], "koopa_iwa": DUSK, "koopa_heigen": DUSK,
 	"sabaku_boss": [["4a4a48", "6a3f36"]], "kumo2": [["4a90dc", "f2c23a"], ["a9c8f0", "ffe48e"], ["f4f8ff", "fff3c4"]]}
@@ -101,12 +104,15 @@ func open(from: HdCourse, style := "N_wiiu") -> void:
 	shapes.tiles = Ground.of(files, at[0], at[1])
 	shapes.files = course.files
 	shapes.cave = place.begins_with("chika")
+	shapes.place = course.blocks
+	shapes.sand = place == "sabaku"
 	_paint = PAINT.get(place, [])
 	_others = HdProps.not_ground(course.behaviour, course.tileset, look)
 	_values = _soil()
 	course.cells = _with_sides(is_ground)
 	for c: Vector2i in course.cells: _learn(c)
 	_ground_again()
+	_build_slabs()
 	things = HdThings.new()
 	add_child(things)
 	things.build(course.cells, look, shapes)
@@ -135,12 +141,15 @@ func _open_distance(files: String) -> void:
 		if word.begins_with("back_"): n = DISTANCE.get(word.trim_prefix("back_"), "")
 	if n == "": n = DISTANCE.get(course.tileset, "")
 	if n == "": return
+	if course.back == 52: n = "Sabaku"
 	var d := Distance.new()
 	var place := (VIEWS[""] as Dictionary).merged(VIEWS.get(n, {}), true)
 	var own := course.tileset.get_slice("_M_", 1) if "_M_" in course.tileset else course.tileset
 	for word in places(course):
 		if word.begins_with("back_"): own = word.trim_prefix("back_")
 	if PAINT_FAR.has(own): place = place.merged({"paint": PAINT_FAR[own], "power": POWER.get(own, 1.0), "quiet": Color(1, 1, 1, 0)}, true)
+	if n == "Sabaku": place["pyramids"] = "small" if course.back == 53 else "large"
+	if course.back == 52: place = place.merged({"sky_now": [Color(0.17, 0.62, 0.60), Color(0.93, 0.95, 0.80)], "paint": []}, true)      # 2-1, 2-2 and 2-7: turquoise
 	if not d.open(files, n, place) and not (n.begins_with("Isiyama") and d.open(files, "Nohara", place)):      # files that were read before 1.0.5
 		d.free()
 		return
@@ -161,7 +170,12 @@ func _zone_of(camera: Vector3) -> Rect2:
 	return Rect2(_zone)
 
 
-func solid_cells() -> Dictionary: return super.solid_cells() if ground else _solid
+# The sewer of 2-3: the DS lays patches of bricks over a wall of the same bricks. The wall of the Wii U game has larger ones, and the patches
+# lay on it like a second wall with holes in it (reports of 28 Dec)
+func _props_without() -> Array: return ["brickwork"] if course.tileset == "dokannaka" and _example else []
+
+
+func solid_cells() -> Dictionary: return super.solid_cells() if ground else _solid if _slabs.is_empty() else _solid.merged(_slabs)
 
 
 # --- Ground -------------------------------------------------------------------------------------
@@ -171,11 +185,70 @@ func _learn(c: Vector2i) -> void:
 	var value: int = _values.get(id, 0)
 	_solid.erase(c)
 	_slopes.erase(c)
+	_slabs.erase(c)
 	if id == 0 or value == 0 or not is_ground(id) or HdGround.one_way(value): return
+	if SLABS.get(course.tileset, {}).has(id):
+		_slabs[c] = id
+		return
 	_solid[c] = true
 	if not StyleGround.SLOPES.has(value & 0xff): return      # 10: level ground beside a slope
 	if value & 0x200000: _slopes[c] = value & 0xff
 	elif value & 0x400000: _slopes[c] = value & 0xff | 64
+
+
+## Levels that the DS builds out of single hewn stones: the blocks of the desert (2-5 is full of them), and everything in a tower. A tile is
+## a whole stone or a part of a larger one: [colours, part across, part down], 0 its beginning, 1 its middle, 2 its end, 3 all of it.
+## Three small stones in one tile have a place each: [colours, [left, top, right, bottom], ..].
+const SLABS := {
+	"sabaku": {288: [0, 0, 0], 289: [0, 1, 0], 290: [0, 2, 0], 291: [0, 0, 1], 292: [0, 1, 1], 293: [0, 2, 1], 294: [0, 0, 2], 295: [0, 1, 2], 296: [0, 2, 2], 297: [0, 3, 0], 298: [0, 3, 2], 301: [0, 3, 3],
+		313: [0, 0, 0], 314: [0, 2, 0], 329: [0, 0, 2], 330: [0, 2, 2]},
+	"toride": {256: [0, 3, 0], 272: [0, 3, 2], 257: [0, 3, 3], 258: [0, 0, 3], 259: [0, 2, 3], 260: [0, 0, 0], 261: [0, 2, 0], 276: [0, 0, 2], 277: [0, 2, 2],
+		273: [0, [0.0, 0.0, 0.5, 0.5], [0.0, 0.5, 0.5, 1.0], [0.5, 0.0, 1.0, 1.0]], 274: [0, [0.0, 0.0, 0.5, 0.5], [0.5, 0.0, 1.0, 0.5], [0.0, 0.5, 1.0, 1.0]],
+		262: [1, 0, 0], 263: [1, 2, 0], 278: [1, 0, 2], 279: [1, 2, 2], 265: [1, 3, 3], 267: [1, 3, 3], 268: [1, 3, 3], 283: [1, 3, 3], 280: [1, 0, 3], 281: [1, 2, 3],
+		288: [1, 3, 0], 304: [1, 3, 2], 289: [1, 0, 3], 290: [1, 2, 3], 294: [1, 0, 0], 295: [1, 2, 0], 310: [1, 0, 2], 311: [1, 2, 2], 296: [1, 3, 3], 312: [1, 0, 3], 313: [1, 2, 3],
+		298: [1, 0, 0], 299: [1, 2, 0], 314: [1, 0, 2], 315: [1, 2, 2], 300: [1, 0, 0], 301: [1, 2, 0], 316: [1, 0, 2], 317: [1, 2, 2],
+		320: [1, 0, 0], 321: [1, 2, 0], 336: [1, 0, 2], 337: [1, 2, 2], 322: [1, 0, 0], 323: [1, 2, 0], 338: [1, 0, 2], 339: [1, 2, 2], 326: [1, 3, 0], 342: [1, 3, 2], 340: [1, 0, 3], 341: [1, 2, 3],
+		330: [1, 0, 0], 331: [1, 2, 0], 346: [1, 0, 2], 347: [1, 2, 2], 332: [1, 0, 0], 333: [1, 2, 0], 348: [1, 0, 2], 349: [1, 2, 2], 354: [1, 3, 3]}}
+const SLAB := {"sabaku": [[["9a9ba4", "dc7a1c"], ["ffffff", "ffb454"]]],
+	"toride": [[["9a9ba4", "6b98c4"], ["ffffff", "b9daf2"]], [["9a9ba4", "7a58c0"], ["ffffff", "c4b0f0"]]]}
+var _slabs := {}               # cell -> tile
+var _slab_node: Node3D
+
+func _build_slabs() -> void:
+	if _slab_node: _slab_node.queue_free()
+	_slab_node = null
+	if _slabs.is_empty(): return
+	_slab_node = Node3D.new()
+	add_child(_slab_node)
+	var table: Dictionary = SLABS[course.tileset]
+	var spot := Ground.spot(Shapes.BLOCKS.stone)
+	const FROM := [0.0, 0.42, 0.55, 0.0]; const TO := [0.45, 0.58, 1.0, 1.0]
+	for paint in SLAB[course.tileset].size():
+		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var nrm := PackedVector3Array()
+		for c: Vector2i in _slabs:
+			var stone: Array = table[_slabs[c]]
+			if stone[0] != paint: continue
+			var whole: bool = not stone[1] is Array
+			for piece: Array in ([[0.0, 0.0, 1.0, 1.0]] if whole else stone.slice(1)):
+				var a := Vector2(FROM[stone[1]], FROM[stone[2]]) if whole else Vector2.ZERO
+				var b := Vector2(TO[stone[1]], TO[stone[2]]) if whole else Vector2.ONE
+				var first := pos.size()
+				for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+					pos.append(Vector3((c.x + lerpf(piece[0], piece[2], q.x)) * 16.0, -(c.y + lerpf(piece[1], piece[3], q.y)) * 16.0, FRONT))
+					uv.append(spot.position + spot.size * (a + (b - a) * q))
+					nrm.append(Vector3.BACK)
+				idx.append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
+		if pos.is_empty(): continue
+		var all := []
+		all.resize(Mesh.ARRAY_MAX)
+		all[Mesh.ARRAY_VERTEX] = pos; all[Mesh.ARRAY_TEX_UV] = uv; all[Mesh.ARRAY_INDEX] = idx; all[Mesh.ARRAY_NORMAL] = nrm
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+		mesh.surface_set_material(0, flat(_example.texture(0), SLAB[course.tileset][paint]))
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_slab_node.add_child(node)
 
 
 var _paint := []               # what the ground is painted with
@@ -280,20 +353,22 @@ func set_tiles(changes: Dictionary) -> void:
 	if _example == null:
 		super.set_tiles(changes)
 		return
-	var earth := {}
+	var earth := {}; var stones := false
 	for c: Vector2i in changes:
 		var id: int = changes[c]
 		if id == course.cells.get(c, 0): continue
 		if id: course.cells[c] = id
 		else: course.cells.erase(c)
-		var was := _solid.has(c); var bent: int = _slopes.get(c, -1)
+		var was := _solid.has(c); var bent: int = _slopes.get(c, -1); var stone: int = _slabs.get(c, 0)
 		_learn(c)
+		if stone != _slabs.get(c, 0): stones = true
 		if was != _solid.has(c) or bent != _slopes.get(c, -1):
 			for y in range(-2, 3):
 				for x in range(-2, 3): earth[c + Vector2i(x, y)] = true
 		things.set_tile(c, id)
 		if props: props.set_tile(c, id)
 	if not earth.is_empty(): _ground_again.call_deferred(earth)
+	if stones: _build_slabs.call_deferred()
 
 
 const CAVE := "Tika_3"
@@ -334,18 +409,32 @@ class Shapes extends HdShapes:
 	const BLOCKS := {"question": 49, "brick": 48, "used": 50, "stone": 52, "ledge": 51, "red_block": 208, "pyramid": 54}
 	const Me := preload("res://scripts/core/hd/world/style_N_wiiu.gd")
 	const BLUE := [["8a4a34", "3f7fd6"]]      # below the ground the bricks are blue, in the DS game as in the first one of all
+	## The DS has its ? blocks, bricks and ledges in other colours in some places (HdCourse.BLOCKS): blue below the ground and in towers, grey, orange
+	const WHITE := ["ffffff", "ffffff"]
+	const BY_PLACE := {
+		"blue": {"question": [["f0c000", "3c9cf0"], WHITE], "brick": BLUE, "used": [["7a4208", "35629e"]], "ledge": [["b98a50", "46a4e0"]]},
+		"orange": {"question": [["f0c000", "f58c2c"], WHITE], "brick": [["8a4a34", "c8640f"]]},
+		"silver": {"question": [["f0c000", "b9bcb2"], WHITE], "brick": [["8a4a34", "8c8786"]], "used": [["7a4208", "80847a"]], "ledge": [["b98a50", "aaa6a8"]]}}
 	var tiles: RefCounted
 	var cave := false
+	var place := ""                # HdCourse.blocks
+	var sand := false              # the desert has light stones
+
+	func paint_of(name: String) -> Array:
+		if sand and name == "stone": return [["9a9ba4", "d2bf86"], WHITE]
+		return BY_PLACE.get(place, {}).get(name, BLUE if cave and name == "brick" else [])
 
 	func mesh(name: String) -> ArrayMesh:
 		if BLOCKS.has(name) and tiles and tiles.texture(0):
-			if not _made.has(name): _made[name] = _box(BLOCKS[name], BLUE if cave and name == "brick" else [])
+			if not _made.has(name): _made[name] = _box(BLOCKS[name], paint_of(name), LOW if name == "ledge" else WHOLE)
 			return _made[name]
 		return super.mesh(name)
 
 	## The colour of a block for its broken pieces, out of its picture. Black = not known
 	func tone(name: String) -> Color:
 		if not BLOCKS.has(name) or tiles == null or tiles.texture(0) == null: return Color.BLACK
+		var painted := paint_of(name)
+		if not painted.is_empty(): return Color(painted[0][1])
 		var img: Image = tiles.texture(0).get_image()
 		if img == null: return Color.BLACK
 		if img.is_compressed() and img.decompress() != OK: return Color.BLACK
@@ -355,10 +444,13 @@ class Shapes extends HdShapes:
 		part.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
 		return Color(part.get_pixel(0, 0), 1.0)
 
-	func _box(id: int, paint := []) -> ArrayMesh:
+	const WHOLE := [[Vector3(-8, 8, 8), Vector3(16, 0, 0), Vector3(0, -16, 0), Vector3.BACK]]
+	const LOW := [[Vector3(-8, 8, 8), Vector3(8, 0, 0), Vector3(0, -8, 0), Vector3.BACK], [Vector3(0, 8, 8), Vector3(8, 0, 0), Vector3(0, -8, 0), Vector3.BACK]]      # two small stones, half as high as a tile
+
+	func _box(id: int, paint := [], sides: Array = WHOLE) -> ArrayMesh:
 		var spot: Rect2 = tiles.spot(id)
 		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var nrm := PackedVector3Array()
-		for side in [[Vector3(-8, 8, 8), Vector3(16, 0, 0), Vector3(0, -16, 0), Vector3.BACK]]:
+		for side: Array in sides:
 			var first := pos.size()
 			for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 				pos.append(side[0] + side[1] * q.x + side[2] * q.y)

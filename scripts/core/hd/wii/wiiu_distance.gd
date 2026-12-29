@@ -8,6 +8,7 @@ const Model := preload("model.gd")
 const Character := preload("character.gd")
 const Stages := preload("wiiu_stages.gd")
 const Paint := preload("wiiu_paint.gd")
+const Pyramids := preload("wiiu_pyramids.gd")
 
 const FOLDER := "distant_view/dv_%s.szs"         # beside the folder "actor"
 const NEAR := 10.0
@@ -23,6 +24,33 @@ static var _lock := Mutex.new()
 
 var name_now := ""
 var place := {}                                   # {eye, lens, rate, shift}: see style_N_wiiu.gd
+## The cave below the desert as the DS has it: first a band of orange rock with a ragged lower edge, then the dark wall with round stones in it.
+## at: dots of the DS, y from the line on. It moves half as fast as the level, like the picture of the DS.
+const BELOW := "
+uniform float along = 0.0;
+uniform float wide = 341.0;
+const float LIP = 40.0;
+float any_of(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 9371.7); }
+vec3 below(vec3 c, vec2 at) {
+	float edge = 28.0 + 4.0 * sin(at.x * 0.071) + 3.0 * sin(at.x * 0.19 + 1.3) + 2.0 * sin(at.x * 0.43 + 0.7);
+	float down = smoothstep(-LIP, 28.0, at.y);
+	vec3 rock = mix(vec3(0.80, 0.27, 0.035), vec3(0.17, 0.045, 0.006), down) * (0.93 + 0.07 * sin(at.y * 1.1 + 2.0 * sin(at.x * 0.045)));
+	rock = mix(vec3(0.95, 0.55, 0.12), rock, smoothstep(-LIP, 5.0 - LIP, at.y));
+	vec2 p = at / vec2(36.0, 31.0);
+	float light = 0.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 id = floor(p) + vec2(float(x), float(y));
+		float r = 0.17 + 0.24 * any_of(id + 3.7);
+		if (any_of(id + 9.1) < 0.42) continue;
+		vec2 d = (p - id - 0.5 - 0.6 * (vec2(any_of(id), any_of(id + 5.3)) - 0.5)) / r;
+		float l = length(d * vec2(1.0, 1.0 + 0.4 * any_of(id + 1.9)));
+		light = max(light, (1.0 - smoothstep(0.86, 1.0, l)) * (0.42 + 0.58 * clamp(0.6 - 0.45 * (d.x + d.y), 0.0, 1.0)));
+	}
+	vec3 wall = mix(c * 0.62, vec3(0.115, 0.055, 0.014), 0.9 * light);
+	wall *= mix(0.40, 1.0, smoothstep(edge, edge + 30.0, at.y));
+	return mix(rock, wall, smoothstep(edge - 0.6, edge + 0.6, at.y));
+}
+"
 var under := -1.0                                 # only below this line of the level (y down) and before another distance. -1 = everywhere
 var _shift := 0.0                                 # how far the horizon lies below the middle, share of half the height
 var _path := ""
@@ -106,13 +134,14 @@ func _ready() -> void:
 	_figure.setup(_models[_path])
 	_port.add_child(_figure)
 	_figure.view.custom_aabb = AABB(Vector3.ONE * -60000.0, Vector3.ONE * 120000.0)      # clouds drift far
+	if place.has("pyramids"): Pyramids.dress(_port, _figure.view, _data[_path][0], place.pyramids == "large", place.get("sky_now", []))
 	_screen = MeshInstance3D.new()
 	_screen.mesh = QuadMesh.new()
 	(_screen.mesh as QuadMesh).size = Vector2.ONE
 	_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var s := ShaderMaterial.new()
 	s.shader = Shader.new()
-	s.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled, fog_disabled;\nuniform sampler2D view : source_color, filter_linear, repeat_disable;\nuniform vec4 quiet = vec4(1.0, 1.0, 1.0, 0.0);\nuniform float from = -1.0;\n" + Paint.CODE + "void fragment() { if (UV.y < from) discard; vec3 c = repaint(texture(view, UV).rgb); ALBEDO = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), quiet.a) * quiet.rgb; }"
+	s.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled, fog_disabled;\nuniform sampler2D view : source_color, filter_linear, repeat_disable;\nuniform vec4 quiet = vec4(1.0, 1.0, 1.0, 0.0);\nuniform float from = -1.0;\n" + Paint.CODE + BELOW + "void fragment() { if (from >= 0.0 && (UV.y - from) * 192.0 < -LIP) discard; vec3 c = repaint(texture(view, UV).rgb); c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), quiet.a) * quiet.rgb; ALBEDO = from >= 0.0 ? below(c, vec2(along + (UV.x - 0.5) * wide, (UV.y - from) * 192.0)) : c; }"
 	s.set_shader_parameter("view", _port.get_texture())
 	s.set_shader_parameter("quiet", place.get("quiet", Color(1, 1, 1, 0)))
 	Paint.give(s, place.get("paint", []), place.get("power", 1.0))
@@ -170,9 +199,12 @@ func look(camera: Vector3, home: Vector2, time: float, zone := Rect2()) -> void:
 	var high := 2.0 * (camera.z + stands) * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5))
 	if under >= 0.0:
 		var from := 0.5 + (camera.y + under) / (2.0 * camera.z * tan(deg_to_rad(HdCamera.VIEW_ANGLE * 0.5)))      # the line in the picture, 0 = its upper edge
-		visible = from < 1.0
+		visible = from < 1.0 + 40.0 / 192.0
 		_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
-		(_screen.material_override as ShaderMaterial).set_shader_parameter("from", from)
+		var own := _screen.material_override as ShaderMaterial
+		own.set_shader_parameter("from", from)
+		own.set_shader_parameter("along", camera.x * 0.5)
+		own.set_shader_parameter("wide", 192.0 * size.x / size.y)
 	_screen.position = Vector3(camera.x, camera.y, -stands)
 	_screen.scale = Vector3(high * size.x / size.y, high, 1.0)
 	_motions[_path].show(_figure.view, time * 60.0)

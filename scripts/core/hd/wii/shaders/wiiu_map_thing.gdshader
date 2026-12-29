@@ -15,10 +15,13 @@ varying vec3 n;
 
 void vertex() { n = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 
-float place(float x, int how) { return how == 2 ? 1.0 - abs(mod(x, 2.0) - 1.0) : how == 0 ? clamp(x, 0.004, 0.996) : x; }
+// edge: half a dot of the picture as large as it is drawn. The sampler goes on at the other side there, and a mirrored picture showed that as a thin line
+float place(float x, int how, float edge) { return how == 2 ? clamp(1.0 - abs(mod(x, 2.0) - 1.0), edge, 1.0 - edge) : how == 0 ? clamp(x, max(edge, 0.004), 1.0 - max(edge, 0.004)) : x; }
 
 void fragment() {
-	vec4 a = textureGrad(picture, vec2(place(UV.x, wrap.x), place(UV.y, wrap.y)), dFdx(UV), dFdy(UV));
+	vec2 dots = vec2(textureSize(picture, 0));
+	vec2 edge = min(max(0.5 / dots, fwidth(UV)), vec2(0.2));
+	vec4 a = textureGrad(picture, vec2(place(UV.x, wrap.x, edge.x), place(UV.y, wrap.y, edge.y)), dFdx(UV), dFdy(UV));
 	if (a.a < cut) discard;
 	float o = mix(1.0, texture(ao, UV2).r, baked);
 	vec4 l = texture(lit, UV2) * baked;

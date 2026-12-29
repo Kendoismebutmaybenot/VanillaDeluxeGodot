@@ -44,7 +44,7 @@ const MODELS := {
 	"kuribo_model": {"what": "Mega Goomba, boss of world 4", "class": "Kuribo", "find": ["kuribo"], "seen": 1,
 		"clips": {"walk": ["walk"], "wait": ["wait", "walk"], "damage": ["damage", "fumu", "damageA"], "damage2": ["damage2", "damage"], "damage_ed": ["damage_ed", "recover", "wait"], "scale_up": ["scale_up", "wait", "walk"], "dead": ["dead", "damage"], "dead2": ["dead2", "dead", "damage"]}},
 	"nokonoko": {"what": "Koopa Troopa that swims or walks near", "class": "KoopaTroopa", "find": ["nokonokoA", "nokonoko"], "seen": 1,
-		"clips": {"walk": ["walkA", "walk"], "walk_st": ["revival", "walkA"], "dive": ["dive", "swim", "walkA"], "dive_st": ["dive_st", "walkA"], "dive_ed": ["dive_ed", "walkA"]}, "values": "nokonokoA"},
+		"clips": {"walk": ["walkA", "walk"], "dance": ["BGM_anim_walkA_1", "walkA"], "walk_st": ["revival", "walkA"], "dive": ["dive", "swim", "walkA"], "dive_st": ["dive_st", "walkA"], "dive_ed": ["dive_ed", "walkA"]}, "values": "nokonokoA"},
 	"noko_shell_red": {"picture": {"mat_nokonoko_shell": "nokonoko_shell.2"}, "pack": ["nokonokoA"], "what": "red Koopa shell", "class": "KoopaTroopa", "find": ["nokonoko_shell"], "color": "red", "values": "Tnokonoko_shell", "seen": 1},
 	"shell_green_b": {"picture": {"mat_nokonoko_shell": "nokonoko_shell.1"}, "pack": ["nokonokoA"], "what": "green shell on the title screen", "class": "ShellGreenB", "find": ["nokonoko_shell"], "color": "green", "values": "Tnokonoko_shell", "seen": 1},
 	"net_nokonoko": {"what": "Koopa on a net", "class": "NetNokonoko", "find": ["nokonoko_net", "net_nokonoko", "nokonokoB", "nokonokoA"], "seen": 0,
@@ -154,9 +154,9 @@ const MODELS := {
 		# Everything else is the DS movement itself, carried over bone by bone: he falls on his back, turns over, throws and boasts as there
 		"bones": {"skl_root": "skl_root", "leg_l1": "legL1", "leg_l2": "legL2", "ankle_l1": "footL", "leg_r1": "legR1", "leg_r2": "legR2", "ankle_r1": "footR", "arm_l1": "armL", "wrist_l1": "handL",
 			"arm_r1": "armR", "wrist_r1": "handR", "face_1": "head", "mouth_1": "mouse"}, "same": ["wait", "lkp_wait"]},
-	"cursor_koopa_jr": {"what": "Bowser Jr. on the map", "class": "ScriptedCursor", "find": ["koopaJr", "koopa_jr"], "clips": {"cjr_carry_run": ["run", "jr_carry_run"]}, "seen": 0},
+	"cursor_koopa_jr": {"what": "Bowser Jr. on the map", "class": "ScriptedCursor", "find": ["koopaJr"], "without": ["mask"], "clips": {"cjr_carry_run": ["lkp_run"]}, "seen": 1},
 	"peach": {"what": "Peach", "class": "PeachAndSign, Peach", "find": ["peach"], "seen": 1, "clips": {"p_wait": ["p_wait", "wait", "fly_wmap_B1"], "p_surprise": ["p_surprise", "surprise"], "p_carry": ["p_carry", "carry"], "p_kiss1": ["p_kiss1", "kiss"], "opp_walk": ["walk", "opp_walk"]}},
-	"cursor_peach": {"what": "Peach on the map", "class": "ScriptedCursor", "find": ["peach"], "clips": {"cp_carry": ["p_carry", "carry"]}, "seen": 1},
+	"cursor_peach": {"what": "Peach on the map", "class": "ScriptedCursor", "find": ["peach"], "clips": {"cp_carry": ["lkp_help_me_wait1", "wait"]}, "seen": 1},
 	"kinoji": {"what": "Toadsworth in the Toad House", "class": "Kinoji", "none": "not in the game: the DS model is made round"},
 	"boss_packun": {"what": "Petey Piranha", "class": "BossPackun", "none": "not in the game"},
 	"bosspuku": {"what": "Cheepskipper", "class": "Bosspuku", "none": "not in the game"},
@@ -340,7 +340,7 @@ const FORMS := {
 ## "ds": the DS game has this shape under another name, "ds_red": its green parts become red.
 const EXTRA := {
 	"koopa_jr_shell": {"what": "Bowser Jr.'s shell by itself, while he is in it", "pack": ["koopaJr"], "find": ["koopaJr_shell"], "ds": "koopa_jr", "seen": 1},
-	"x:koopa_red": {"what": "red Koopa Troopa", "pack": ["nokonokoA"], "find": ["nokonokoA"], "clips": {"walk": ["walkA"], "fly": ["flyA", "walk"]}, "ds": "nokonoko", "ds_red": 1, "picture": {"mat_nokonokoA": "nokonoko.2"}, "seen": 1},
+	"x:koopa_red": {"what": "red Koopa Troopa", "pack": ["nokonokoA"], "find": ["nokonokoA"], "clips": {"walk": ["walkA"], "dance": ["BGM_anim_walkA_1", "walkA"], "fly": ["flyA", "walk"]}, "ds": "nokonoko", "ds_red": 1, "picture": {"mat_nokonokoA": "nokonoko.2"}, "seen": 1},
 	"x:koopa_fly": {"what": "green Koopa with wings", "pack": ["nokonokoA"], "find": ["nokonokoA"], "clips": {"walk": ["walkA"], "fly": ["flyA", "walk"]}, "ds": "nokonoko", "picture": {"mat_nokonokoA": "nokonoko.1"}, "seen": 1},
 	"x:wing": {"what": "wings", "find": ["wing"], "seen": 1},
 	"x:mushroom": {"what": "Super Mushroom", "find": ["I_kinoko"], "picture": {"mat_kinoko": "I_kinoko.0"}, "seen": 1},
@@ -352,6 +352,13 @@ const EXTRA := {
 	"x:acorn": {"what": "Super Acorn", "find": ["I_musasabi"], "seen": 0},
 	"x:star": {"what": "Super Star", "find": ["I_star"], "seen": 1},
 	"x:coin": {"what": "coin", "find": ["obj_coin"], "seen": 1},
+	"x:ice_low": {"what": "ice around something small", "pack": ["ice"], "find": ["ice_A1"], "seen": 1},
+	"x:ice_tall": {"what": "ice around something tall", "pack": ["ice"], "find": ["ice_B1"], "seen": 1},
+	"x:ice_wide": {"what": "ice around something wide", "pack": ["ice"], "find": ["ice_C1"], "seen": 1},
+	"x:ice_piece1": {"what": "piece of broken ice", "pack": ["ice_piece"], "find": ["icepiece01"], "seen": 1},
+	"x:ice_piece2": {"what": "piece of broken ice", "pack": ["ice_piece"], "find": ["icepiece02"], "seen": 1},
+	"x:ice_piece3": {"what": "piece of broken ice", "pack": ["ice_piece"], "find": ["icepiece03"], "seen": 1},
+	"x:donut": {"what": "block that falls when one stands on it", "find": ["obj_chikuwa_block"], "seen": 1},
 	"x:piece": {"what": "piece of a broken brick", "find": ["block_broken"], "tiles": 1, "seen": 1},
 	"x:pipe_mouth": {"what": "upper end of a pipe", "pack": ["obj_dokan"], "find": ["obj_dokan_A"], "seen": 1},
 	"x:pipe_body": {"what": "pipe", "pack": ["obj_dokan"], "find": ["obj_dokan_B"], "seen": 1},
@@ -374,8 +381,11 @@ const BY_CLIPS := {
 	"koopa": 0.89, "koopa_jr": 1.36, "met_body": 1.0, "met_shell": 1.0, "wanwan": 1.0, "dossun": 0.0, "killer": 1.0, "bilikyu": 0.68, "hammer_bros": 0.82,
 	"jugem_body": 1.0, "jugem_cloud": 1.0, "keronpa": 1.0, "bakubaku": 0.0, "sanbo_head": 0.0, "sanbo_body": 0.0,
 	"toge_met_body": 1.0, "wait_model": 0.0, "basabasa": 0.0, "mega_bros": 0.74, "m_hammer": 0.6, "I_hanmmer": 0.75, "boomerang": 0.0,
+	"cursor_koopa_jr": 0.0, "cursor_peach": 0.0,
 	"big_pukupuku": 0.0, "head": 0.0, "body01": 0.0, "body02": 0.0, "body03": 0.0, "body04": 0.0,
 }
+## These do not stand upright where the DS has the whole model, but lie as this bone of it does: Peach over the head of Bowser Jr.
+const LIES := {"cursor_peach": "skl_root"}
 ## In this DS movement, from this frame on, a part of the DS model stands for the whole: {DS model: [movement, frame, bone, other model, turn against that bone,
 ## shift in DS units, size against the whole figure]}. Bowser Jr. in his shell, as wide as the one of the DS that Mario must not touch.
 const ALONE := {"koopa_jr": ["guard", 5.5, "shell", "koopa_jr_shell", Vector3(0, 0, -90), Vector3(0, 1.4, 0), 0.74]}
@@ -427,7 +437,7 @@ const NEEDS := {
 	"Bowser": ["koopa_model", "koopa"],
 }
 ## Copied too when they are there, for later versions.
-const NICE := ["I_iceflower", "I_propeller", "I_musasabi", "P_rcha", "obj_dokan", "obj_block", "teresa", "paipo", "kuriboMini", "kuriboBig", "nokonokoBig", "bros_mega", "hanachan", "peach", "fire_cannon", "middle_flag", "goal_set", "KinopioMdl"]
+const NICE := ["I_iceflower", "I_propeller", "I_musasabi", "P_rcha", "obj_dokan", "obj_block", "teresa", "paipo", "kuriboMini", "kuriboBig", "nokonokoBig", "bros_mega", "hanachan", "peach", "fire_cannon", "middle_flag", "goal_set", "KinopioMdl", "KinopioAnm", "ice", "ice_piece", "obj_chikuwa_block"]
 
 ## Suits of the Deluxe game mode, by ExtraPower (core/deluxe/deluxe.h): 2 propeller, 3 acorn. Same bones as the usual body.
 ## 1 (ice) is the usual body with the third set of colours. "name@2" is the model in that suit.

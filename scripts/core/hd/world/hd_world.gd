@@ -80,10 +80,13 @@ func solid_cells() -> Dictionary: return ground.solid if ground else {}
 
 
 ## What nobody has built yet, from the original pictures. in_ground: cell -> is it part of the ground?
+func _props_without() -> Array: return []
+
 func _build_rest(in_ground: Callable) -> void:
 	if course.pictures == null: return
 	props = HdProps.new()
 	add_child(props)
+	props.without = _props_without()
 	props.open(course.cells, look, course.tileset, course.pictures, course.behaviour)
 	var rest := {}
 	var boards := {}

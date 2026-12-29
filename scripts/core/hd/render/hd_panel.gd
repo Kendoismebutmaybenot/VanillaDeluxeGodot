@@ -10,7 +10,10 @@ const SHADER := preload("shaders/hd_panel.gdshader")
 static var dress := Callable()   # (Control): draws the window of the style in place of the dark plate, set by the interface
 static var write := Callable()   # (Control, lines of DsWords, corner of the DS picture in the window, size of a dot): the words in the letters of the style
 var shown := false
+const A_AT := Vector2(207, 127)      # the A of the DS in a box that only tells something
+static var press := Callable()   # (Control, place of its middle in the window): the button of the style that closes a box
 var _words := Control.new()
+var _button := Vector2.INF       # where it stands, in dots of the DS
 var _lines := []                 # what is written, [] = the pictures of the game are shown
 var _read := 0                   # which pictures were read
 var _said := {}                  # hash of pictures -> lines
@@ -35,6 +38,7 @@ func _init() -> void:
 	_words.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_words.draw.connect(func() -> void: if write.is_valid() and not _lines.is_empty(): write.call(_words, _lines, Vector2((_words.size.x - DS.x * _words.size.y / DS.y) * 0.5, 0.0), _words.size.y / DS.y))
+	_words.draw.connect(func() -> void: if press.is_valid() and _button != Vector2.INF: press.call(_words, Vector2((_words.size.x - DS.x * _words.size.y / DS.y) * 0.5, 0.0) + _button * _words.size.y / DS.y))
 	_root.add_child(_words)
 	visible = false
 
@@ -80,7 +84,12 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 	shown = panel.size != Vector2.ZERO
 	visible = shown
 	if not shown: return
-	panel = panel.merge(PLATE)
+	if write.is_valid(): _look(s, key, sprites)
+	var written := write.is_valid() and not _lines.is_empty()
+	# The pieces with the words reach far below the last line: around written words the window is as large as on the DS, and lies on nothing else
+	panel = PLATE if written else panel.merge(PLATE)
+	if written:
+		for l: Dictionary in _lines: panel = panel.merge(Rect2(l.box).grow(6.0))
 	var window := _root.get_viewport_rect().size if _root.is_inside_tree() else DS
 	var k := window.y / DS.y
 	var left := (window.x - DS.x * k) * 0.5
@@ -89,8 +98,8 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 	_box.set_corner_radius_all(int(5.0 * k))
 	_box.set_border_width_all(maxi(1, int(1.2 * k)))
 	panel = panel.grow(3.0)
-	if write.is_valid(): _look(s, key, sprites)
-	_words.visible = write.is_valid() and not _lines.is_empty()
+	_words.visible = written
+	var button := Vector2.INF
 	var n := 0
 	for i in range(key.size() - 1, -1, -1):   # the list goes from front to back
 		var o := i * HdSprites.Col.SIZE
@@ -100,6 +109,9 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 		var middle := at + box * 0.5
 		if not sprites._pictures.has(key[i]) or not panel.has_point(middle) or at.x + box.x > 241.0: continue   # that is the touch button
 		if _words.visible and size.x >= 64.0 and size.y >= 32.0 and not s[o + HdSprites.Col.FLAGS] & HdSprites.Flag.AFFINE: continue
+		if written and size.x <= 32.0 and middle.distance_to(A_AT) < 14.0:      # the button that closes it: it gets the one of the style
+			button = A_AT
+			continue
 		if n == _pool.size():
 			var t := TextureRect.new()
 			t.material = ShaderMaterial.new()
@@ -128,4 +140,7 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 		r.position = Vector2(left, 0) + (middle - size * grow * 0.5) * k
 		var alpha := s[o + HdSprites.Col.ALPHA]
 		(r.material as ShaderMaterial).set_shader_parameter("strength", ((alpha + 1.0) / 16.0 if alpha > 0 else 0.72) if s[o + HdSprites.Col.FLAGS] & HdSprites.Flag.BLEND else 1.0)
+	if button != _button:
+		_button = button
+		_words.queue_redraw()
 	for i in range(n, _pool.size()): _pool[i].visible = false

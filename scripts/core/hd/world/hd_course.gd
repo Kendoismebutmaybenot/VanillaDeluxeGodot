@@ -65,6 +65,7 @@ static func open(area: String, files: Callable, tables: Callable) -> HdCourse:
 	c.models = _models_of(block.call(6), c.start)
 	c._place(files.call("/course/%s_bgdat.bin" % area))
 	c._find_turned()
+	c._fill_beside()
 	c.behaviour[2001] = 0x80000   # HdFeed.RED_BLOCK
 	c.behaviour[2002] = 0x20004   # HdFeed.BLUE_COIN
 	if c.tileset == "obakeyasiki":   # steps that only a switch brings: the game takes them away at the start
@@ -137,8 +138,39 @@ func first_view() -> Vector2:
 	return start
 
 
+## A room as wide as the picture of the DS, with a wall from top to bottom on a side: in a wide picture the wall goes on behind it. There the
+## level has nothing, so one saw a single row of stones and the wallpaper again (report of 28 Dec, the house of Toadsworth).
+const ROOM := 288
+const ON := 10                  # cells
+const STONE := 27               # the common block that is always solid: their numbers are not in the list of values
+var fill := {}                  # cells that only the wide picture has
+
+func _fill_beside() -> void:
+	for v: Rect2i in views:
+		if v.size.x > ROOM: continue
+		var top := v.position.y >> 4; var end := (v.end.y + 15) >> 4
+		for side: int in [-1, 1]:
+			var x := v.position.x >> 4 if side < 0 else ((v.end.x + 15) >> 4) - 1
+			var wall := func(at: int) -> bool:
+				for y in range(top, end):
+					var id: int = cells.get(Vector2i(at, y), 0)
+					if id != STONE and behaviour.get(id, 0) == 0: return false
+				return true
+			if not wall.call(x):              # it stands just outside of the picture of the DS
+				x += side
+				if not wall.call(x): continue
+			while wall.call(x + side): x += side
+			for n in range(1, ON + 1):
+				for y in range(top, end):
+					var c := Vector2i(x + side * n, y)
+					if cells.has(c) or views.any(func(o: Rect2i) -> bool: return o.has_point(c * 16 + Vector2i(8, 8))): continue
+					fill[c] = cells[Vector2i(x, y)]
+	cells.merge(fill)
+
+
 ## The same change of a tile at every place that shows it.
 func all_around(changes: Dictionary) -> Dictionary:
+	for c: Vector2i in fill: changes.erase(c)         # the game has nothing there
 	if ring == 0: return changes
 	var out := {}
 	for c: Vector2i in changes:

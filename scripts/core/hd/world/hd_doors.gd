@@ -77,6 +77,7 @@ func _put(feed: HdFeed, k: Array, what: String, now: Transform3D, last: Transfor
 		if _nodes.has(k): _nodes[k][0].queue_free()
 		if not _made.has(what):
 			_made[what] = _make(what)
+			for g: Node in _made[what].find_children("*", "GeometryInstance3D", true, false): (g as GeometryInstance3D).layers = HdLight.SCENERY      # in the light of the closed door, else its colour changed when it opened
 			_made[what].visible = false
 			add_child(_made[what])
 		var node: Node3D = _made[what].duplicate()

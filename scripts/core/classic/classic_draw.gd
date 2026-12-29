@@ -493,6 +493,8 @@ static func _premultiplied(a: RDPipelineColorBlendStateAttachment) -> void:
 
 
 func _draw_sprites(t: float, k: float, origin: float, snap: Vector2, cam: Vector2, zoom: float) -> void:
+	var middle := maxf(0.0, size.x / k - 256.0) / 2.0
+	if dots: middle = floorf(middle)
 	for pick in 9:
 		if _sprite_kinds & 1 << pick == 0: continue
 		if not _sprites.has(pick):
@@ -505,12 +507,12 @@ func _draw_sprites(t: float, k: float, origin: float, snap: Vector2, cam: Vector
 		if not _sets.has("sprite"):
 			var atlas = _pic[4]
 			_sets.sprite = _uniforms("sprite", [[0, _block], [1, atlas.out if atlas.scale > 0 else atlas.src, LINEAR], [2, atlas.src, LINEAR]])
-		var pc := PackedFloat32Array([2.0 / size.x, 2.0 / size.y, k, t, cam.x, cam.y, zoom, origin, snap.x, snap.y, 0, 0, _head[12], _head[13], 1.0 if dots else 0.0, 1.0 if hide_counters else 0.0]).to_byte_array()
+		var pc := PackedFloat32Array([2.0 / size.x, 2.0 / size.y, k, t, cam.x, cam.y, zoom, origin, snap.x, snap.y, 0, 0, _head[12], _head[13], 1.0 if dots else 0.0, 1.0 if hide_counters else 0.0, middle]).to_byte_array()
 		pc.encode_s32(40, _head[10] >> 2); pc.encode_s32(44, pick)
 		var l := rd.draw_list_begin(_sprites[pick].fb, RenderingDevice.DRAW_CLEAR_ALL, [Color(0, 0, 0, 0)])
 		rd.draw_list_bind_render_pipeline(l, _pipe.sprite)
 		rd.draw_list_bind_uniform_set(l, _sets.sprite, 0)
-		rd.draw_list_set_push_constant(l, pc, 64)
+		rd.draw_list_set_push_constant(l, pc, 68)
 		rd.draw_list_draw(l, false, _head[9], 4)
 		rd.draw_list_end()
 

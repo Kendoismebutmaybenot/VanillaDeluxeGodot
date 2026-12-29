@@ -13,11 +13,13 @@ const Ground := preload("wiiu_map_ground.gd")
 const Table := preload("wiiu_map_table.gd")
 const Players := preload("players.gd")
 const Library := preload("library.gd")
+const Cannon := preload("wiiu_map_cannon.gd")
+const Sign := preload("wiiu_map_sign.gd")
 const SHADERS := {"ground": preload("shaders/wiiu_map_ground.gdshader"), "wall": preload("shaders/wiiu_map_wall.gdshader"), "rim": preload("shaders/wiiu_map_rim.gdshader"),
 	"thing": preload("shaders/wiiu_map_thing.gdshader"), "sea": preload("shaders/wiiu_map_sea.gdshader"), "mark": preload("shaders/wiiu_map_mark.gdshader")}
 const K := Table.SCALE
 ## DS models that something else stands for here. All others are drawn as the DS has them.
-const REPLACED := ["point", "tree", "shadow", "tower", "castle", "kinoko_p", "kinoko_g", "kinoko_r", "kinoko_b", "kinoko_a"]
+const REPLACED := ["point", "tree", "shadow", "tower", "castle", "kinoko_p", "kinoko_g", "kinoko_r", "kinoko_b", "kinoko_a", "dragon"]      # dragon: the sign across a path that costs Star Coins
 const HOUSES := {"kinoko_r": "house_red", "kinoko_g": "house_green", "kinoko_b": "house_star", "kinoko_a": "house_red"}
 const MARK := 5.0                # height of a mark in the DS
 const COLOURS := {"closed": Color(0.10, 0.09, 0.09), "open": Color(0.62, 0.10, 0.09), "blink": Color(0.86, 0.30, 0.16), "done": Color(0.12, 0.36, 0.86)}
@@ -159,8 +161,10 @@ static func build(files: String, number: int, spots: Array) -> Dictionary:
 	var shade := Image.create_empty(Ground.SIZE.x * 2, Ground.SIZE.y * 2, false, Image.FORMAT_L8)
 	shade.fill(Color.WHITE)
 	_scatter(node, pack, table, ground, spots, shade)
+	Cannon.add(marks, K)
+	Sign.add(marks, K)
 	for n: String in marks.things: thing(marks, n, pack.light)      # all that may appear later is made now, not while the game runs
-	for t: Array in ground.things: _put(node, marks, t[0], t[1] + Vector3(0, Ground.LIFT, -BEHIND.get(t[0], 0.0)), K, pack.light)
+	for t: Array in ground.things: _put(node, marks, Cannon.NAME if t[0] == "cannon" else t[0], t[1] + Vector3(0, Ground.LIFT, -BEHIND.get(t[0], 0.0)), K, pack.light)
 	var states := PackedByteArray()
 	states.resize(64)
 	var state_picture := ImageTexture.create_from_image(Image.create_from_data(64, 1, false, Image.FORMAT_L8, states))
@@ -360,6 +364,11 @@ func step(feed: HdFeed) -> void:
 			_live[key] = node
 			add_child(node)
 		node.visible = true
+		if n == "dragon":                 # it falls over when it is paid for
+			var o := m[i * 12 + 6] * 24
+			var q: PackedFloat32Array = l.get("d3_bone_f", PackedFloat32Array())
+			if q.size() >= o + 12: node.transform = Transform3D(Vector3(q[o], q[o + 1], q[o + 2]), Vector3(q[o + 3], q[o + 4], q[o + 5]), Vector3(q[o + 6], q[o + 7], q[o + 8]), Vector3(q[o + 9], q[o + 10], q[o + 11]))
+			continue
 		node.position = Vector3(f[i * 24 + 9], snappedf(f[i * 24 + 10], 16.0), f[i * 24 + 11])      # low land lies at -16, the DS has its marks at -17
 		var size := Vector3(f[i * 24], f[i * 24 + 1], f[i * 24 + 2]).length()
 		node.scale = Vector3.ONE * (maxf(size, 0.001) if absf(size - 1.0) > 0.01 else 1.0)
@@ -441,6 +450,7 @@ func _make(n: String) -> Node3D:
 		disc.position.y = MARK - 2.0 * K
 		disc.set_instance_shader_parameter("colour", COLOURS.closed)
 		_put(out, marks, "ring", Vector3(0, MARK, 0), K * 1.02, light)
+	elif n == "dragon": _put(out, marks, Sign.NAME, Vector3.ZERO, K, light)
 	elif n == "kinoko_p": _put(out, marks, "stump", Vector3(0, 6.5, 0), K * 1.05, light)
 	elif HOUSES.has(n): _put(out, marks, HOUSES[n], Vector3(0, 6.5, 0), K * 1.05, light)
 	else:

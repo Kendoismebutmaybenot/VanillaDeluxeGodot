@@ -90,6 +90,7 @@ func step(feed) -> void:
 	if l.has("deluxe") and l.deluxe.size():
 		carry.prepare(library)
 		carry.suit_moves(l, names, clip_id, Frozen.rows(l, Frozen.PLAYER))
+	carry.toad_moves(l, names, clip_id, Frozen.rows(l, Frozen.PLAYER) if l.has("deluxe") else {}, library, PAINT)
 	var f: PackedFloat32Array = l.d3_model_f
 	var bodies := []; var parts := []
 	for i in m.size() / MODEL:
@@ -124,7 +125,7 @@ func step(feed) -> void:
 		if b.worn >= 0: b.power = b.worn & 255
 	for b in bodies:
 		if Library.entry(b.name).get("player", 0) == 1: _call_spare("luigi" if b.name.contains("luigi") else "mario")
-	if together.size() > 8: _call_toads(l.has("deluxe") and l.deluxe.size() > 0)
+	if together.size() > 8 or bodies.any(func(b: Dictionary) -> bool: return m[b.row * MODEL + PAINT] > 0): _call_toads(l.has("deluxe") and l.deluxe.size() > 0)
 	var skins := _skins_of(l, bodies) if flat else {}      # on the map the palettes of the forms share one number
 	var suits: Dictionary = Frozen.rows(l, Frozen.PLAYER)       # Deluxe game mode: what the fire form really is
 	if l.has("deluxe") and l.deluxe.size():      # read the suits before the first one is picked up
@@ -161,6 +162,7 @@ func step(feed) -> void:
 		var hangs: bool = b.name.ends_with("_model") and b.anims.any(func(a: Dictionary) -> bool: return a.kind == "J.AC" and _by_hands(clip_id.call(a.file, a.index)))
 		for r in b.group:
 			r.grip = hangs and r.row == b.row
+			r.grip_at = carry.grips.get(m[b.row * MODEL + 2], [])
 			if r.name in ["mario_cap", "luigi_cap"] and Library.Table.SUITS.get(r.get("suit", 0), {}).has("mario_head_nocap"):
 				hide[r.row] = true            # he wears a helmet, and keeps it on
 				continue
@@ -190,6 +192,7 @@ func step(feed) -> void:
 			if alone.is_empty():
 				p.on = true; p.key = r.key; p.name = r.name; p.clips = r.clips; p.more = Library.Table.BY_CLIPS.get(r.name, 0.0)
 				p.now = r.now.translated(now); p.last = r.last.translated(last)
+				if Library.Table.LIES.has(r.name): _lies(p, r, l, m, now, last)
 			else:
 				p.home = null
 				p = alone
@@ -229,7 +232,8 @@ func _call_spare(who: String) -> void:
 	_spare[who] = n + 1
 
 
-# Reads the Toads as soon as more than two play, one after the other
+# Reads the Toads as soon as more than two play or somebody plays alone as one, one after the other: whoever grows or takes a flower
+# would be the figure of the DS until his other body is read
 var _called := 0
 func _call_toads(suits: bool) -> void:
 	var all := ["small_model%0", "small_head_cap%0", "s_luigi_model%0", "s_luigi_head_c%0", "mario_model%0", "mario_head_cap%0", "luigi_model%0", "luigi_head_cap%0"]
@@ -289,6 +293,20 @@ func _alone(r: Dictionary, l: Dictionary, m: PackedInt32Array, now: Vector3, las
 	p.on = true; p.key = h[3]; p.name = h[3]
 	p.now = places[0]; p.last = places[1]
 	return p
+
+
+# On a bone of the DS model instead of where the whole one is, see Table.LIES
+func _lies(p: Dictionary, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: Vector3, last: Vector3) -> void:
+	var ds = library._ds_model(r.name)
+	var bone: int = ds.data.bone(Library.Table.LIES[r.name]) if ds else -1
+	if bone < 0: return
+	var b: PackedFloat32Array = l.d3_bone_f
+	var o := (m[r.row * MODEL + 6] + bone) * 24
+	if b.size() < o + 24: return
+	var rest: Transform3D = ds.data.bind[bone].affine_inverse()
+	p.now = (Transform3D(Vector3(b[o], b[o + 1], b[o + 2]), Vector3(b[o + 3], b[o + 4], b[o + 5]), Vector3(b[o + 6], b[o + 7], b[o + 8]), Vector3(b[o + 9], b[o + 10], b[o + 11])) * rest).translated(now)
+	o += 12
+	p.last = (Transform3D(Vector3(b[o], b[o + 1], b[o + 2]), Vector3(b[o + 3], b[o + 4], b[o + 5]), Vector3(b[o + 6], b[o + 7], b[o + 8]), Vector3(b[o + 9], b[o + 10], b[o + 11])) * rest).translated(last)
 
 
 func _note(p: Dictionary, object: int, feed) -> void:
@@ -422,6 +440,7 @@ func _live(id: String, r: Dictionary, l: Dictionary, m: PackedInt32Array, now: V
 	if r.suited and r.suit == 2: _propeller(c, r, l)
 	_tint(c, l, r.row)
 	c.grip = r.get("grip", false)
+	c.grip_at = r.get("grip_at", [])
 	c.pose(l.d3_bone_f, m[r.row * MODEL + 6] * 24, last, now)
 	if r.enemy:
 		var by: Array = Library.Table.SAME_BONES[r.name].get("by_param", [])

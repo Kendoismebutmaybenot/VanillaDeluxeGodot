@@ -49,7 +49,9 @@ vec4 background(int n, vec2 ds, float up) {  // up: so many times finer than the
 	if (v.time.y > 0.) {
 		float k = v.screen.z * up / max(length(m.xz), 1e-3);
 		vec2 e = at - .5, f = fract(e);
-		e = floor(e) + clamp((f - .5) * k + .5, 0., 1.) + .5;
+		// Not turned and not finer than the rest: every dot is hard, as in the DS picture itself, also where it is 5.6 pixels wide
+		if (up == 1. && m == vec4(1, 0, 0, 1)) e = floor(at) + .5;
+		else e = floor(e) + clamp((f - .5) * k + .5, 0., 1.) + .5;
 		return textureLod(source[n], e * v.layer_pos[n].zw, 0.);
 	}
 	return textureLod(drawn[n], at * v.layer_pos[n].zw, 0.);

@@ -35,6 +35,8 @@ const LOOKS := {
 	"hill": {"colours": ["light", "dark"]}, "dome": {"colours": ["colour"]}, "wall": {"colours": ["colour", "colour_b"]},
 }
 
+const AT_ONCE := 150000          # triangles in one picture: more of them the graphics card does not build beside its picture
+
 class Part:
 	var node: GeometryInstance3D
 	var mesh: Mesh
@@ -48,6 +50,7 @@ class Part:
 	var row := PackedByteArray()
 	var number := 0              # row in the table
 	var stale := true
+	var made := 0                # HdThings: how often it had built this kind when it was read
 	var seen := false            # was posed for the last picture
 	var last := Transform3D.IDENTITY
 	var jobs := []               # per surface: uniform set, push constant, sources
@@ -160,9 +163,16 @@ func look_for(scenery: Node, figures: Node, eye: Vector3, movers: Array = []) ->
 
 
 ## Tiles changed: instance groups are looked at again.
-func tiles_changed() -> void:
+## Only the kinds of blocks that lost or got one are read again. All of them together, at the first brick that broke, stopped the picture.
+## HdThings builds them a moment later, so this is looked at for a few pictures.
+func tiles_changed() -> void: _compare = 6
+
+var _compare := 0
+func _look_for_changed() -> void:
+	_compare -= 1
 	for node in parts:
-		if is_instance_valid(node) and node is MultiMeshInstance3D and node.get_parent() is HdThings: parts[node].stale = true
+		if not is_instance_valid(node) or not node is MultiMeshInstance3D or not node.get_parent() is HdThings: continue
+		if parts[node].made != node.get_meta("made", 0): parts[node].stale = true
 
 
 func new_step() -> void:
@@ -278,12 +288,15 @@ func work(usec: int) -> bool:
 	if corners == RID():
 		if parts.is_empty(): return false
 		_make_room()
+	if _compare > 0: _look_for_changed()
 	var todo := []
 	for node in parts:
 		if parts[node].stale and is_instance_valid(node): todo.append([_count(node), parts[node]])
+	var built := 0
 	todo.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])      # high towers have more stones than there is room: rather one kind of stone is missing than the wall behind everything
 	for q: Array in todo:
-		if Time.get_ticks_usec() > end: return false
+		if Time.get_ticks_usec() > end or built > 0 and built + q[0] > AT_ONCE: return false
+		built += q[0]
 		_build(q[1])
 	return true
 
@@ -308,6 +321,7 @@ func _spins(n: GeometryInstance3D) -> bool:
 
 func _build(p: Part) -> void:
 	p.stale = false
+	p.made = p.node.get_meta("made", 0)
 	var n := p.node
 	var mesh: ArrayMesh = n.mesh if n is MeshInstance3D else n.multimesh.mesh
 	p.mesh = mesh

@@ -17,7 +17,8 @@ const PARTS := {"new_body": ["question", -PI / 2, Vector3.ONE, Vector3.ZERO], "n
 const WHOLE := ["pata_block", "I_hatena_pata", "seesaw_lift"]     # nothing of these stays
 const WINGS := {"pata_block": 2}    # which bone is its right wing: it beats around z
 
-var _nodes := {}                    # object and name -> [node, now, last, step, seen, turn]
+var _many := {}                     # in this step: object and name -> how many of them were there already. The tall Blockhopper has two bricks
+var _nodes := {}                    # object, name and which of them -> [node, now, last, step, seen, turn]
 var _of: HdWorld
 
 
@@ -27,6 +28,7 @@ func step(feed: HdFeed, world: HdWorld, better: Callable) -> void:
 		for n: Array in _nodes.values(): n[0].queue_free()
 		_nodes.clear()
 	for n: Array in _nodes.values(): n[4] = false
+	_many.clear()
 	var names := String(feed.lists.get("d3_names", ""))
 	var m: PackedInt32Array = feed.lists.get("d3_model", PackedInt32Array())
 	if world and world.things and not m.is_empty() and (names.contains("new_body") or names.contains("pata") or names.contains("seesaw")):
@@ -78,7 +80,9 @@ func _show(feed: HdFeed, name: String, row: int, m: PackedInt32Array) -> void:
 	var last := HdDoors._bone(f, o + 12, feed.piece_offset(true)) * at
 	now.origin.z = 0.0                        # in the row of the blocks around it
 	last.origin.z = 0.0
-	var k := [m[row * MODEL + 2], name]
+	var k := [m[row * MODEL + 2], name, 0]
+	k[2] = _many.get([k[0], name], 0)
+	_many[[k[0], name]] = int(k[2]) + 1
 	if not _nodes.has(k):
 		_nodes[k] = [_block(part[0]), now, last, 0, true]
 		add_child(_nodes[k][0])
