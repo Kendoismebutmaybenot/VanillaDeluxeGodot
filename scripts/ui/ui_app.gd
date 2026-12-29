@@ -54,6 +54,10 @@ func _ready() -> void:
 		for l: Dictionary in GameWords.said(lines):
 			var middle: Vector2 = (corner + (Vector2(l.box.position) + Vector2(l.box.size) * 0.5) * dot) / k
 			d.text(l.text, middle, 0.56, MenuDraw.WHITE2, 1, 1, 212.0 * dot / k)
+	HdPanel.press = func(c: Control, middle: Vector2) -> void:
+		var k := c.get_viewport_rect().size.y / MenuDraw.H
+		var d := MenuDraw.on(c, k)
+		d.key("accept", middle / k - Vector2(d.key_width("accept"), 42.0) / 2.0)
 	LookGuard.at_start()
 	var died := ClassicGuard.at_start()
 	GfxShaders.lay_out()

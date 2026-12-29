@@ -45,12 +45,18 @@ func take(i: int) -> void:
 
 
 ## Asks for the files of the Wii U style. done is called when they could be read.
-static func ask_files(app: UiApp, words: String, no: String, done: Callable) -> void:
+static func ask_files(app: UiApp, words: String, no: String, done: Callable, same := "") -> void:
 	var read := func(path: String) -> void:
 		WiiUFiles.start(path)
 		app.push(WiiUImport.new(func(r: Dictionary) -> void:
 			if UiStyles.why_not(UiStyles.WIIU) == "": done.call()
 			else: app.push(AskScreen.tell(r.get("text", "")))))
+	if same != "":                    # they are still where they were
+		app.push(AskScreen.choose(UiText.t(words), [
+			[UiText.t("start.same"), Color8(70, 180, 40), read.bind(same)],
+			[UiText.t("start.again"), Color8(40, 120, 220), func(): ask_files(app, words, no, done)],
+			[UiText.t(no), Color8(90, 90, 100), Callable()]], 2, UiStyles.title(UiStyles.WIIU)))
+		return
 	app.push(AskScreen.choose(UiText.t(words), [
 		[UiText.t("start.folder"), Color8(70, 180, 40), func(): app.pick_file("wii", read)],
 		[UiText.t("start.zip"), Color8(40, 120, 220), func(): app.pick_file("zip", read)],
@@ -62,7 +68,7 @@ static func ask_again(app: UiApp) -> void:
 	if app.game_running() or UiSettings.num("wiiu_asked") >= WiiUFiles.MADE_NOW or not WiiUFiles.is_older(): return
 	UiSettings.put("wiiu_asked", WiiUFiles.MADE_NOW)
 	UiSettings.save_file()
-	ask_files(app, "style.wiiu.again", "style.wiiu.later", func() -> void: app.push(AskScreen.tell(UiText.t("style.wiiu.done"))))
+	ask_files(app, "style.wiiu.again", "style.wiiu.later", func() -> void: app.push(AskScreen.tell(UiText.t("style.wiiu.done"))), WiiUFiles.source())
 
 
 func _list_width() -> float: return clampf(V.x * 0.34, 320.0, 440.0)

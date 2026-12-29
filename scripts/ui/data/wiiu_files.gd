@@ -29,7 +29,7 @@ const SEARCH := 4000                      # folders to look into at most
 static var spare := 60 << 20              # bytes that must stay free on the disk
 const MADE := 100 << 20                   # grounds, maps and menu pictures that are made out of the files
 const MADE_BY := "made.txt"               # which kind of pack this is, and where the files came from
-const MADE_NOW := 3                       # 2: since 1.0.5, with the world maps and the display. 3: with the faces of the Toads. Before 1.0.5 there was no such file
+const MADE_NOW := 4                       # 2: since 1.0.5, with the world maps and the display. 3: with the faces of the Toads. 4: their voices and movements, the ice. Before 1.0.5 there was no such file
 static var _task := -1
 static var _stop := false
 static var _share := 0.0
@@ -146,11 +146,17 @@ static func _make_sounds(from: Dictionary, zip: RefCounted) -> void:
 	if d.size(): s.make(d, PART.path_join(s.PACK))
 
 
+## Where the files came from, "" when that is not there any more.
+static func source() -> String:
+	if root() == "": return ""
+	var path := FileAccess.get_file_as_string(root().path_join(MADE_BY)).get_slice("\n", 1).strip_edges()
+	return path if path != "" and (FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path)) else ""
+
+
 ## The sound file out of the place the files once came from, when it is still there. For files that were read by an older version.
 static func sound_archive() -> PackedByteArray:
-	if root() == "": return PackedByteArray()
-	var path := FileAccess.get_file_as_string(root().path_join(MADE_BY)).get_slice("\n", 1).strip_edges()
-	if path == "" or not (FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path)): return PackedByteArray()
+	var path := source()
+	if path == "": return PackedByteArray()
 	var from := _source(path)
 	if from.sounds == "": return PackedByteArray()
 	if from.zip == "": return FileAccess.get_file_as_bytes(from.sounds)

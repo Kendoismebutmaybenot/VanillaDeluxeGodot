@@ -81,6 +81,7 @@ var veil := Control.new()          # between them: what lies behind the lower sc
 var walters := Control.new()       # a secret (UiEgg): Walter in place of every Super Mushroom, over the Classic picture
 var over := Control.new()          # pointer, on top of everything
 var help := Control.new()          # help bar, above the pictures
+var course_card := CourseCard.new()  # "World 1-1" before a level, in the 3D styles
 var peek := false                  # bottom screen shown on request
 var pointer := Vector2(128, 96)    # on the bottom screen, 256 x 192
 var pointer_seen := -9.0
@@ -151,6 +152,8 @@ func _init() -> void:
 	low.draw.connect(_draw_low)
 	add_child(low)
 	hud.st = st
+	course_card.hud = hud
+	add_child(course_card)
 	add_child(fixed)
 	add_child(tags)
 	add_child(hud)
@@ -512,6 +515,7 @@ func refresh() -> void:
 	hud.happened(ev, old)
 	if ev.has("saved") and game.on_note.is_valid(): game.on_note.call(UiText.t("pause.saved"))
 	if ev.has("waits") and game.on_note.is_valid(): game.on_note.call(UiText.t("coop.waits"))
+	course_card.show_now(card() and game.has_method("in_3d") and game.in_3d())
 	fixed.on = game.draws_itself() and st.scene == "level"
 	fixed.lower = 20.0 if HudWiiu.usable() else 0.0      # its score stands up there
 	if not fixed.on: fixed.clear()

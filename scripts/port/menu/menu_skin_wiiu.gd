@@ -159,12 +159,21 @@ static func frame(d: MenuDraw, up: String, down: String, r: Rect2, top: Color, l
 	if inner.size(): d.grad(Rect2(r.position + e, r.size - e * 2.0), inner[0], inner[1])
 
 
+## What one sees of a button with this place. It never goes beyond its place, and two in a column have clearly more room between them than
+## their places have: buttons of that game never touch.
+static func seen(r: Rect2) -> Rect2:
+	var less := clampf(r.size.y * 0.1, 3.0, 7.0)
+	return Rect2(r.position + Vector2(0, less * 0.4), r.size - Vector2(0, less))
+
+
 static func button(d: MenuDraw, label: String, r: Rect2, on_it: bool, sc: float, picture: String, enabled: bool) -> void:
 	if d.ci == null: return
-	var big := Rect2(r.position - Vector2(6, r.size.y * 0.17), r.size + Vector2(12, r.size.y * 0.36))
-	strip(d, "button_shade", Rect2(big.position + Vector2(-4, 9), big.size + Vector2(8, 0)), SHADE, SHADE)
+	r = seen(r)
+	var high := r.size.y * 128.0 / 115.0               # the picture has 7 empty rows above, 6 below and 6 columns beside the button
+	var big := Rect2(r.position - Vector2(6.0, 7.0) / 128.0 * high, Vector2(r.size.x + 12.0 / 128.0 * high, high))
+	strip(d, "button_shade", Rect2(big.position + Vector2(-2, 5), big.size + Vector2(4, 0)), SHADE, SHADE)
 	strip(d, "button", big, Color.WHITE if enabled else Color8(150, 160, 175), LOW_BUTTON if enabled else Color8(130, 140, 155))
-	if on_it: cursor(d, r.grow(2))
+	if on_it: cursor(d, r.grow(3))
 	var x0 := 0.0
 	if picture != "":
 		x0 = r.size.y * 1.45

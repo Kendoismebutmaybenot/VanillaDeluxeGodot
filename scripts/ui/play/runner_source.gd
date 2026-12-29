@@ -112,6 +112,7 @@ class Gate extends RefCounted:
 	func set_muted(on: bool) -> void: core.set_muted(on)
 	func set_sound_levels(music: int, effects: int) -> void: core.set_sound_levels(music, effects)
 	func set_suit_sounds(on: bool) -> void: core.set_suit_sounds(on)
+	func set_toad_voices(on: bool) -> void: core.set_toad_voices(on)
 	func set_cheats(bits: int) -> void: core.set_cheats(bits)
 
 

@@ -1085,6 +1085,9 @@ func _check_screen(s: UiScreen, n: String) -> void:
 	var d := MenuDraw.recorder(s.k)
 	s.draw_with(d)
 	ok(d.texts.size() > 0, n + " has text")
+	var room := (9.0 if MenuDraw.skin == "wiiu" else 5.0) * s.k      # between two buttons one always sees what is behind them
+	for a in d.buttons.size():
+		for b in range(a + 1, d.buttons.size()): ok(not d.buttons[a].grow(room).intersects(d.buttons[b]), "%s: room between the buttons %s and %s" % [n, d.buttons[a], d.buttons[b]])
 	_check_texts(d, Rect2(Vector2.ZERO, s.size), n)
 
 

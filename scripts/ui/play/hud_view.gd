@@ -26,6 +26,9 @@ var picking := -1: set = _pick          # world under the cursor in the world li
 var pick_at := -9.0
 var menu_here := false     # a 3D style: the pause menu of the DS is drawn here
 var areas := {}            # name -> Rect2
+var measure := false      # a recorder asks for the places of this style, too, not only of those that the layout tests know
+var parts := {}            # name of PARTS -> Rect2 in screen pixels, where it was drawn
+const PARTS := ["lives", "stars", "coins", "time", "score", "name", "item", "road"]      # what can be moved, HudMoveScreen
 var room := Rect2()        # both screens are shown: the free place for the items of three and four players. The DS shows only one
 var below := Rect2()       # style Original Widescreen: where the lower screen lies over the picture right now
 var now := 0.0
@@ -91,6 +94,23 @@ func hidden() -> bool:
 	return UiSettings.num("hudshow") == 2 and st.scene == "level" and st.battle.is_empty() and not menu_here and picking < 0
 
 
+## How far the player has moved a part, in screen pixels, and never out of the picture. box: where it stands by itself, in screen pixels.
+func moved(id: String, box: Rect2) -> Vector2:
+	var style: Dictionary = UiSettings.values.get("hudmove", {}).get(UiStyles.IDS[clampi(UiStyles.now(), 0, UiStyles.IDS.size() - 1)], {})
+	var by := Vector2.ZERO
+	if style.has(id) and st.battle.is_empty() and how != "side":
+		by = Vector2(style[id][0], style[id][1]) * area.size.y
+		by = by.clamp((area.position - box.position).min(Vector2.ZERO), (area.end - box.end).max(Vector2.ZERO)).round()
+	parts[id] = Rect2(box.position + by, box.size)
+	return by
+
+
+## What is drawn from now on belongs to this part. box: its place in units
+func part(d: MenuDraw, id: String, box: Rect2) -> void:
+	d.origin = area.position
+	d.origin += moved(id, d.px(box))
+
+
 func road() -> bool: return UiSettings.num("hudshow") == 0
 
 
@@ -102,6 +122,7 @@ func share() -> float:
 ## Draws everything. The layout tests call this with a recorder.
 func draw_with(d: MenuDraw) -> void:
 	areas.clear()
+	parts.clear()
 	if how in ["none", "top"] and room.has_area() and st != null and st.scene == "level" and st.crew.size() > 2: HudDs.boxes(d, room, self)
 	if not shown():
 		return
@@ -119,7 +140,7 @@ func draw_with(d: MenuDraw) -> void:
 			d.k = unit(area.size, how, gap)
 			_friend(d, area.size / d.k, 5.0 * p / d.k)      # the items are on the strip below
 		return
-	if UiStyles.is_wide() and MenuDsParts.usable() and d.ci:      # the DS game's own pictures
+	if UiStyles.is_wide() and MenuDsParts.usable() and (d.ci or measure):      # the DS game's own pictures
 		var dot := HudDs.whole(area.size.y / 192.0 * (share() if st.scene == "level" else 1.0))
 		if st.scene == "map": HudDs.map(d, area, dot, self)
 		else: HudDs.level(d, area, dot, self)
@@ -208,18 +229,22 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 	var y := top + 16.0
 	var small := how == "side" and st.crew.size() > 2          # beside a 4:3 picture the number stands below them
 	var step := 30.0 if small else 36.0
+	part(d, "lives", Rect2(EDGE, y - 20.0, 126.0 + step * maxi(0, st.crew.size() - 1), 78.0 if small else 40.0))
 	for i in maxi(1, st.crew.size()):          # one supply of lives for all
 		d.icon(face_of(i), Vector2(EDGE + (16 if small else 22) + i * step, y - _pop(life_at) * 7.0), 30 if small else 38, _dim(i))
 	if small: y += 38.0
 	d.text("x%02d" % st.lives, Vector2(EDGE + (2.0 if small else 52.0 + step * maxi(0, st.crew.size() - 1)), y), 0.5, MenuDraw.WHITE2, 0, 1)
 	if counters:
 		y += 46.0
+		part(d, "coins", Rect2(EDGE, y - 20.0, 126, 40))
 		d.icon("im_coin_01", Vector2(EDGE + 22, y - _pop(coin_at) * 7.0), 36)
 		d.text("x%02d" % st.coins, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
+	d.origin = area.position
 	if not st.battle.is_empty():
 		_battle(d, y + 50.0)
 	elif _stars() > 0:
 		y += 48.0
+		part(d, "stars", Rect2(EDGE, y - 20.0, 132, 40))
 		for i in 3:
 			var got: bool = st.star_coins[i]
 			d.icon("im_collectionCoin_01" if got else "im_collectionOff_00", Vector2(EDGE + 21 + i * 44, y), 38, Color.WHITE)
@@ -228,19 +253,25 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 				d.icon("im_collectionCoin_01", Vector2(EDGE + 21 + i * 44, y), 38 * g)
 	if st.has_course():                        # up here, because the players start above the road at the bottom
 		y += 42.0
+		part(d, "name", Rect2(EDGE, y - 14.0, 150, 28))
 		d.text(level_name(), Vector2(EDGE + 2, y), 0.32, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
 	var right := v.x - EDGE
 	y = top + 16.0
 	if counters and st.battle.is_empty():
 		var hurry := st.time < 100 and st.scene == "level" and st.knows("time")
+		part(d, "time", Rect2(right - 106.0, y - 20.0, 106, 40))
 		var tw := d.text("%03d" % st.time, Vector2(right, y), 0.5, [Color8(255, 190, 170), Color8(255, 84, 60)] if hurry and fmod(now, 0.8) < 0.4 else MenuDraw.WHITE2, 2, 1).x
 		d.icon("im_timer_00", Vector2(right - tw - 24, y), 36)
 		y += 44.0
+	part(d, "score", Rect2(right - 160.0, y - 16.0, 160, 32))
 	d.text("%08d" % st.score, Vector2(right, y), 0.4, MenuDraw.WHITE2, 2, 1, _room(d))
+	d.origin = area.position
 	if st.has_course() and road():
+		part(d, "road", Rect2(EDGE, v.y - EDGE - 44.0, 150 if how == "side" else 230, 44))
 		_course(d, Rect2(EDGE, v.y - EDGE - 62, 150 if how == "side" else 230, 62))
 	elif st.battle.is_empty() and not st.has_course():
 		d.text(level_name(), Vector2(EDGE, v.y - EDGE - 14), 0.36, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
+	d.origin = area.position
 	if st.challenge:
 		d.info(UiText.t("hud.challenge"), Rect2(EDGE, v.y - EDGE - 118, 150, 38), 0.3, MenuDraw.GOLD)
 	_items(d, Vector2(right, v.y - EDGE - 88.0))   # room for the button below it is always there: the box never moves
@@ -250,6 +281,7 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 ## beside it. Beside a 4:3 picture they stand one above the other.
 func _items(d: MenuDraw, at: Vector2) -> void:
 	var n := st.crew.size()
+	part(d, "item", Rect2(at - Vector2(92.0 if n < 2 else 204.0 if n == 2 else 92.0 * n, 46), Vector2(92.0 if n < 2 else 204.0 if n == 2 else 92.0 * n, 92)))
 	if n < 3:
 		_item(d, at - Vector2(46, 0))
 		if n == 2:

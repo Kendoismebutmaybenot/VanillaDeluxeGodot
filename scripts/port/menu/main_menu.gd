@@ -909,8 +909,8 @@ func _build_player() -> void:
 		var w := _hand_width()
 		if sel == 1:                           # one picture for both, or one for each
 			var word := UiText.t("menu.cameras.own" if own_cameras else "menu.cameras.one")
-			_p(Rect2(V.x / 2.0 + w + 24.0, 586, minf(300.0, V.x / 2.0 - w - 24.0 - M), 52), 3, "", func(d: MenuDraw):
-				d.pill(word, Color8(120, 70, 200) if own_cameras else Color8(40, 120, 220), Rect2(0, 0, minf(300.0, V.x / 2.0 - w - 24.0 - M), 52), 0.42, true), _turn_cameras).sig = word
+			_p(Rect2(V.x / 2.0 + w + 24.0, 580, minf(300.0, V.x / 2.0 - w - 24.0 - M), 46), 3, "", func(d: MenuDraw):
+				d.pill(word, Color8(120, 70, 200) if own_cameras else Color8(40, 120, 220), Rect2(0, 0, minf(300.0, V.x / 2.0 - w - 24.0 - M), 46), 0.42, true), _turn_cameras).sig = word
 		_note(UiText.t("menu.own.info" if sel == 1 and own_cameras else "menu.both.info"))
 	_hints = [["sides", "menu.players"], ["updown", "menu.cameras"], ["accept", "ok"]] if sel == 1 else [["sides", "menu.players"], ["accept", "ok"]]
 
@@ -1122,6 +1122,7 @@ func _all_rows(c: int) -> Array[Dictionary]:
 			add_row.call("wall", t.call(["opt.wall.paper", "opt.wall.black", "opt.wall.scene"]))
 			add_row.call("hudsize", t.call(["opt.hudsize.0", "opt.hudsize.1", "opt.hudsize.2"]))
 			add_row.call("hudshow", t.call(["opt.hudshow.0", "opt.hudshow.1", "opt.hudshow.2"]))
+			add_row.call("hudmove", [UiText.t("opt.open")], HudMoveScreen.can(), func(): app.push(HudMoveScreen.new()))
 			add_row.call("split", t.call(["opt.split.side", "opt.split.over"]))
 			add_row.call("touch", t.call(["opt.touch.auto", "opt.touch.even", "opt.touch.stack", "opt.touch.big"]))
 			add_row.call("join", t.call(["join.0", "join.1", "join.2"]))

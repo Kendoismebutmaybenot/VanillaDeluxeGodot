@@ -126,6 +126,7 @@ static func level(d: MenuDraw, v: Vector2, hud: HudView) -> void:
 	var x := -30.0 if side else 0.0                                 # beside a 4:3 picture there is less room
 	var y := hud.taken / d.k if not hud.counters and not side else 0.0
 	var both := 0.0
+	hud.part(d, "lives", Rect2(x + 46, y + 32, 140 + 44.0 * maxi(0, st.crew.size() - 1), 62))
 	if st.crew.is_empty(): _face(d, st.character, Vector2(x + 76, y + 61 - hud._pop(hud.life_at) * 7.0), st.look)
 	elif side and st.crew.size() > 2:                               # there the number stands below them
 		for i in st.crew.size(): _face(d, st.crew[i].character, Vector2(x + 72 + i * 30.0, y + 58 - hud._pop(hud.life_at) * 7.0), st.crew[i].look, 0.62, hud._dim(i))
@@ -136,8 +137,10 @@ static func level(d: MenuDraw, v: Vector2, hud: HudView) -> void:
 		for i in st.crew.size(): _face(d, st.crew[i].character, Vector2(x + 76 + i * 44.0, y + 61 - hud._pop(hud.life_at) * 7.0), st.crew[i].look, 1.0, hud._dim(i))
 	say(d, "title", "\u00d7", Vector2(x + 93 + both, y + 67), NUMBER)
 	say(d, "number", "%02d" % st.lives, Vector2(x + 114 + both, y + 67), NUMBER)
+	d.origin = hud.area.position
 	if not st.battle.is_empty(): hud._battle(d, y + 120.0)
 	elif hud._stars() > 0:
+		hud.part(d, "stars", Rect2(x + 52, y + 96, 142, 50))
 		for i in 3:
 			var at := Vector2(x + 76 + i * 47, y + 120)
 			put(d, "hud_star_off", at, Vector2(44.8, 44.8))
@@ -147,6 +150,7 @@ static func level(d: MenuDraw, v: Vector2, hud: HudView) -> void:
 			put(d, "im_collectionCoin_01", at, Vector2(44, 44) * g)
 	if hud.counters:
 		var row := 173.0 if st.battle.is_empty() else 222.0
+		hud.part(d, "coins", Rect2(x + 54, y + row - 22, 106, 46))
 		put(d, "hud_coin", Vector2(x + 76, y + row + 3), Vector2(40, 40), BLACK)
 		put(d, "hud_coin", Vector2(x + 76, y + row), Vector2(40, 40))
 		say(d, "number", "%02d" % st.coins, Vector2(x + 99, y + row + 4), Vector2(36.8, 42.0) * 0.9, GOLDEN)
@@ -155,11 +159,14 @@ static func level(d: MenuDraw, v: Vector2, hud: HudView) -> void:
 	if hud.counters and st.battle.is_empty():
 		var hurry := st.time < 100 and st.scene == "level" and st.knows("time") and fmod(hud.now, 0.8) < 0.4
 		var more := 45.0 if side else 0.0
+		hud.part(d, "time", Rect2(right + 1078 + more, y + 34, 130, 46))
 		put(d, "hud_clock", Vector2(right + 1098 + more, y + 58), Vector2(36, 36), BLACK)
 		put(d, "hud_clock", Vector2(right + 1098 + more, y + 56), Vector2(36, 36))
 		say(d, "number", "%03d" % st.time, Vector2(right + 1205 + more, y + 56), NUMBER, [Color8(255, 120, 100), Color8(255, 60, 40)] if hurry else PLAIN, 2, 2.0)
+	hud.part(d, "score", Rect2(right + (788 if hud.counters else 958), y + 34, 250, 46))
 	if side: say(d, "number", "%09d" % st.score, Vector2(right + 1250, 106), NUMBER * 0.6, PLAIN, 2, 1.2, hud._room(d) - 8.0)
 	else: say(d, "number", "%09d" % st.score, Vector2(right + (1035 if hud.counters else 1205), y + 56), NUMBER, PLAIN, 2, 2.0)
+	d.origin = hud.area.position
 	if st.challenge: d.info(UiText.t("hud.challenge"), Rect2(HudView.EDGE, v.y - 118, 150, 38), 0.3, MenuDraw.GOLD)
 	hud._items(d, Vector2(v.x - HudView.EDGE, v.y - HudView.EDGE - 88.0))
 

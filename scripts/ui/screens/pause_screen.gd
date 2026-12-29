@@ -77,8 +77,7 @@ func _top() -> float:
 
 
 func place() -> void:
-	var most := minf(52.0, row - 6.0)                                   # many rows: lower buttons
-	var tall := minf(44.0, most - 4.0) if UiStyles.now() == UiStyles.WIIU else most      # its buttons are drawn a little larger than their place
+	var tall := minf(52.0, row - 6.0)                                   # many rows: lower buttons
 	var two := items.size() > ONE_COLUMN
 	for n in items.size():
 		var line := n if not two else (n + 1) / 2

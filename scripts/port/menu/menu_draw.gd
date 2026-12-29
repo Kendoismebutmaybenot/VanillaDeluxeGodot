@@ -48,6 +48,7 @@ var snap := true                # letters on whole pixels: off while they move
 var halo := 0.35                # strength of the shadow around letters. More over a running game
 var record := false
 var texts: Array[Dictionary] = []
+var buttons: Array[Rect2] = []  # of a recorded screen: what is seen of each button, in screen pixels
 var jobs := {}                  # pictures and letters a recorded screen needs, for prepare()
 
 static var _tex := {}           # pictures by name and height
@@ -839,6 +840,7 @@ func chosen(r: Rect2, radius: float, glow := 1.0) -> void:
 
 ## Button with a yellow frame when chosen. `r` is the button without the frame.
 func button(label: String, col: Color, r: Rect2, on_it: bool, sc := 0.58, picture := "", enabled := true) -> void:
+	if record: buttons.append(px(MenuSkinWiiu.seen(r) if skin == "wiiu" else r))
 	if skin == "wiiu":
 		MenuSkinWiiu.button(self, label, r, on_it, sc, picture, enabled)
 		return
@@ -869,6 +871,7 @@ func info(s: String, r: Rect2, sc := 0.42, cols: Array = WHITE2) -> void:
 
 
 func pill(label: String, col: Color, r: Rect2, sc := 0.55, on_it := false) -> void:
+	if record: buttons.append(px(MenuSkinWiiu.seen(r) if skin == "wiiu" else r))
 	if skin == "wiiu":
 		MenuSkinWiiu.button(self, label, r, on_it, sc, "", true)
 		return

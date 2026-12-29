@@ -20,9 +20,12 @@ static func whole(p: float) -> float: return maxf(1.0, roundf(p))
 
 
 ## Coins and time. The wide picture comes without them.
-static func counters(d: MenuDraw, area: Rect2, p: float, st: GameState) -> void:
+static func counters(d: MenuDraw, area: Rect2, p: float, st: GameState, hud: HudView = null) -> void:
 	var left := area.position
 	var right := Vector2(area.end.x, area.position.y)
+	if hud:                               # the player can move them
+		left += hud.moved("coins", Rect2(left + Vector2(11, 0) * p, Vector2(49, 17) * p))
+		if st.battle.is_empty(): right += hud.moved("time", Rect2(right + Vector2(-56, 0) * p, Vector2(44, 17) * p))
 	MenuDsParts.put(d, "coin", left + COIN * p, p)
 	MenuDsParts.put(d, "times", left + TIMES * p, p)
 	MenuDsParts.number(d, st.coins, 2, left + COINS * p, p)
@@ -36,13 +39,12 @@ static func level(d: MenuDraw, area: Rect2, p: float, hud: HudView) -> void:
 	var st := hud.st
 	var left := area.position
 	var right := Vector2(area.end.x, area.position.y)
-	if hud.counters: counters(d, area, p, st)
-	_lives(d, left + Vector2(13, SECOND) * p, p, hud, _face_step(area, p, st.crew.size()))
-	if st.battle.is_empty(): _stars(d, right + Vector2(-14.0, SECOND + 9.0) * p, p, hud)
+	if hud.counters: counters(d, area, p, st, hud)
+	var many := _face_step(area, p, st.crew.size()) * maxi(0, st.crew.size() - 1)
+	_lives(d, left + Vector2(13, SECOND) * p + hud.moved("lives", Rect2(left + Vector2(11, SECOND) * p, Vector2(49 + many, 18) * p)), p, hud, _face_step(area, p, st.crew.size()))
+	if st.battle.is_empty(): _stars(d, right + Vector2(-14.0, SECOND + 9.0) * p + hud.moved("stars", Rect2(right + Vector2(-68, SECOND) * p, Vector2(56, 18) * p)), p, hud)
 	else: _battle(d, right + Vector2(-14.0, 9.0) * p, p, st)
-	if st.has_course():
-		_name(d, Vector2(left.x + 13.0 * p, area.end.y - (41.0 if hud.road() else 24.0) * p), p, st)
-		if hud.road(): _road(d, Vector2(left.x + 13.0 * p, area.end.y - 20.0 * p), p, hud)
+	if st.has_course() and hud.road(): _road(d, Vector2(left.x + 13.0 * p, area.end.y - 20.0 * p) + hud.moved("road", Rect2(left.x + 7.0 * p, area.end.y - 32.0 * p, 124.0 * p, 28.0 * p)), p, hud)
 	var middle := Vector2(area.get_center().x, area.position.y + 19.0 * p)
 	var n := maxi(1, st.crew.size())
 	var step := 36.0
@@ -53,6 +55,7 @@ static func level(d: MenuDraw, area: Rect2, p: float, hud: HudView) -> void:
 		middle.x = area.position.x + clampf(area.size.x / p / 2.0, from + step * n / 2.0, to - step * n / 2.0) * p
 	var who: Array = st.keys.get("players", [])
 	if n == 1 and not who.is_empty() and int(who[0].get("power", 0)) == MEGA: middle = right + Vector2(-26.0, 66.0) * p       # his bar is up there in the middle
+	middle += hud.moved("item", Rect2(middle - Vector2(18.0 + (n - 1) * step / 2.0, 18.0) * p, Vector2(36.0 + (n - 1) * step, 36.0) * p))
 	for i in n: _item(d, middle + Vector2((i - (n - 1) / 2.0) * step * p, 0), p, hud, i, step / 36.0)
 
 
@@ -119,14 +122,6 @@ static func _battle(d: MenuDraw, at: Vector2, p: float, st: GameState) -> void:
 		var y := who * 19.0
 		_face(d, st.character ^ who, at + Vector2(-36.0, y + 1.0) * p - Vector2(12.0, 12.0) * whole(p * FACE), whole(p * FACE))
 		MenuDsParts.number(d, int(st.battle[who]), 1, at + Vector2(-18.0, y - 8.0) * p, p)
-
-
-## "W 1-1", as at the top of the lower screen.
-static func _name(d: MenuDraw, at: Vector2, p: float, st: GameState) -> void:
-	var m := at + Vector2(25.0, 9.0) * p
-	MenuDsParts.put(d, "world", m, p)
-	MenuDsParts.put(d, "place%d" % st.world, m + Vector2(1.0, 0) * p, p)
-	MenuDsParts.put(d, "node%d" % st.node, m + Vector2(32.0, 0) * p, p)
 
 
 ## The road of the course with the face on it, half as large as on the lower screen.
