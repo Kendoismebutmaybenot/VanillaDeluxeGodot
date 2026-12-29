@@ -189,13 +189,14 @@ func solid_cells() -> Dictionary: return super.solid_cells() if ground else _sol
 
 # --- Ground -------------------------------------------------------------------------------------
 
+const DOOR := 0x1000000           # the lowest tiles of a door carry a value, too: one goes in there, nobody stands on them
 func _learn(c: Vector2i) -> void:
 	var id: int = course.cells.get(c, 0)
 	var value: int = _values.get(id, 0)
 	_solid.erase(c)
 	_slopes.erase(c)
 	_slabs.erase(c)
-	if id == 0 or value == 0 or not is_ground(id) or HdGround.one_way(value): return
+	if id == 0 or value == 0 or value & DOOR or not is_ground(id) or HdGround.one_way(value): return
 	if SLABS.get(course.tileset, {}).has(id):
 		_slabs[c] = id
 		return
