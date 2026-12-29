@@ -287,6 +287,36 @@ func style(i: int) -> void:
 		await tap(KEY_ENTER)
 
 
+## The menu asks whether the newer version shall be put in (Updater): yes. Then this program ends and starts again as the new one, and this step runs
+## a second time in there. What happened stands in update.txt, because the log begins anew.
+func do_update(_a := "") -> bool:
+	var app: UiApp = get_tree().current_scene
+	var says := func(words: String) -> void:
+		note("update: " + words)
+		var f := FileAccess.open(out + "update.txt", FileAccess.READ_WRITE if FileAccess.file_exists(out + "update.txt") else FileAccess.WRITE)
+		f.seek_end(); f.store_line(words); f.close()
+	if Updater.is_fresh():
+		await get_tree().create_timer(9.0).timeout      # it takes the version before away when it has been in its menu for a while
+		says.call("started again, in the menu: %s, the version before is %s" % [app.top() is MainMenu or app.view.game != null, "still there" if Updater.is_fresh() else "gone"])
+		await shot("updated")
+		return true
+	for i in 80:
+		if app.top() is AskScreen: break
+		if i > 40 and i % 8 == 0 and NewVersion.found != "": await tap(KEY_F2)      # the title of the DS game is there: the menu cannot ask
+		await get_tree().create_timer(0.25).timeout
+	if not app.top() is AskScreen: return false
+	says.call("asked: %s" % app.top().text.get_slice(".", 0))
+	await shot("asks")
+	await tap(KEY_ENTER)
+	for i in 240:
+		if app.top() is UpdateScreen and i % 4 == 0: await shot("loads")
+		if app.top() is AskScreen:
+			says.call("stopped: " + app.top().text)
+			return false
+		await get_tree().create_timer(0.25).timeout
+	return false
+
+
 func do_style(i: String) -> bool:
 	for k in 100:
 		var app := get_tree().current_scene

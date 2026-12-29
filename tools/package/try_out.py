@@ -4,12 +4,13 @@
 Usage: try_out.py ZIP_OR_FOLDER --rom FILE --work FOLDER (--runner COMMAND | --headless) [--only NAMES]
   --work FOLDER      scratch folder. The game is unpacked to a path with spaces and other letters inside it
   --runner COMMAND   put before the game for runs with a picture, for example a program that uses a hidden desktop.
+  --tree COMMAND     the same, but it waits for the programs that the game starts, too (for the part update)
   --headless         no pictures: tests that need one do not count then
 Tests: first (choose the ROM, enter 1-1, move, close), again (starts without asking, the save is there), save (a used save
 stays the same), sound, keys (F11, F8), minigame, deluxe (a coin and a block change), bare (no graphics
 libraries), beside (a ROM beside the program),
 opengl (the older renderer), memory (one minute in 1-1), crash (the game's process is ended: message and crash note), kill
-(the program is ended by force: no process stays), quick (closed during the start), broken (no core process, folder without write access). Prints size, start time and memory. Needs the ROM of the player.
+(the program is ended by force: no process stays), update (puts a newer version in its own place and starts again), quick (closed during the start), broken (no core process, folder without write access). Prints size, start time and memory. Needs the ROM of the player.
 """
 import argparse
 import ctypes as C
@@ -23,6 +24,9 @@ import sys
 import threading
 import time
 import zipfile
+import hashlib
+import http.server
+import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -98,6 +102,7 @@ def write_block(save, number, data):
 class Try:
     def __init__(self, o):
         self.o, self.problems = o, []
+        self.update_page = None
         self.base = o.work.resolve() / "Spiel für Öl & 日本"
         shutil.rmtree(self.base, ignore_errors=True)
         self.home, self.game, self.out = self.base / "Zuhause", self.base / "das Spiel", self.base / "out"
@@ -124,7 +129,7 @@ class Try:
                     LOCALAPPDATA=str(self.home / "AppData" / "Local"), USERNAME="Åsa Muster", COMPUTERNAME="MUSTER-PC",
                     NUMBER_OF_PROCESSORS=os.environ.get("NUMBER_OF_PROCESSORS", "4"), ComSpec=rf"{root}\System32\cmd.exe",
                     VD_ROBOT=robot, VD_ROBOT_ROM=str(self.rom), VD_ROBOT_OUT=str(self.out), VD_MUTE="1", VD_NO_USB="1",
-                    SDL_JOYSTICK_HIDAPI="0", **more)
+                    SDL_JOYSTICK_HIDAPI="0", **({"VD_UPDATE_TEST": self.update_page} if self.update_page else {}), **more)
 
     def run(self, robot, picture=True, watch=None, timeout=240, more=(), kills=False):
         """Runs the game with a robot plan. watch(self, processes) is called about 5 times per second."""
@@ -329,6 +334,54 @@ class Try:
         print("   " + log.strip().replace("\n", "\n   "))
         self.want("FAILED" not in log and "closing" in log, "coins and blocks change in Deluxe")
 
+    def update(self):
+        """The newer version is this same package under another number, on a small server here. The files that are there are changed first."""
+        if self.o.package.suffix != ".zip" or self.o.headless:
+            print("  left out: it needs a zip and a hidden desktop")
+            return
+        data = self.o.package.read_bytes()
+        name = "VanillaDeluxe-99.0-Windows-x64" + ("-DLSS5" if (self.game / "nvngx_dlssnr.dll").exists() else "") + ".zip"
+        inside = {"/".join(i.filename.split("/")[1:]): i for i in zipfile.ZipFile(self.o.package).infolist() if not i.is_dir()}
+
+        class Page(http.server.BaseHTTPRequestHandler):
+            def do_GET(page):
+                home = "http://127.0.0.1:%d/" % page.server.server_port
+                body = data if page.path == "/file.zip" else json.dumps({"tag_name": "v99.0", "assets": [{"name": name, "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+                                                                       "browser_download_url": home + "v99.0/" + name}]}).encode()
+                page.send_response(302 if page.path.startswith("/v99.0/") else 200)
+                if page.path.startswith("/v99.0/"):      # as on GitHub: the file lies somewhere else
+                    page.send_header("Location", home + "file.zip")
+                    body = b""
+                page.send_header("Content-Length", str(len(body)))
+                page.end_headers()
+                page.wfile.write(body)
+
+            def log_message(page, *_):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        with (self.game / "nsmb_core.exe").open("ab") as f:
+            f.write(b"an older one")
+        (self.game / "Read me.txt").write_text("older words", encoding="utf-8")
+        (self.game / "my own file.txt").write_text("stays", encoding="utf-8")
+        (self.out / "update.txt").unlink(missing_ok=True)
+        self.update_page = "http://127.0.0.1:%d" % server.server_port
+        runner, self.o.runner = self.o.runner, self.o.tree or self.o.runner
+        try:
+            self.run("style=1 update close", timeout=200)
+        finally:
+            self.o.runner, self.update_page = runner, None
+            server.shutdown()
+        told = (self.out / "update.txt").read_text(encoding="utf-8") if (self.out / "update.txt").exists() else ""
+        self.want("asked: Version 99.0 is out" in told, "the menu says that a newer version is out and asks")
+        self.want("started again, in the menu: true, the version before is gone" in told, "the game starts again as the new version by itself, and the one before goes away")
+        archive = zipfile.ZipFile(self.o.package)
+        same = [n for n, i in inside.items() if (self.game / n).exists() and (self.game / n).read_bytes() == archive.read(i)]
+        self.want(len(same) == len(inside), f"all {len(inside)} files are those of the new version ({len(same)})")
+        self.want((self.game / "my own file.txt").read_text(encoding="utf-8") == "stays", "a file of the player in the same folder stays")
+        self.want(not (self.game / "update").exists() and not (self.game / "previous version").exists(), "nothing is left over")
+
     def quick(self):
         """Closed while it still starts: the program must end every time."""
         slow = 0
@@ -354,7 +407,7 @@ class Try:
             subprocess.run(["icacls", str(self.game), "/remove:d", "*S-1-1-0"], capture_output=True, creationflags=0x08000000)
 
 
-PARTS = ("first", "again", "save", "sound", "keys", "minigame", "deluxe", "bare", "beside", "opengl", "memory", "crash", "kill", "quick", "broken")
+PARTS = ("first", "again", "save", "sound", "keys", "minigame", "deluxe", "bare", "beside", "opengl", "memory", "crash", "kill", "update", "quick", "broken")
 
 
 def main():
@@ -363,6 +416,7 @@ def main():
     p.add_argument("--rom", type=Path, required=True)
     p.add_argument("--work", type=Path, required=True)
     p.add_argument("--runner", default="")
+    p.add_argument("--tree", default="")
     p.add_argument("--only")
     p.add_argument("--headless", action="store_true")
     o = p.parse_args()
