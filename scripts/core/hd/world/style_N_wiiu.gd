@@ -53,7 +53,7 @@ const PAINT_FAR := {"sabaku": NOON, "sabaku3": NOON, "sabaku4": NOON, "sabaku5":
 ## of a room. quiet: colour that lies over it, and how much of its own goes: the ground of a tower has the same green as its wall. Levels of the DS can be higher and wider than that: then the camera moves less over there (Distance.look).
 const VIEWS := {"": {"eye": Vector3(-3870, -43, 0), "lens": 20.0, "rate": Vector2(1.0, 1.0), "shift": 0.112},
 	"Toride": {"top": 6000.0, "wall": [-423.0, 428.0, -709.0], "quiet": Color(0.60, 0.64, 0.78, 0.45)}, "Obake": {"top": 320.0, "wall": [-3291.0, 2992.0, -709.0]}, "Obake_Soto": {"top": 900.0},
-	"Siro": {"top": 1150.0}, "Siro_2": {"top": 900.0}, "Tika": {"top": 200.0}, "Tika_2": {"top": 1200.0}, "Tika_3": {"top": 200.0}, "Suityu": {"top": 780.0},
+	"Siro": {"top": 1150.0, "without": ["mado_hikari", "mado_light"]}, "Siro_2": {"top": 900.0}, "Tika": {"top": 200.0}, "Tika_2": {"top": 1200.0}, "Tika_3": {"top": 200.0}, "Suityu": {"top": 780.0},
 	"Mori": {"top": 850.0}, "Mori_2": {"top": 900.0}, "Kaigan_2": {"top": 1560.0}, "Isiyama_3": {"top": 2400.0}}
 
 var _example: RefCounted
@@ -170,9 +170,18 @@ func _zone_of(camera: Vector3) -> Rect2:
 	return Rect2(_zone)
 
 
+# A place whose ground the Wii U game does not have still gets its blocks
+func _shapes() -> HdShapes:
+	var s := Shapes.new(look)
+	var files := root()
+	if files != "": s.tiles = Ground.of(files, GROUND.nohara[0], GROUND.nohara[1])
+	s.place = course.blocks
+	return s
+
+
 # The sewer of 2-3: the DS lays patches of bricks over a wall of the same bricks. The wall of the Wii U game has larger ones, and the patches
 # lay on it like a second wall with holes in it (reports of 28 Dec)
-func _props_without() -> Array: return ["brickwork"] if course.tileset == "dokannaka" and _example else []
+func _props_without() -> Array: return ["brickwork"] if course.tileset == "dokannaka" else []
 
 
 func solid_cells() -> Dictionary: return super.solid_cells() if ground else _solid if _slabs.is_empty() else _solid.merged(_slabs)

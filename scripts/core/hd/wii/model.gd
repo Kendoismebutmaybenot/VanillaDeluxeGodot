@@ -119,12 +119,23 @@ func _cell(key: String, value: Array) -> void:
 	for v in value: _defaults.append(v)
 
 
+# "picture>5a8cff": the coloured parts of the picture in another colour, white and grey stay. For what the DS game has and the files do not
+static func _in_colour(img: Image, to: Color) -> void:
+	if img.is_compressed(): img.decompress()
+	if img.has_mipmaps(): img.clear_mipmaps()
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.s > 0.3 and c.v > 0.08 and not (c.h > 0.05 and c.h < 0.17): img.set_pixel(x, y, Color.from_hsv(to.h, clampf(c.s * to.s * 1.15, 0.0, 1.0), c.v * lerpf(1.0, to.v, 0.5), c.a))
+
+
 func texture(n: String, pal := "") -> Texture2D:
 	var key := n + "|" + pal
 	if not _textures.has(key):
-		var img: Image = data.texture_source.image(n, pal) if data.texture_source else null
+		var img: Image = data.texture_source.image(n.get_slice(">", 0), pal) if data.texture_source else null
 		if img != null:
 			img = img.duplicate()
+			if n.contains(">"): _in_colour(img, Color(n.get_slice(">", 1)))
 			if not img.is_compressed() and not img.has_mipmaps(): img.generate_mipmaps()
 		_textures[key] = ImageTexture.create_from_image(img) if img != null else null
 	return _textures[key]

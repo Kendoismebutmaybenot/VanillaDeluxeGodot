@@ -8,6 +8,9 @@ extends Node3D
 const HdMushrooms := preload("hd_mushrooms.gd")
 const KINDS := {0x69: 1, 0xbd: 1, 0xbe: 1, 0xbf: 1, 0xc0: 1, 0xc1: 1, 0xc2: 1, 0xc3: 1}
 const B := HdFeed.Batch
+## A cap that grows or curls up has another width in every step. A shape for each dot of it was built while one looked at it, 200 and more of
+## them, and a small PC stumbled all the way (two reports of 28 Dec, 5-A). So few are built, and there is one new one at most per step.
+const STEP := 8.0
 
 var _colours := {}       # picture -> [cap, spots]
 var _slim := {}          # picture of a stem -> [how much of its width is filled, colour]
@@ -140,13 +143,26 @@ func _cap(feed: HdFeed, id: int, key: int, p: PackedVector2Array, move: Vector3)
 	var size := hi - lo
 	var c: Array = _colours[key]
 	var ball := size.x < size.y * 1.3
-	var long := snappedf(size.x, 1.0)
+	var long := maxf(snappedf(size.x, STEP), STEP)      # and stretched by the little that is missing
 	var shape := [key, long, ball]
-	if not _made.has(shape): _made[shape] = _round(c) if ball else _flat(long, c)
+	if not _made.has(shape):
+		var other: Variant = null if _new_at != feed.step or ball else _near(shape)
+		if other == null: _made[shape] = _round(c) if ball else _flat(long, c); _new_at = feed.step
+		else: shape = other; long = shape[1]
 	var top := way * (lo.x + hi.x) * 0.5 + up * hi.y
 	var high := size.y / (30.0 if ball else 15.4 if size.y < 20.0 else 18.5)
 	var wide := size.x / 32.0 if ball else size.x / long
 	_put(feed, id, "cap%d" % key, _made[shape], Transform3D(Basis(Vector3(way.x, way.y, 0) * wide, Vector3(up.x, up.y, 0) * high, Vector3.BACK), Vector3(top.x + move.x, top.y + move.y, 0)))
+
+
+var _new_at := -1        # step in which the last shape was built
+# The cap of the same colours that is nearest in width, null = there is none
+func _near(shape: Array) -> Variant:
+	var best: Variant = null
+	for k: Array in _made:
+		if k[0] is String or k[0] != shape[0] or k[2] != shape[2]: continue
+		if best == null or absf(k[1] - shape[1]) < absf(best[1] - shape[1]): best = k
+	return best
 
 
 func _stem(feed: HdFeed, id: int, key: int, p: PackedVector2Array, move: Vector3) -> void:

@@ -383,7 +383,7 @@ func _switch(m: HdMesh, sign: String) -> void:
 	m.xf = Transform3D.IDENTITY
 
 
-# Two heads one behind the other, yellow on dark brown.
+# Two heads one behind the other that hang together, yellow on dark brown.
 func _arrow(m: HdMesh, way: String) -> void:
 	var turn := Basis(Vector3.BACK, {"": 0.0, "up": PI / 2, "slant": PI / 4}[way])
 	for k in 2:
@@ -392,6 +392,8 @@ func _arrow(m: HdMesh, way: String) -> void:
 		for x: float in [-13.0, -1.0]:
 			m.xf = Transform3D(turn, turn * Vector3(x, 0, 0.0 if k == 0 else 1.2))
 			m.add_plate(PackedVector2Array([Vector2(o, 10.5 - o * 1.9), Vector2(o, -10.5 + o * 1.9), Vector2(13.6 - o * 1.7, -0.6), Vector2(13.6 - o * 1.7, 0.6)]), 3.4, 0.7, 2)
+	m.xf = Transform3D(turn, turn * Vector3(0, 0, 1.25))
+	m.add_plate(PackedVector2Array([Vector2(-7.0, 4.2), Vector2(-7.0, -4.2), Vector2(2.5, -4.2), Vector2(2.5, 4.2)]), 3.4, 0.7, 2)
 	m.xf = Transform3D.IDENTITY
 
 

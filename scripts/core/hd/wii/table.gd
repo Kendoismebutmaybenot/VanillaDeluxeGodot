@@ -37,7 +37,7 @@ const MODELS := {
 	"l_dead_head_n": {"pack": ["LuigiMdl"], "what": "the same, no cap", "class": "SlotPlayer", "find": ["LH_model"], "bone": "face_1", "face": "dead", "bare": 1, "seen": 1},
 	"mario_cap": {"pack": ["MarioMdl"], "what": "Mario's cap by itself (goal, big jumps)", "class": "CapModel", "find": ["MC_model"], "seen": 1},
 	"luigi_cap": {"pack": ["LuigiMdl"], "what": "Luigi's cap by itself", "class": "CapModel", "find": ["LC_model"], "seen": 1},
-	"mario_shell": {"what": "blue shell on the player", "class": "ShellModel", "none": "no shell suit. The blue Koopa shell is the nearest", "find": ["nokonoko_shell"], "seen": 1},
+	"mario_shell": {"what": "blue shell on the player", "class": "ShellModel", "solo": 1, "rounded": 1, "none": "no shell suit. The model of the DS with a round shape", "find": [], "seen": 1},
 	"obj_warp": {"what": "light column when a level is left", "class": "SlotPlayer", "none": "an effect, made by the renderer"},
 
 	# ---------------------------------------------------------------- walking enemies
@@ -343,6 +343,7 @@ const EXTRA := {
 	"x:koopa_red": {"what": "red Koopa Troopa", "pack": ["nokonokoA"], "find": ["nokonokoA"], "clips": {"walk": ["walkA"], "dance": ["BGM_anim_walkA_1", "walkA"], "fly": ["flyA", "walk"]}, "ds": "nokonoko", "ds_red": 1, "picture": {"mat_nokonokoA": "nokonoko.2"}, "seen": 1},
 	"x:koopa_fly": {"what": "green Koopa with wings", "pack": ["nokonokoA"], "find": ["nokonokoA"], "clips": {"walk": ["walkA"], "fly": ["flyA", "walk"]}, "ds": "nokonoko", "picture": {"mat_nokonokoA": "nokonoko.1"}, "seen": 1},
 	"x:wing": {"what": "wings", "find": ["wing"], "seen": 1},
+	"x:shell_blue": {"what": "Blue Shell", "pack": ["nokonokoA"], "find": ["nokonoko_shell"], "picture": {"mat_nokonoko_shell": "nokonoko_shell.1>2f6fff"}, "seen": 1},      # not in the Wii U game: the green one in blue
 	"x:mushroom": {"what": "Super Mushroom", "find": ["I_kinoko"], "picture": {"mat_kinoko": "I_kinoko.0"}, "seen": 1},
 	"x:mushroom_1up": {"what": "1-Up Mushroom", "find": ["I_kinoko"], "picture": {"mat_kinoko": "I_kinoko.1"}, "seen": 1},
 	"x:mushroom_mini": {"what": "Mini Mushroom", "find": ["I_kinoko"], "picture": {"mat_kinoko": "I_kinoko.2"}, "seen": 1},

@@ -28,6 +28,9 @@ var _fill := {}       # soil without a value in the game
 var _zone := Rect2i()  # camera zone the view is in
 
 
+func _shapes() -> HdShapes: return HdShapes.new(look)
+
+
 func theme(style: String) -> HdTheme: return HdTheme.open(places(course), style).with_blocks(course.blocks)
 
 
@@ -35,7 +38,7 @@ func open(from: HdCourse, style := HdTheme.DEFAULT) -> void:
 	for c in get_children(): c.queue_free()
 	course = from
 	look = theme(style)
-	var shapes := HdShapes.new(look)
+	var shapes := _shapes()
 	shapes.files = course.files
 	for name in look.list("prepare"): shapes.mesh(name)  # takes long and is needed soon, for example in the next room
 	_others = HdProps.not_ground(course.behaviour, course.tileset, look)

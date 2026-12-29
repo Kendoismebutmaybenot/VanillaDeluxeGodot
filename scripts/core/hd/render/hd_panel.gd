@@ -47,9 +47,8 @@ func _init() -> void:
 func _look(s: PackedInt32Array, key: PackedInt64Array, sprites: HdSprites) -> void:
 	const C := HdSprites.Col
 	var all := []
-	for i in key.size():
-		var o := i * C.SIZE
-		if s[o + C.W] >= 64 and s[o + C.H] >= 32 and sprites._pictures.has(key[i]) and s[o + C.FLAGS] & HdSprites.Flag.AFFINE == 0: all.append([i, key[i], s[o + C.X], s[o + C.Y]])
+	for i: int in _pieces(s):
+		if sprites._pictures.has(key[i]): all.append([i, key[i], s[i * C.SIZE + C.X], s[i * C.SIZE + C.Y]])
 	var sig := hash([all, _root.size])
 	if sig == _read: return
 	_read = sig
@@ -65,6 +64,22 @@ func _look(s: PackedInt32Array, key: PackedInt64Array, sprites: HdSprites) -> vo
 		_said[sig] = DsWords.read(page)
 	_lines = _said[sig]
 	_words.queue_redraw()
+
+
+## The sprites with the words: the wide ones, and the narrow ones that end a long line right beside them. index -> true
+static func _pieces(s: PackedInt32Array) -> Dictionary:
+	const C := HdSprites.Col
+	var out := {}
+	var ends := {}      # where a wide piece ends, as [x, y, height]
+	for i in s.size() / C.SIZE:
+		var o := i * C.SIZE
+		if s[o + C.W] < 64 or s[o + C.H] < 32 or s[o + C.FLAGS] & HdSprites.Flag.AFFINE: continue
+		out[i] = true
+		ends[[s[o + C.X] + s[o + C.W] * 4096, s[o + C.Y], s[o + C.H]]] = true
+	for i in s.size() / C.SIZE:
+		var o := i * C.SIZE
+		if s[o + C.W] == 32 and not s[o + C.FLAGS] & HdSprites.Flag.AFFINE and ends.has([s[o + C.X], s[o + C.Y], s[o + C.H]]): out[i] = true
+	return out
 
 
 ## The large sprites of the panel, together. Empty without one.
@@ -100,6 +115,7 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 	panel = panel.grow(3.0)
 	_words.visible = written
 	var button := Vector2.INF
+	var pieces := _pieces(s) if written else {}
 	var n := 0
 	for i in range(key.size() - 1, -1, -1):   # the list goes from front to back
 		var o := i * HdSprites.Col.SIZE
@@ -108,9 +124,9 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 		var box := Vector2(s[o + HdSprites.Col.BOX_W], s[o + HdSprites.Col.BOX_H])
 		var middle := at + box * 0.5
 		if not sprites._pictures.has(key[i]) or not panel.has_point(middle) or at.x + box.x > 241.0: continue   # that is the touch button
-		if _words.visible and size.x >= 64.0 and size.y >= 32.0 and not s[o + HdSprites.Col.FLAGS] & HdSprites.Flag.AFFINE: continue
-		if written and size.x <= 32.0 and middle.distance_to(A_AT) < 14.0:      # the button that closes it: it gets the one of the style
-			button = A_AT
+		if pieces.has(i): continue
+		if written and size.x <= 32.0 and middle.distance_to(A_AT) < 20.0:      # the button that closes it: it gets the one of the style
+			button = middle.round()
 			continue
 		if n == _pool.size():
 			var t := TextureRect.new()

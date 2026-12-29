@@ -31,13 +31,18 @@ void fragment() {
 }"
 
 
-## Hides the statues of the scene and gives it pyramids. view: its mesh, data: its model data, sky: [colour above, colour at the horizon] in place of its own
-static func dress(port: Node, view: MeshInstance3D, data: RefCounted, large: bool, sky := []) -> void:
+## The parts of a scene with these materials are not drawn.
+static func leave_out(view: MeshInstance3D, data: RefCounted, names: Array) -> void:
 	var none := ShaderMaterial.new()
 	none.shader = Shader.new()
 	none.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled;\nvoid fragment() { discard; }"
 	for i in mini(data.surfaces.size(), view.get_surface_override_material_count()):
-		if data.materials[data.surfaces[i].material].name in STATUES: view.set_surface_override_material(i, none)
+		if data.materials[data.surfaces[i].material].name in names: view.set_surface_override_material(i, none)
+
+
+## Hides the statues of the scene and gives it pyramids. view: its mesh, data: its model data, sky: [colour above, colour at the horizon] in place of its own
+static func dress(port: Node, view: MeshInstance3D, data: RefCounted, large: bool, sky := []) -> void:
+	leave_out(view, data, STATUES)
 	if sky.size() == 2:
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()

@@ -134,6 +134,7 @@ func _ready() -> void:
 	_figure.setup(_models[_path])
 	_port.add_child(_figure)
 	_figure.view.custom_aabb = AABB(Vector3.ONE * -60000.0, Vector3.ONE * 120000.0)      # clouds drift far
+	if place.has("without"): Pyramids.leave_out(_figure.view, _data[_path][0], place.without)
 	if place.has("pyramids"): Pyramids.dress(_port, _figure.view, _data[_path][0], place.pyramids == "large", place.get("sky_now", []))
 	_screen = MeshInstance3D.new()
 	_screen.mesh = QuadMesh.new()

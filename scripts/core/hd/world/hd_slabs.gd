@@ -196,17 +196,17 @@ func _mesh(size: Vector2, sides: Array) -> ArrayMesh:
 # A light board, and under it round stones, a narrow and a wide one in turn.
 func _boards(long: float) -> ArrayMesh:
 	var m := HdMesh.new()
-	m.tint = Color("#efc583")
+	m.tint = Color("#dea566")
 	m.xf.origin = Vector3(0, 4.5, 0)
 	m.add_round_box(Vector3(long, 7.0, 15.0), 1.5, 4)
-	m.tint = Color("#86642a")
+	m.tint = Color("#63401a")
 	m.xf.origin = Vector3(0, -3.0, 0)
 	m.add_round_box(Vector3(long - 3.0, 8.6, 12.0), 0.8, 2)
 	var pairs := maxi(1, roundi((long - 2.0) / 16.0))
 	var each := (long - 2.0) / pairs
 	for k in pairs * 2:
 		var wide: float = each * [0.4, 0.6][k % 2]
-		m.tint = [Color("#c4a044"), Color("#ad8a39")][k % 2]
+		m.tint = [Color("#b3743a"), Color("#99602c")][k % 2]
 		m.xf.origin = Vector3(-long / 2 + 1.0 + (k / 2) * each + (0.0 if k % 2 == 0 else each * 0.4) + wide / 2, -3.4, 0)
 		m.add_round_box(Vector3(wide - 0.3, 9.0, 13.4), 1.9, 4)
 	return m.build(null, _of.look.material("block"))

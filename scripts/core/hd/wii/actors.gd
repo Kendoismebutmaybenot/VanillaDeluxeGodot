@@ -17,8 +17,8 @@ const Frozen := preload("frozen.gd")
 const FeatherWings := preload("feather_wings.gd")
 const SmallThings := preload("small_things.gd")
 
-## Items: number of the DS picture -> [model, height in pixels]. Number 3 (lightning) and 4 (shell of the versus game) keep it.
-const ITEMS := {0: ["x:mushroom", 16.0], 1: ["x:star", 16.0], 2: ["x:flower", 16.0], 20: ["x:mushroom_mini", 9.0]}
+## Items: number of the DS picture -> [model, height in pixels]. Number 3 (lightning) keeps it.
+const ITEMS := {0: ["x:mushroom", 16.0], 1: ["x:star", 16.0], 2: ["x:flower", 16.0], 4: ["x:shell_blue", 15.0], 20: ["x:mushroom_mini", 9.0]}
 ## Deluxe mode: what a flower really is, by ExtraPower (core/deluxe/deluxe.h).
 const EXTRAS := {1: ["x:flower_ice", 16.0], 2: ["x:propeller", 21.0], 3: ["x:acorn", 16.0]}
 const GOOMBA_WINGS := Vector3(0, 3, -1)
