@@ -68,6 +68,11 @@ func open(rom: PackedByteArray) -> void:
 		add_child(players)
 		add_child(frozen)
 		if library.available("wiiu") or library.available("wii"): _first = PLAYERS + FIRST + ["x:wing", "x:mushroom", "x:mushroom_1up", "x:mushroom_mini", "x:flower", "x:star", "x:piece", "coin", "blie_coin"] + Library.Table.SAME_BONES.keys() + Library.Table.BY_CLIPS.keys()
+		# Prepare the pickup models before the optional enemy queue. Waiting until
+		# the item is above its block can expose its DS artwork on a cold load.
+		if imported_only and library.available("wiiu"):
+			for key: String in ["x:mushroom", "x:mushroom_1up", "x:mushroom_mini", "x:flower", "x:star"]:
+				library.prepare(key)
 		_reader.open(r.get_file, Library.Packs.unpack)
 
 
@@ -176,6 +181,13 @@ func show_moment(feed, t: float) -> void:
 
 const BOWSER_JR := 0x71         # the shell that he holds up is his own picture: he himself stays
 
+# Only a real pickup using a recognised item picture may cross the Hybrid
+# background-priority guard. Never pull enemies, scenery or HUD sprites forward.
+# BEHIND_BLOCK is distinct from INTO (a pipe or a foreground obstruction).
+static func hybrid_pickup_behind(kind: int, picture: Array, inside: Variant) -> bool:
+	return kind == HdFeed.ITEM and picture.size() >= 2 and picture[0] == "item" and ITEMS.has(picture[1]) and (inside == null or inside == HdFeed.BEHIND_BLOCK)
+
+
 func _pictures(feed, done: Dictionary) -> void:
 	hidden_sprites.clear()
 	var s: PackedInt32Array = feed.lists.get("w_sprite", PackedInt32Array())
@@ -185,10 +197,14 @@ func _pictures(feed, done: Dictionary) -> void:
 	for i in keys.size():
 		var k := i * 24
 		var flags := s[k + 4]
-		if imported_only and (s[k + 1] == 0 or s[k + 13] >= 2 or feed.inside.has(s[k + 1])): continue
-		if flags & 1 or flags & 128: continue            # counters, masks
+		if flags & 1 or flags & 128 or (imported_only and s[k + 1] == 0): continue  # counters, masks, unowned Hybrid pictures
 		var w := small.boo(keys[i]) if s[k + 2] == 0x29 and _has_boo() else _reader.what(keys[i])
 		if w.is_empty(): continue
+		var behind := s[k + 13] >= 2
+		if imported_only:
+			var inside: Variant = feed.inside.get(s[k + 1])
+			behind = behind or inside != null
+			if behind and not hybrid_pickup_behind(s[k + 2], w, inside): continue
 		if imported_only and w[0] == "coin": continue  # Hybrid owns the exact sprite and tile masks
 		if w[1] < 0: extra.append([i, k]); continue
 		var half := Vector2(s[k + 11], s[k + 12]) * 0.5
@@ -216,7 +232,7 @@ func _pictures(feed, done: Dictionary) -> void:
 		r.grow = grow; r.right = right
 		r.last_roll = r.get("roll", roll); r.roll = roll
 		last = middle + foot.rotated(r.last_roll)          # it turns about the middle of its picture, not about its feet
-		var z := -18.0 if s[k + 13] >= 2 else 1.0          # behind the ground on the DS: inside the block it comes out of
+		var z := -18.0 if behind else 1.0          # behind the ground on the DS: inside the block it comes out of
 		r.last_place = Vector3(last.x, last.y, z); r.place = Vector3(now.x, now.y, z)
 		r.walter = UiEgg.walters and w[0] == "item" and w[1] == 0 and w[7] != "green"      # the secret: no mushroom
 		if r.walter:

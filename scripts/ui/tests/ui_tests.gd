@@ -58,7 +58,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _spanish, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen, _new_version]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow, _updater, _own_toads]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _hybrid_render_resolution, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow, _updater, _own_toads]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -1471,6 +1471,42 @@ func _hybrid_portraits() -> void:
 	CoreInput.shared().party = 1
 
 
+func _hybrid_render_resolution() -> void:
+	await _make(Vector2i(1280, 720), "level")
+	var old_render := UiSettings.num("render")
+	var old_dlss := CoreOptions.upscale()
+	UiStyles.use(UiStyles.HYBRID)
+	CoreOptions.set_upscale(2)  # a stored Deluxe setting must not grey out Hybrid
+	CoreOptions.set_deluxe_share(60)
+	app.open_menu()
+	app.push(MainMenu.options())
+	var r := _row("hybrid_render")
+	ok(r.on, "Hybrid resolution can be changed in Video with a saved Deluxe DLSS setting")
+	eq(r.words.size(), UiSettings.SHARES.size(), "Hybrid exposes all current resolution presets")
+	eq(UiSettings.SHARES[r.value], 100, "existing Hybrid installs remain native by default")
+	for i in UiSettings.SHARES.size():
+		key(KEY_RIGHT)
+		var index: int = posmod(int(r.value) + i + 1, UiSettings.SHARES.size())
+		eq(UiSettings.num("hybrid_render"), index, "the options row selects %d percent (0 = auto)" % UiSettings.SHARES[index])
+		eq(UiSettings.values.hybrid_share, UiSettings.SHARES[index], "Hybrid stores the actual percentage, not a fragile option index")
+	key(KEY_LEFT)
+	eq(UiSettings.values.hybrid_share, 125, "Hybrid can supersample")
+	_menu().back()  # the normal Options back action persists settings
+	app.resume()
+	UiSettings.load_file()
+	eq(UiSettings.values.hybrid_share, 125, "Hybrid supersampling survives leaving the menu and reloading")
+	eq(CoreOptions.deluxe_share(), 60, "the separate Deluxe resolution was not changed")
+	eq(CoreOptions.upscale(), 2, "Hybrid did not alter the DLSS preference")
+	CoreOptions.set_upscale(old_dlss)
+	UiSettings.put("render", old_render)
+	UiStyles.use(UiStyles.NEW_UI)
+	app.open_menu()
+	app.push(MainMenu.options())
+	var ids := _menu()._all_rows(0).map(func(row: Dictionary): return row.id)
+	ok("hybrid_render" not in ids and "render" in ids, "original styles never acquire Hybrid scaling")
+	app.resume()
+
+
 ## The exact native group is hidden only if the corresponding replacement was made.
 func _hybrid_objects() -> void:
 	for id in [34,35,41,45,104,105,106]:
@@ -1577,8 +1613,16 @@ func _hybrid_reserves() -> void:
 						ok(not box.intersects(icon_rect),what + ": coin row clears the reserves")
 				if not clocks.is_empty() and not d.imported.is_empty():
 					ok(absf(clocks[0].at.y-d.imported[0].rect.get_center().y)<0.01,what+": life and timer share top baseline")
-				var first: Rect2 = h.areas["item"]
-				ok(first.position.y < v.y * 0.5, what + ": below the lives, not in the bottom corner")
+				# Default layout only: saved drag offsets intentionally override this ordering.
+				var rows: Array[String] = ["lives"]
+				if h.counters: rows.append("coins")
+				rows.append_array(["stars", "name", "item"])
+				for ix in range(1, rows.size()):
+					var above: Rect2 = h.parts[rows[ix - 1]]
+					var below_box: Rect2 = h.parts[rows[ix]]
+					ok(above.end.y <= below_box.position.y + 0.01, what + ": " + rows[ix - 1] + " above " + rows[ix])
+				for box: Rect2 in h.areas.values():
+					ok((h.parts["name"] as Rect2).end.y < box.position.y, what + ": every item's hit area is below the world")
 				if h.how == "side":
 					for r: Rect2 in h.areas.values(): ok(not r.intersects((app.view.place.main as Rect2).grow(-1.0)), what + ": no reserve covers the DS picture")
 				for i in n:
@@ -1617,6 +1661,19 @@ func _hybrid_reserves() -> void:
 	h.draw_with(d)
 	ok(h.areas.has("item2"), "empty reserve retains its ring")
 	ok(actual == "" or not d.keys.has(actual) or UiPads.item_word(0) == actual, "empty reserve has no hint of its own")
+	var original_hit: Rect2 = h.areas["item"]
+	var original_name: Rect2 = h.parts["name"]
+	UiSettings.values.hudmove[UiStyles.IDS[UiStyles.HYBRID]] = {"item": [0.08, 0.05]}
+	h.draw_with(MenuDraw.recorder(1.0))
+	var shifted: Rect2 = h.areas["item"]
+	eq(shifted.position - original_hit.position, (Vector2(0.08, 0.05) * h.area.size.y).round(), "custom Hybrid item offset moves its hit area")
+	eq(h.parts["name"], original_name, "moving the reserve does not move the world label")
+	eq(h.area_at(shifted.get_center()), "item", "moved reserve is clickable at its new position")
+	UiSettings.values.hudmove.erase(UiStyles.IDS[UiStyles.HYBRID])
+	h.st.bonus = true
+	h.draw_with(MenuDraw.recorder(1.0))
+	ok(not h.parts.has("stars") and (h.parts["name"] as Rect2).end.y < (h.areas["item"] as Rect2).position.y, "bonus stage without stars keeps its name above the reserve")
+	h.st.bonus = false
 	UiStyles.use(UiStyles.NEW_UI)
 	h.draw_with(MenuDraw.recorder(1.0))
 	ok((h.areas["item"] as Rect2).position.y > 360.0, "New UI still has its original lower reserve box")

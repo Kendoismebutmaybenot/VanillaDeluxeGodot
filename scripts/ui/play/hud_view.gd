@@ -241,7 +241,6 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 		_draw_face_of(d, i, Vector2(EDGE + (16 if small else 22) + i * step, y - _pop(life_at) * 7.0), 30 if small else 38, _dim(i))
 	if small: y += 38.0
 	d.text("x%02d" % st.lives, Vector2(EDGE + (2.0 if small else 52.0 + step * maxi(0, st.crew.size() - 1)), y), 0.5, MenuDraw.WHITE2, 0, 1)
-	if compact: y += _compact_reserves(d, y + 24.0)
 	if counters:
 		y += HYBRID_COIN_GAP if compact else 46.0
 		part(d, "coins", Rect2(EDGE, y - 20.0, 126, 40))
@@ -249,7 +248,7 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 		d.text("x%02d" % st.coins, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
 	d.origin = area.position
 	if not st.battle.is_empty():
-		_battle(d, y + 50.0)
+		y = _battle(d, y + 50.0)
 	elif _stars() > 0:
 		y += 48.0
 		part(d, "stars", Rect2(EDGE, y - 20.0, 132, 40))
@@ -259,10 +258,11 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 			var g := (float(st.panel[i]) / 4096.0 if not st.panel.is_empty() else _star_scale(i)) if got else 1.0
 			if g > 1.0:
 				d.icon("im_collectionCoin_01", Vector2(EDGE + 21 + i * 44, y), 38 * g)
-	if st.has_course():                        # up here, because the players start above the road at the bottom
+	if st.has_course() or (compact and st.battle.is_empty()):
 		y += 42.0
 		part(d, "name", Rect2(EDGE, y - 14.0, 150, 28))
 		d.text(level_name(), Vector2(EDGE + 2, y), 0.32, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
+	if compact: _compact_reserves(d, y + 24.0)
 	var right := v.x - EDGE
 	y = top_row
 	if counters and st.battle.is_empty():
@@ -277,7 +277,7 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 	if st.has_course() and road():
 		part(d, "road", Rect2(EDGE, v.y - EDGE - 44.0, 150 if how == "side" else 230, 44))
 		_course(d, Rect2(EDGE, v.y - EDGE - 62, 150 if how == "side" else 230, 62))
-	elif st.battle.is_empty() and not st.has_course():
+	elif not compact and st.battle.is_empty() and not st.has_course():
 		d.text(level_name(), Vector2(EDGE, v.y - EDGE - 14), 0.36, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
 	d.origin = area.position
 	if st.challenge:
@@ -285,13 +285,10 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 	if not compact: _items(d, Vector2(right, v.y - EDGE - 88.0))   # existing styles keep their boxes in the lower corner
 
 
-## A small reserve ring under the lives, with its actual binding in the lower-right corner.
-## The left-hand counters below it are displaced by the reserved row. Life/clock rows
-## share the same top baseline; the compact coin gap preserves clear separation. Course
-## progress and every non-Hybrid layout are untouched. Several players have their own
-## ring and portrait; a side HUD wraps after two to keep clear of the game picture.
-func _compact_reserves(d: MenuDraw, top: float) -> float:
-	if st.crew.is_empty() and not st.knows("reserve") and st.reserve == 0: return 0.0
+## Hybrid only: reserve rings sit below the left-hand counters and course name.
+## Each ring keeps its own binding and hit area; the side HUD wraps after two players.
+func _compact_reserves(d: MenuDraw, top: float) -> void:
+	if st.crew.is_empty() and not st.knows("reserve") and st.reserve == 0: return
 	var n := maxi(1, st.crew.size())
 	var cols := mini(n, 2 if how == "side" else 4)
 	part(d, "item", Rect2(EDGE, top, HYBRID_RING + (cols - 1) * HYBRID_COLUMN, HYBRID_RING + (ceili(float(n) / cols) - 1) * HYBRID_ROW))
@@ -299,7 +296,6 @@ func _compact_reserves(d: MenuDraw, top: float) -> float:
 		var m := Vector2(EDGE + HYBRID_RING / 2.0 + (i % cols) * HYBRID_COLUMN, top + HYBRID_RING / 2.0 + (i / cols) * HYBRID_ROW)
 		var q: Dictionary = st.crew[i] if i < st.crew.size() else {}
 		_compact_reserve(d, m, i, q)
-	return ceili(float(n) / cols) * HYBRID_ROW
 
 
 func _compact_reserve(d: MenuDraw, m: Vector2, i: int, q: Dictionary) -> void:
@@ -352,14 +348,16 @@ func _items(d: MenuDraw, at: Vector2) -> void:
 
 
 ## Mario vs. Luigi: who has how many Big Stars, a row of places for each.
-func _battle(d: MenuDraw, y: float) -> void:
+func _battle(d: MenuDraw, y: float) -> float:
 	var goal := clampi(int(st.battle[2]), 1, 10)
+	var here := y
 	for who in 2:
-		var here := y + who * 46.0
+		here = y + who * 46.0
 		_draw_face(d, st.character ^ who, 0, Vector2(EDGE + 22, here), 34)
 		for i in goal:
 			var got: bool = i < int(st.battle[who])
 			d.icon("im_star_02", Vector2(EDGE + 64 + i * (38 if goal <= 5 else 28), here), 34 if goal <= 5 else 26, Color.WHITE if got else Color(0.1, 0.12, 0.25, 0.55))
+	return here  # Last baseline: Hybrid places its reserves below both players.
 
 
 ## Only the portraits of Hybrid use the imported Wii U display assets. Menus, numbers, item art

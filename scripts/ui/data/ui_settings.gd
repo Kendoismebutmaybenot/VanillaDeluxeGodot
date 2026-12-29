@@ -17,6 +17,7 @@ static func share_words(share: int) -> String:
 	var size := Vector2i(window * CoreOptions.share_of(share, window))
 	return "%d %%  %d x %d" % [share, size.x, size.y]
 const DEFAULTS := {
+	"hybrid_share": 100,  # Native by default; separate from the Deluxe/Wii U renderer. 0 uses a GPU-based size.
 	"window": 0,        # 0 fullscreen, 1 borderless, 2 window
 	"size": 0, "monitor": 0,
 	"smooth": 0,        # with Fill: 1 blends the pixels
@@ -55,7 +56,7 @@ const DEFAULTS := {
 	"powers": 1,        # Deluxe files: 1 with the new power-ups, 0 only the original ones. Counts from the next start of a file
 	"more": 0,          # options: 0 only what most players look for, 1 everything
 }
-const TOP := {"window": 2, "size": 4, "monitor": 15, "smooth": 1, "music": 10, "effects": 10, "mute": 1, "confirm": 2, "pics": 4,
+const TOP := {"hybrid_share": 200, "window": 2, "size": 4, "monitor": 15, "smooth": 1, "music": 10, "effects": 10, "mute": 1, "confirm": 2, "pics": 4,
 	"pointer": 10, "wall": 2, "touch": 3, "boot": 1, "file": 2, "who": 9, "crew": 3, "mic": 1, "micgain": 10, "hudsize": 2, "hudshow": 2, "split": 1, "look": 5, "look_wanted": 5, "powers": 1, "more": 1, "hinted": 1, "deluxe_told": 1, "wiiu_asked": 99, "menuvol": 10, "newver": 1, "discord": 1, "join": 2, "rivals": 1, "met": 1, "nicked": 1, "nametags": 1, "cheat_lives": 1, "cheat_safe": 1, "cheat_time": 1, "cheat_jump": 1, "lang": 3, "styles_of": 9999}
 
 ## Cheats, in the order of their bits in core/deluxe/deluxe.h.
@@ -155,6 +156,9 @@ static func num(key: String) -> int:
 		"adapter": return 0 if CoreOptions.adapter() else 1
 		"graphics": return CoreOptions.graphics()
 		"quality": return CoreOptions.deluxe_quality()
+		"hybrid_render":
+			var index := SHARES.find(int(values.get("hybrid_share", 100)))
+			return index if index >= 0 else SHARES.find(100)
 		"render":
 			if CoreOptions.fits_itself():
 				return 0
@@ -207,6 +211,7 @@ static func put(key: String, v: Variant) -> void:
 		"adapter": CoreOptions.set_adapter(v == 0)
 		"graphics": CoreOptions.set_graphics(v)
 		"quality": CoreOptions.set_deluxe_quality(v)
+		"hybrid_render": values.hybrid_share = SHARES[clampi(int(v), 0, SHARES.size() - 1)]
 		"render":
 			if v == 0: CoreOptions.let_it_fit()
 			else: CoreOptions.set_deluxe_share(SHARES[v])

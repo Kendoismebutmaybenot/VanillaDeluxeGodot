@@ -1061,8 +1061,13 @@ func _all_rows(c: int) -> Array[Dictionary]:
 				out[-1].words[out[-1].value] = MenuLook.word(CoreOptions.deluxe_style())
 			add_row.call("mix", [UiText.t("opt.open")], own_scenery, func(): _go(S.LOOK, 0))
 			add_row.call("quality", t.call(["opt.quality.0", "opt.quality.1", "opt.quality.2", "opt.quality.3"]), deluxe, Callable(), only)
-			# DLSS chooses the size itself
-			add_row.call("render", UiSettings.SHARES.map(UiSettings.share_words), deluxe and CoreOptions.upscale() == 0, Callable(), only)
+			if UiStyles.now() == UiStyles.HYBRID:
+				# The DS screen may be letterboxed or stacked. Give its models a percentage of the course picture,
+				# not misleading dimensions based on the whole window.
+				add_row.call("hybrid_render", UiSettings.SHARES.map(func(p: int): return UiText.t("opt.render.0") if p == 0 else "%d %%" % p))
+			else:
+				# Deluxe DLSS chooses the size itself. A remembered Deluxe DLSS preset does not constrain Hybrid.
+				add_row.call("render", UiSettings.SHARES.map(UiSettings.share_words), deluxe and CoreOptions.upscale() == 0, Callable(), only)
 			# Only what this PC can really do. Nothing is said about features the card or the build does not have.
 			# The one exception: a card that could, with a newer driver.
 			var no_dlss := GfxUpscale.why_not_now()

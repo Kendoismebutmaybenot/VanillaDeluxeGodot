@@ -150,6 +150,7 @@ const TABLE := {
 	"opt.picture": "经典画面比例", "opt.picture.help": "宽屏会在两侧显示更多关卡内容。DS（4:3）是原来的画面。",
 	"opt.picture.0": "宽屏", "opt.picture.1": "DS（4:3）",
 	"opt.quality": "Deluxe 画质", "opt.quality.help": "Deluxe 画面的阴影、平滑边缘和光照。在你选择之前，会自动适应你的电脑。",
+	"opt.hybrid_render": "渲染分辨率", "opt.hybrid_render.help": "混合模式中 3D 模型的内部渲染大小。低于 100 % 可提升性能，高于 100 % 可使边缘更平滑。自动模式会根据显卡选择大小。DS 场景和界面的分辨率保持不变。",
 	"opt.render": "渲染分辨率", "opt.render.help": "3D 画面的内部大小。低于 100 % 在慢的显卡上更流畅，高于 100 % 边缘更细腻，但需要强的显卡。菜单保持清晰。“自动”会适应你的电脑。",
 	"opt.hdr": "HDR", "opt.hdr.help": "在 HDR 屏幕上，太阳、熔岩和金币会比白色更亮（Wii U 和 Deluxe 风格）。它使用 Direct3D 12，因此不能同时使用光线追踪和 DLSS。", "opt.hdr.next": "下次启动游戏时生效。",
 	"opt.hdr.ask": "你的屏幕处于 HDR 模式。要在游戏中使用 HDR 吗？\n游戏需要重新启动。你可以在选项中更改。",

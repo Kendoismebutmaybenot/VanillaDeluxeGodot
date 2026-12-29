@@ -151,6 +151,7 @@ const TABLES := {"en": {
 	"opt.picture": "Classic Picture", "opt.picture.help": "Wide shows more of the level at the sides, in Classic graphics. DS (4:3) is the original picture.",
 	"opt.picture.0": "Wide", "opt.picture.1": "DS (4:3)",
 	"opt.quality": "Deluxe Quality", "opt.quality.help": "Shadows, smooth edges and lighting of the Deluxe graphics. Until you choose, it adapts to your PC.",
+	"opt.hybrid_render": "Render Resolution", "opt.hybrid_render.help": "Size of the 3D models in Hybrid. Below 100 % is faster; above 100 % smooths edges. Automatic picks a size for your graphics card. DS scenery and the HUD keep their usual resolution.",
 	"opt.render": "Render Resolution", "opt.render.help": "Internal size of the 3D picture. Below 100 % runs faster on a slow graphics card, above it has finer edges and needs a strong one. Menus stay sharp. Automatic fits it to your PC.",
 	"opt.hdr": "HDR", "opt.hdr.help": "Sun, lava and coins shine brighter than white on your HDR screen, in the Wii U and Deluxe styles. It uses Direct3D 12: ray tracing and DLSS are not available with it.", "opt.hdr.next": "Counts from the next start of the game.",
 	"opt.hdr.ask": "Your screen is in HDR mode. Use HDR in the game?\nIt has to start again for that. You can change it in the options.",

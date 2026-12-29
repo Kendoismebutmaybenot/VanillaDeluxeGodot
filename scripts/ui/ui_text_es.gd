@@ -150,6 +150,7 @@ const TABLE := {
 	"opt.picture": "Imagen clásica", "opt.picture.help": "Ancha muestra más del nivel a los lados, con gráficos clásicos. DS (4:3) es la imagen original.",
 	"opt.picture.0": "Ancha", "opt.picture.1": "DS (4:3)",
 	"opt.quality": "Calidad Deluxe", "opt.quality.help": "Sombras, bordes suaves e iluminación de los gráficos Deluxe. Hasta que elijas, se adapta a tu PC.",
+	"opt.hybrid_render": "Resolución interna", "opt.hybrid_render.help": "Tamaño de los modelos 3D en el modo híbrido. Por debajo del 100 % mejora el rendimiento; por encima, los bordes son más suaves. Automático elige un tamaño para tu gráfica. El escenario de DS y la interfaz conservan su resolución.",
 	"opt.render": "Resolución interna", "opt.render.help": "Tamaño interno de la imagen 3D. Por debajo de 100 % va más rápido en una gráfica lenta; por encima tiene bordes más finos y pide una potente. Los menús siguen nítidos. Automático lo ajusta a tu PC.",
 	"opt.hdr": "HDR", "opt.hdr.help": "El sol, la lava y las monedas brillan más que el blanco en tu pantalla HDR, en los estilos Wii U y Deluxe. Usa Direct3D 12: con él no hay trazado de rayos ni DLSS.", "opt.hdr.next": "Cuenta desde el próximo inicio del juego.",
 	"opt.hdr.ask": "Tu pantalla está en modo HDR. ¿Usar HDR en el juego?\nPara eso tiene que reiniciarse. Puedes cambiarlo en las opciones.",

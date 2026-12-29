@@ -47,6 +47,8 @@ var _tiles_task := -1
 var _tile_source := ""
 var _images := {}
 var _data_ok := false
+var _auto_target := Vector2i.ZERO
+var _auto_percent := 100
 
 func open(rom: PackedByteArray) -> void:
 	disable_3d = true
@@ -376,6 +378,24 @@ func _blocks_and_coins(block: PackedByteArray, s: PackedInt32Array) -> void:
 		for i in range(_prop_counts.get(key,0),props[key].size()): props[key][i][0].visible = false
 
 
+# Only the transparent actor layer changes resolution. Keep the original DS image, masking,
+# composition, camera framing and HUD at their existing sizes.
+func _size_layers(target: Vector2i) -> void:
+	var percent: int = UiSettings.SHARES[UiSettings.num("hybrid_render")]
+	if percent == 0:
+		if target != _auto_target:
+			_auto_target = target
+			_auto_percent = 100
+			if DisplayServer.get_name() != "headless":
+				var fit := GfxFit.values_for(GfxStart.card(), RenderingServer.get_current_rendering_method(), OS.get_memory_info().get("physical", 0), target)
+				_auto_percent = fit.get("deluxe_share", GfxFit.LEAST if fit.get("graphics", -1) == CoreOptions.Graphics.CLASSIC else 100)
+		percent = _auto_percent
+	var model_size := Vector2i(Vector2(target) * CoreOptions.share_of(percent, Vector2(target))).max(Vector2i(2, 2))
+	if models.size != model_size: models.size = model_size
+	if size != target: size = target
+	if display.size != Vector2(target): display.size = Vector2(target)
+
+
 func apply(core: RefCounted, lists: Dictionary, block: PackedByteArray, target: Vector2i) -> PackedByteArray:
 	hidden_batches = 0; hidden_sprites = 0
 	if not _data_ok or not ClassicView.has_counters(block) or block.decode_u32(192) != 0 or not lists.has("w_info"):
@@ -389,7 +409,7 @@ func apply(core: RefCounted, lists: Dictionary, block: PackedByteArray, target: 
 	if not feed.has_level_lists or not feed.in_level():
 		stop(); return block
 	_tiles_ready()
-	size = target; models.size = target; display.size = Vector2(target)
+	_size_layers(target)
 	actors.receive(feed.lists)
 	block = block.duplicate()   # never edit the native feed, including on fallback
 	var old: PackedInt32Array = lists.get("d3_batch", PackedInt32Array())
