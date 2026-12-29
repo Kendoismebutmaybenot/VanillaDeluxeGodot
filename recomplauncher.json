@@ -14,7 +14,7 @@
     {
       "id": "wiiu",
       "label": "Your New Super Mario Bros. U for Wii U (extracted folder or .zip)",
-      "help": "Not needed. The Wii U style is made from it, and Deluxe graphics use its character models. It has to be an extracted dump, with the folders code, content and meta.",
+      "help": "Not needed. Hybrid uses its actor models and interactive blocks with DS scenery; the Wii U style is made from it, and Deluxe graphics use its character models. It has to be an extracted dump, with the folders code, content and meta.",
       "role": "other",
       "optional": true,
       "formats": [{ "type": "folder" }, { "type": "file", "extensions": ["zip"] }]
@@ -62,12 +62,13 @@
   "settings": [
     {
       "id": "style", "label": "Style", "group": "Picture", "in": "menu",
-      "help": "Original is the DS game as it was, on both screens or on one wide one. New UI has the DS picture with new menus. Wii U needs your Wii U files. Deluxe is in 3D. F8 changes it in the game.",
+      "help": "Original is the DS game as it was, on both screens or on one wide one. New UI has the DS picture with new menus. Hybrid keeps this scenery but uses imported Wii U actor models and interactive block faces. Wii U needs your Wii U files. Deluxe is in 3D. F8 changes it in the game.",
       "choices": [
         { "label": "Ask in the game", "set": { "look_wanted": "-1" } },
         { "label": "Original (both DS screens)", "set": { "look_wanted": "0" } },
         { "label": "Original Widescreen", "set": { "look_wanted": "4" } },
         { "label": "Original + New UI", "set": { "look_wanted": "1" } },
+        { "label": "Hybrid", "set": { "look_wanted": "5" } },
         { "label": "Wii U", "set": { "look_wanted": "2" } },
         { "label": "Deluxe", "set": { "look_wanted": "3" } }
       ],

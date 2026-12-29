@@ -627,7 +627,7 @@ func _star_counter() -> void:
 
 ## The small pictures are made of what the style itself is made of: DS symbols and the DS picture, Wii U, or the Deluxe scenery.
 func _draw_preview(d: MenuDraw, i: int) -> void:
-	MenuDraw.art = "ds" if UiStyles.now() == UiStyles.NEW_UI and MenuDsParts.usable() else ""
+	MenuDraw.art = "ds" if UiStyles.now() in [UiStyles.NEW_UI, UiStyles.HYBRID] and MenuDsParts.usable() else ""
 	_preview(d, i)
 	MenuDraw.art = ""
 

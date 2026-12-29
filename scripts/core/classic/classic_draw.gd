@@ -43,6 +43,11 @@ var texture := Texture2DRD.new()
 var size := Vector2i.ZERO
 var rd: RenderingDevice
 
+var hybrid := false
+var hybrid_cells := PackedInt32Array()
+var _hybrid_cell_at := 0
+var under := Texture2DRD.new()
+var _under := RID()
 var _block := RID()
 var _block_size := 0
 var _head := PackedInt32Array()
@@ -121,7 +126,11 @@ func take(bytes: PackedByteArray, core: Object) -> bool:
 		return false
 	_receive(core.classic_since(_turn))
 	_head = bytes.slice(0, 256).to_int32_array()
-	var n := _head[2]
+	_hybrid_cell_at = 0
+	if hybrid and hybrid_cells.size() >= 7:
+		_hybrid_cell_at = bytes.size()/4
+		bytes.append_array(hybrid_cells.to_byte_array())
+	var n := bytes.size()
 	_layers = bytes.slice(_head[8], _head[8] + 4 * LAYER_WORDS * 4).to_int32_array()
 	bytes = _glide(bytes)
 	_batches = bytes.slice(_head[33], _head[33] + _head[32] * 64).to_int32_array()
@@ -368,10 +377,13 @@ func _drop_net() -> void:
 func draw(t: float, to: Vector2i) -> void:
 	if _head.is_empty() or to.x < 1 or to.y < 1: return
 	var finer := clampi(fine, 1, 6) if look == Look.PIXELS and to.x > 256 else 1
-	if to != size or finer != _fine:
+	if to != size or finer != _fine or hybrid != _under.is_valid():
 		_drop_size()
 		size = to; _fine = finer
 		_out = _make_texture(to * _fine, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT)
+		if hybrid:
+			_under = _make_texture(to * _fine, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM, RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT)
+			under.texture_rd_rid = _under
 		if rd == RenderingServer.get_rendering_device(): texture.texture_rd_rid = _out
 		_redraw_pictures()
 	var k := to.y / 192.0
@@ -431,7 +443,7 @@ func _draw_poly(t: float, k: float, origin: float, snap: Vector2) -> bool:
 	for i in _head[32]:
 		var o := i * 16
 		var flags := _batches[o + 6]
-		if flags & 512: continue  # GUESS: shadow volumes are not used by this game
+		if _batches[o + 1] == 0 or flags & 512: continue  # GUESS: shadow volumes are not used by this game
 		var pipe := _poly_pipe(i >= _head[34], flags, _batches[o + 9])
 		if pipe != last:
 			rd.draw_list_bind_render_pipeline(l, pipe)
@@ -529,7 +541,10 @@ func _compose(t: float, k: float, origin: float, snap: Vector2, level: bool, has
 	for n in 4:
 		var o := n * LAYER_WORDS
 		var kind := 0
-		if _layers[o]: kind = 2 if _layers[o + 1] != 1 else (1 if has_poly else 0)
+		if _layers[o]:
+			# No DS polygons is normal (e.g. Mario blinking). Preserve the *empty* depth plane:
+			# 2D item, enemy and block replacements still need its real priority and window mask.
+			kind = 2 if _layers[o + 1] != 1 else (1 if has_poly else (3 if hybrid else 0))
 		if kind == 2:
 			var slide := (1.0 - _layers[o + 29] / 4096.0) * aside if _head[3] & 1 else aside if _head[3] & MAP else 0.0
 			var far := _far_bits >> n & 1 != 0
@@ -547,16 +562,23 @@ func _compose(t: float, k: float, origin: float, snap: Vector2, level: bool, has
 		u.encode_s32(176 + n * 16, kind); u.encode_s32(180 + n * 16, _layers[o + 2]); u.encode_s32(184 + n * 16, _layers[o + 13] >> 2); u.encode_s32(188 + n * 16, _layers[o + 5])
 		u.encode_s32(240 + n * 16, _layers[o + 8]); u.encode_s32(244 + n * 16, _layers[o + 9]); u.encode_s32(248 + n * 16, _layers[o + 14]); u.encode_s32(252 + n * 16, _layers[o + 15])
 	u.encode_u32(336, _sprite_kinds); u.encode_u32(340, _fine); u.encode_float(344, aside if _head[3] & MAP else 0.0)
+	if hybrid: u.encode_u32(348, _hybrid_cell_at)
 	rd.buffer_update(_view, 0, u.size(), u)
+	var shader_name := "compose_hybrid" if hybrid else "compose"
+	if hybrid and not _shader.has(shader_name):
+		_shader[shader_name] = rd.shader_create_from_spirv((preload("shaders/compose_hybrid.glsl") as RDShaderFile).get_spirv())
+		_pipe[shader_name] = rd.compute_pipeline_create(_shader[shader_name])
 	if not _sets.has("compose"):
 		var drawn := []; var source := []; var spr := []
 		for n in 4:
 			var p = _pic[n]
 			drawn.append(p.out if p and p.scale > 0 else _blank); source.append(p.src if p else _blank)
 		for n in 9: spr.append(_sprites[n].tex if _sprites.has(n) else _blank)
-		_sets.compose = _uniforms("compose", [[0, _block], [1, _view, -2], [2, drawn, REPEAT], [3, source, REPEAT], [4, _poly.flat if not _poly.is_empty() else _blank, POINT], [5, spr, POINT], [6, _out, -1], [7, _exact]])
+		var bindings := [[0, _block], [1, _view, -2], [2, drawn, REPEAT], [3, source, REPEAT], [4, _poly.flat if not _poly.is_empty() else _blank, POINT], [5, spr, POINT], [6, _out, -1], [7, _exact]]
+		if hybrid: bindings.append([8, _under, -1])
+		_sets.compose = _uniforms(shader_name, bindings)
 	var c := rd.compute_list_begin()
-	_dispatch(c, "compose", _sets.compose, PackedByteArray(), (size * _fine + Vector2i(7, 7)) / 8)
+	_dispatch(c, shader_name, _sets.compose, PackedByteArray(), (size * _fine + Vector2i(7, 7)) / 8)
 	rd.compute_list_end()
 
 
@@ -602,6 +624,9 @@ func _drop_poly() -> void:
 
 
 func _drop_size() -> void:
+	under.texture_rd_rid = RID()
+	if _under.is_valid(): rd.free_rid(_under)
+	_under = RID()
 	texture.texture_rd_rid = RID()
 	if _out.is_valid(): rd.free_rid(_out)
 	_out = RID()

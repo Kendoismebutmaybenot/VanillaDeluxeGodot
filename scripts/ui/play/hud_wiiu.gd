@@ -208,7 +208,7 @@ static func map(d: MenuDraw, v: Vector2, hud: HudView) -> void:
 	d.rect(Rect2(x - 71, top + 5, 142, high - 10), Color8(70, 70, 70, 128))
 	_grey("window_top"); _grey("window_low")
 	MenuSkinWiiu.frame(d, "grey_window_top", "grey_window_low", Rect2(x - 74.5, top, 153, high), Color.WHITE, Color.WHITE, [], 0.5)
-	var who: String = hud._face()
+	var who: String = PlayerLook.icon(st.character, st.look)
 	put(d, who, Vector2(x - 35, top + 40), Vector2(50.4, 50.4), Color(0, 0, 0, 0.5))
 	put(d, who, Vector2(x - 35, top + 38), Vector2(50.4, 50.4))
 	say(d, "number", "\u00d7", Vector2(x - 4, top + 43), NUMBER, PLAIN, 1, 0.0, 0.0, UNDER_MAP)

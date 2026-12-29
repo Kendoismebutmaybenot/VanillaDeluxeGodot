@@ -10,13 +10,14 @@ const SHADER := preload("shaders/hd_panel.gdshader")
 static var dress := Callable()   # (Control): draws the window of the style in place of the dark plate, set by the interface
 static var write := Callable()   # (Control, lines of DsWords, corner of the DS picture in the window, size of a dot): the words in the letters of the style
 var shown := false
-const A_AT := Vector2(207, 127)      # the A of the DS in a box that only tells something
+const A_AT := Vector2(220, 135)      # the middle of the A of the DS in a box that only tells something
 static var press := Callable()   # (Control, place of its middle in the window): the button of the style that closes a box
 var _words := Control.new()
 var _button := Vector2.INF       # where it stands, in dots of the DS
 var _lines := []                 # what is written, [] = the pictures of the game are shown
+var _answered := false           # Yes and No are among them
 var _read := 0                   # which pictures were read
-var _said := {}                  # hash of pictures -> lines
+var _said := {}                  # hash of pictures -> [lines, with Yes and No]
 var _pool: Array[TextureRect] = []
 var _root := Control.new()
 var _plate := Panel.new()       # the DS makes its dark plate with a window effect, not with pictures
@@ -45,25 +46,36 @@ func _init() -> void:
 
 ## The large sprites are pieces of what is written. Together they are one picture that can be read. The same words are read only once
 func _look(s: PackedInt32Array, key: PackedInt64Array, sprites: HdSprites) -> void:
-	const C := HdSprites.Col
-	var all := []
-	for i: int in _pieces(s):
-		if sprites._pictures.has(key[i]): all.append([i, key[i], s[i * C.SIZE + C.X], s[i * C.SIZE + C.Y]])
-	var sig := hash([all, _root.size])
+	var parts := [_pieces(s).keys()]
+	parts.append_array(_answers(s))
+	for p: Array in parts:
+		for n in p.size(): p[n] = [key[p[n]], s[p[n] * HdSprites.Col.SIZE + HdSprites.Col.X], s[p[n] * HdSprites.Col.SIZE + HdSprites.Col.Y]] if sprites._pictures.has(key[p[n]]) else []
+	var sig := hash([parts, _root.size])
 	if sig == _read: return
 	_read = sig
 	if not _said.has(sig):
-		var page := Image.create_empty(int(DS.x), int(DS.y), false, Image.FORMAT_RGBA8)
-		for a: Array in all:
-			var t: Texture2D = (sprites._pictures[a[1]] as ShaderMaterial).get_shader_parameter("picture")
-			var img := t.get_image()
-			if img.is_compressed(): img.decompress()
-			img.convert(Image.FORMAT_RGBA8)
-			page.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(roundi(a[2] / 4096.0), roundi(a[3] / 4096.0)))
 		if _said.size() > 60: _said.clear()
-		_said[sig] = DsWords.read(page)
-	_lines = _said[sig]
+		var lines := _words_of(parts[0], sprites)
+		var under := []                                     # Yes and No, each for itself: they stand side by side
+		for i in range(1, parts.size()): under.append_array(_words_of(parts[i], sprites))
+		var all := not lines.is_empty() and parts.size() > 1 and under.size() == parts.size() - 1
+		_said[sig] = [lines + under if all else lines, all]
+	_lines = _said[sig][0]
+	_answered = _said[sig][1]
 	_words.queue_redraw()
+
+
+## all: [picture, x, y]
+static func _words_of(all: Array, sprites: HdSprites) -> Array:
+	var page := Image.create_empty(int(DS.x), int(DS.y), false, Image.FORMAT_RGBA8)
+	for a: Array in all:
+		if a.is_empty(): continue
+		var t: Texture2D = (sprites._pictures[a[0]] as ShaderMaterial).get_shader_parameter("picture")
+		var img := t.get_image()
+		if img.is_compressed(): img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		page.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(roundi(a[1] / 4096.0), roundi(a[2] / 4096.0)))
+	return DsWords.read(page)
 
 
 ## The sprites with the words: the wide ones, and the narrow ones that end a long line right beside them. index -> true
@@ -80,6 +92,18 @@ static func _pieces(s: PackedInt32Array) -> Dictionary:
 		var o := i * C.SIZE
 		if s[o + C.W] == 32 and not s[o + C.FLAGS] & HdSprites.Flag.AFFINE and ends.has([s[o + C.X], s[o + C.Y], s[o + C.H]]): out[i] = true
 	return out
+
+
+## The answers under a question, Yes at the left and No at the right: their sprites. [] without any
+static func _answers(s: PackedInt32Array) -> Array:
+	const C := HdSprites.Col
+	var left := []; var right := []
+	for i in s.size() / C.SIZE:
+		var o := i * C.SIZE
+		if s[o + C.W] != 32 or s[o + C.H] != 16 or s[o + C.FLAGS] & HdSprites.Flag.AFFINE: continue
+		var middle := Vector2(s[o + C.X], s[o + C.Y]) / 4096.0 + Vector2(16, 8)
+		if middle.y > 116.0 and PLATE.has_point(middle): (left if middle.x < 128.0 else right).append(i)
+	return [left, right].filter(func(a: Array) -> bool: return not a.is_empty())
 
 
 ## The large sprites of the panel, together. Empty without one.
@@ -116,6 +140,8 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 	_words.visible = written
 	var button := Vector2.INF
 	var pieces := _pieces(s) if written else {}
+	if written and _answered:
+		for a: Array in _answers(s): for i: int in a: pieces[i] = true
 	var n := 0
 	for i in range(key.size() - 1, -1, -1):   # the list goes from front to back
 		var o := i * HdSprites.Col.SIZE
@@ -125,7 +151,7 @@ func update(feed: HdFeed, sprites: HdSprites) -> void:
 		var middle := at + box * 0.5
 		if not sprites._pictures.has(key[i]) or not panel.has_point(middle) or at.x + box.x > 241.0: continue   # that is the touch button
 		if pieces.has(i): continue
-		if written and size.x <= 32.0 and middle.distance_to(A_AT) < 20.0:      # the button that closes it: it gets the one of the style
+		if written and size.x <= 32.0 and middle.distance_to(A_AT) < 8.0:      # the button that closes it: it gets the one of the style
 			button = middle.round()
 			continue
 		if n == _pool.size():

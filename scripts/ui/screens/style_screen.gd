@@ -4,7 +4,7 @@ extends UiScreen
 ## with its own buttons or symbols on it (StylePreview). Shown once at the first start, later from the options and from the menu
 ## over the game.
 
-const ROW := 71.0
+const ROW := 63.0                # six of them stand between the two golden lines, with as much room above as below
 const WORDS := 0.34
 
 var first := false          # the player was never asked: there is no way back, only a choice
@@ -36,7 +36,7 @@ func opened() -> void:
 
 func take(i: int) -> void:
 	if UiStyles.why_not(i) != "":
-		ask_files(app, "style.wiiu.ask", "back", func() -> void: take(UiStyles.WIIU))
+		ask_files(app, "style.wiiu.ask", "back", func() -> void: take(i), i)
 		return
 	if not first: app.pop()
 	app.choose_style(i)
@@ -45,22 +45,22 @@ func take(i: int) -> void:
 
 
 ## Asks for the files of the Wii U style. done is called when they could be read.
-static func ask_files(app: UiApp, words: String, no: String, done: Callable, same := "") -> void:
+static func ask_files(app: UiApp, words: String, no: String, done: Callable, style := UiStyles.WIIU, same := "") -> void:
 	var read := func(path: String) -> void:
 		WiiUFiles.start(path)
 		app.push(WiiUImport.new(func(r: Dictionary) -> void:
-			if UiStyles.why_not(UiStyles.WIIU) == "": done.call()
+			if UiStyles.why_not(style) == "": done.call()
 			else: app.push(AskScreen.tell(r.get("text", "")))))
 	if same != "":                    # they are still where they were
 		app.push(AskScreen.choose(UiText.t(words), [
 			[UiText.t("start.same"), Color8(70, 180, 40), read.bind(same)],
-			[UiText.t("start.again"), Color8(40, 120, 220), func(): ask_files(app, words, no, done)],
-			[UiText.t(no), Color8(90, 90, 100), Callable()]], 2, UiStyles.title(UiStyles.WIIU)))
+			[UiText.t("start.again"), Color8(40, 120, 220), func(): ask_files(app, words, no, done, style)],
+			[UiText.t(no), Color8(90, 90, 100), Callable()]], 2, UiStyles.title(style)))
 		return
 	app.push(AskScreen.choose(UiText.t(words), [
 		[UiText.t("start.folder"), Color8(70, 180, 40), func(): app.pick_file("wii", read)],
 		[UiText.t("start.zip"), Color8(40, 120, 220), func(): app.pick_file("zip", read)],
-		[UiText.t(no), Color8(90, 90, 100), Callable()]], 2, UiStyles.title(UiStyles.WIIU)))
+		[UiText.t(no), Color8(90, 90, 100), Callable()]], 2, UiStyles.title(style)))
 
 
 ## The files were chosen in an older version: what is new in the style needs them once more. Asked once, not in a game.
@@ -68,7 +68,7 @@ static func ask_again(app: UiApp) -> void:
 	if app.game_running() or UiSettings.num("wiiu_asked") >= WiiUFiles.MADE_NOW or not WiiUFiles.is_older(): return
 	UiSettings.put("wiiu_asked", WiiUFiles.MADE_NOW)
 	UiSettings.save_file()
-	ask_files(app, "style.wiiu.again", "style.wiiu.later", func() -> void: app.push(AskScreen.tell(UiText.t("style.wiiu.done"))), WiiUFiles.source())
+	ask_files(app, "style.wiiu.again", "style.wiiu.later", func() -> void: app.push(AskScreen.tell(UiText.t("style.wiiu.done"))), UiStyles.WIIU, WiiUFiles.source())
 
 
 func _list_width() -> float: return clampf(V.x * 0.34, 320.0, 440.0)
@@ -77,12 +77,12 @@ func _list_width() -> float: return clampf(V.x * 0.34, 320.0, 440.0)
 ## The picture is 16 : 9, as wide as there is room and never higher than the list.
 func _picture() -> Rect2:
 	var x := MenuDraw.M + _list_width() + 40.0
-	var w := minf(V.x - MenuDraw.M - x, (ROW * 5.0 - 73.0) * 16.0 / 9.0)
+	var w := minf(V.x - MenuDraw.M - x, 258.0 * 16.0 / 9.0)
 	return Rect2(x + (V.x - MenuDraw.M - x - w) / 2.0, y0() + MenuDraw.BAND_T, w, w * 9.0 / 16.0)
 
 
 func place() -> void:
-	for i in items.size(): items[i].rect = Rect2(MenuDraw.M, y0() + MenuDraw.BAND_T + i * ROW, _list_width(), 60.0)
+	for i in items.size(): items[i].rect = Rect2(MenuDraw.M, y0() + MenuDraw.BAND_T - 24.0 + i * ROW, _list_width(), 58.0)
 
 
 func chosen() -> int: return UiStyles.ORDER[clampi(focus, 0, UiStyles.ORDER.size() - 1)]
@@ -110,7 +110,7 @@ func paint(d: MenuDraw) -> void:
 	var words := UiText.t("style." + UiStyles.IDS[chosen()] + ".info")
 	var n := MenuDraw.lines_of(words, WORDS, box.size.x - 30.0).size()
 	d.text_box(words, Vector2(box.get_center().x, box.get_center().y - n * 11.0), WORDS, box.size.x - 30.0, 22.0, MenuDraw.WHITE2, 1)
-	d.text(UiText.t("style.hint"), Vector2(V.x / 2.0, y0() + 603), 0.38, MenuDraw.WHITE2, 1, 1, V.x - 200.0)
+	d.text(UiText.t("style.hint"), Vector2(V.x / 2.0, y0() + 625), 0.38, MenuDraw.WHITE2, 1, 1, V.x - 200.0)
 
 
 func back() -> void:

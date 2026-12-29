@@ -29,6 +29,7 @@ var library: Library
 var carry := CarryPose.new()
 var face_keys := Callable()       # (file, number) -> [[frame, face number], ...]
 var clip_id := Callable()         # (file, number) -> [path, clip name], empty = unknown
+var imported_only := false
 var from_ds := OS.get_environment("HD_SWAP_TEST") != ""
 var flat := true                  # a level: depth is pressed together. The world map is a real place
 var map_power := 0                # on the world map the state list says nothing about the power, see step_on_map
@@ -95,9 +96,10 @@ func step(feed) -> void:
 	var bodies := []; var parts := []
 	for i in m.size() / MODEL:
 		var n := names[i].get_slice("\t", 0) if i < names.size() else ""
-		if not is_player(n) or only_round and not Library.entry(n).has("rounded"): continue
+		var hybrid_model := imported_only and Library.Table.HYBRID_MODELS.has(n)
+		if not (is_player(n) or hybrid_model) or only_round and not Library.entry(n).has("rounded"): continue
 		var r := {"row": i, "name": n, "now": _place(f, i * 24), "last": _place(f, i * 24 + 12), "anims": _anims(l, m, i)}
-		if Library.Table.SAME_BONES.has(n) or Library.Table.BY_CLIPS.has(n) or Library.entry(n).get("player", 0) or Library.entry(n).get("solo", 0): r.group = [r]; bodies.append(r)
+		if hybrid_model or Library.Table.SAME_BONES.has(n) or Library.Table.BY_CLIPS.has(n) or Library.entry(n).get("player", 0) or Library.entry(n).get("solo", 0): r.group = [r]; bodies.append(r)
 		else: parts.append(r)
 	for r in parts:                   # heads and caps belong to the nearest body, of several players to one of the same object and colours
 		var best = null
@@ -146,6 +148,7 @@ func step(feed) -> void:
 	var hide := {}; var used := {}
 	var rows := HdRow.of(feed) if flat else {}
 	for b in bodies:
+		if imported_only and feed.inside.has(m[b.row * MODEL + 2]): continue
 		var ok := true
 		for r in b.group:
 			r.suit = (b.worn >> 8 if b.worn >= 0 else suits.get(m[b.row * MODEL + 2], 0)) if b.power == FIRE else 0
@@ -209,6 +212,10 @@ func step(feed) -> void:
 		for o in bodies:
 			if o.name == whole and hide.has(o.row) and o.now.origin.distance_to(b.now.origin) < 12.0:
 				if b.has("id"): _parts[b.id].character.visible = false
+	# Body dictionaries group themselves with their heads. In the Hybrid renderer the groups
+	# are frame-local, so break the reference cycle even on a frame with no replacement.
+	if imported_only:
+		for body: Dictionary in bodies: body.erase("group")
 	swapped = hide.size()
 	if hide.is_empty(): return
 	var q: PackedInt32Array = l.d3_batch
@@ -357,7 +364,8 @@ func _cover(r: Dictionary, power: int) -> String:
 	# shell form: the body is the usual one, its blue shell is a model only the DS has and stays with hd_pieces.gd
 	r.toad = r.paint > 0
 	r.suited = false
-	var base: String = r.name
+	var hybrid_model := imported_only and Library.Table.HYBRID_MODELS.has(r.name)
+	var base: String = "h:" + r.name if hybrid_model else r.name
 	if r.toad:
 		if Library.Table.toad_part(r.name) < 0: return "no Toad for " + r.name
 		base = r.name + "%0"
@@ -382,9 +390,10 @@ func _cover(r: Dictionary, power: int) -> String:
 		library.prepare(r.key)
 		return "still reading"
 	if library._models.get(r.key) == null: return "cannot read " + r.name
+	if imported_only and library.source_of(r.key) != "wiiu": return "no imported Wii U model"
 	r.live = false; r.enemy = false; r.by_clips = false
 	var ds = library._ds_model(r.name)
-	if better and Library.Table.BY_CLIPS.has(r.name): r.by_clips = true
+	if better and (hybrid_model or Library.Table.BY_CLIPS.has(r.name)): r.by_clips = true
 	elif better and ds:
 		var d = library._models[r.key].data
 		var body: bool = Library.entry(r.name).get("player", 0) == 1

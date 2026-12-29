@@ -133,6 +133,7 @@ const TABLE := {
 	"style.original.info": "El juego de DS tal como es: sus menús y las dos pantallas, ahora en panorámico, cada punto en su sitio.",
 	"style.wide.info": "El juego de DS en una pantalla ancha, con sus propios menús, monedas, tiempo y objetos.",
 	"style.new.info": "La imagen de DS redibujada en HD, ancha y en una pantalla, con menús nuevos.",
+	"style.hybrid": "Híbrido", "style.hybrid.info": "Paisajes de DS, con personajes y bloques de tus archivos de Wii U.",
 	"style.wiiu.info": "Modelos, paisajes y menús de tu propio New Super Mario Bros. U.",
 	"style.deluxe.info": "El mismo juego redibujado en 3D, con 13 paisajes para elegir.",
 	"style.wiiu.files": "Necesita tu propio New Super Mario Bros. U. Elígelo en Opciones, Juego.", "style.wiiu.ask": "Este estilo se hace con tu propio New Super Mario Bros. U. ¿Elegir tus archivos ahora?",

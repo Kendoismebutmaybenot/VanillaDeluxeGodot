@@ -213,10 +213,10 @@ static func picture_of(d: MenuDraw, r: Rect2, world: int, style: int, now := 0.0
 		MenuSkinDs.view(d, r, world)
 		return false
 	var real: Texture2D = null
-	if d.ci and style in [UiStyles.NEW_UI, UiStyles.WIIU, UiStyles.DELUXE]:
+	if d.ci and style in [UiStyles.NEW_UI, UiStyles.HYBRID, UiStyles.WIIU, UiStyles.DELUXE]:
 		if world == 0: real = StylePicture.level(d.ci, style)
 		elif style == UiStyles.WIIU: real = StylePicture.world(d.ci, world)
-		elif style == UiStyles.NEW_UI:
+		elif style in [UiStyles.NEW_UI, UiStyles.HYBRID]:
 			MenuSkinDs.view(d, r, world)
 			return false
 	if real:                              # as wide as the place, its lower part

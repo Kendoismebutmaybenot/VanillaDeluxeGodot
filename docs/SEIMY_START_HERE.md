@@ -25,7 +25,7 @@ For looks, menus and models, Godot 4.8 and the `scripts/` folder are enough. The
 | Deluxe scenery, shapes, Peach's castle | `scripts/core/hd/world/hd_shapes.gd`, `hd_background.gd` |
 | One art style | `scripts/core/hd/world/themes/style_NAME.json` for colours and light. Miniature, Clay, Papercraft, Storybook, Wool and Anime Sky also have `scripts/core/hd/world/style_LETTER_name.gd` |
 | Look of a surface | `scripts/core/hd/world/shaders/` |
-| The five styles | `scripts/ui/data/ui_styles.gd`, how the menus are drawn: `scripts/port/menu/menu_skin_ds.gd` and `menu_skin_wiiu.gd` |
+| The six styles | `scripts/ui/data/ui_styles.gd`, how the menus are drawn: `scripts/port/menu/menu_skin_ds.gd` and `menu_skin_wiiu.gd` |
 | Wii U scenery | `scripts/core/hd/wii/wiiu_ground.gd`, `wiiu_distance.gd` |
 | Other versions of the DS game | `scripts/ui/data/rom_versions.gd` |
 | Characters from the Wii U files | `scripts/core/hd/wii/`. `table.gd` says which model and animation is used for what |

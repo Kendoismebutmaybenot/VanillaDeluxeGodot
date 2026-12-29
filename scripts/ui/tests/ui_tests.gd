@@ -58,7 +58,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _spanish, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen, _new_version]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -1188,7 +1188,252 @@ func _check_boxes(h: HudView, n: int, all: Rect2, what: String) -> void:
 
 # --- Flows --------------------------------------------------------------------------------------
 
-## The five styles: what each one starts with, what is kept, and where the game begins.
+## Record just the two drawing paths and their geometry; the ordinary text/layout recorder
+## is still used so the two styles can be compared without a window or game assets.
+class PortraitTrace extends MenuDraw:
+	var imported: Array[Dictionary] = []
+	var normal: Array[Dictionary] = []
+	func image(t: Texture2D, r: Rect2, mod := Color.WHITE) -> void:
+		imported.append({"texture": t, "rect": r, "mod": mod})
+	func icon(name: String, at: Vector2, h: float, mod := Color.WHITE, squeeze := 1.0) -> void:
+		normal.append({"name": name, "at": at, "height": h, "mod": mod})
+		super(name, at, h, mod, squeeze)
+
+
+func _hybrid_portraits() -> void:
+	await _make(Vector2i(1280, 720), "level", true)
+	var before := WiiUFiles.root()
+	var root := UiSettings.path.get_base_dir().path_join("synthetic_portraits")
+	DirAccess.make_dir_recursive_absolute(root.path_join(WiiUFiles.ACTORS))
+	DirAccess.make_dir_recursive_absolute(root.path_join("menu"))
+	var names := ["hud_face0", "hud_face1", "hud_face_toad1", "hud_face_toad2"]
+	for i in names.size():
+		var img := Image.create_empty(8 + i, 9, false, Image.FORMAT_RGBA8)
+		img.fill(Color.from_hsv(float(i) / 4.0, 0.9, 0.8))
+		eq(img.save_png(root.path_join("menu").path_join(names[i] + ".png")), OK, "synthetic portrait written")
+	WiiUFiles.use(root)
+	MenuSkinWiiu.refresh()
+	UiStyles.use(UiStyles.NEW_UI)
+	for i in names.size():
+		ok(HudView.hybrid_face(i & 1, maxi(0, i - 1)) == null, "New UI never uses the imported portrait path")
+	CoreInput.shared().party = 4
+	game.d.players = _players(4)
+	game.d.together = 4
+	await frames(2)
+	var h := app.view.hud
+	h.now += 9.0
+	var normal := PortraitTrace.new()
+	normal.record = true
+	h.draw_with(normal)
+	var areas := h.areas.duplicate()
+	var face_names := [PlayerLook.FACES[0], PlayerLook.FACES[1], PlayerLook.TOADS[0], PlayerLook.TOADS[1]]
+	var old_faces := normal.normal.filter(func(v: Dictionary) -> bool: return v.name in face_names)
+	eq(old_faces.size(), 9, "four lives, the course marker and four reserve portraits use existing face icons")
+	UiStyles.use(UiStyles.HYBRID)
+	for i in names.size():
+		var t := HudView.hybrid_face(i & 1, maxi(0, i - 1))
+		ok(t != null and t == MenuSkinWiiu.pic(names[i]), "Hybrid uses the correct imported character portrait")
+	var hybrid := PortraitTrace.new()
+	hybrid.record = true
+	h.draw_with(hybrid)
+	eq(h.areas.keys(), areas.keys(), "Hybrid keeps a clickable area for each reserve")
+	var stable := func(t: Dictionary) -> bool: return t.text in ["x05", "287", "00000000"]
+	var original_text := normal.texts.filter(stable)
+	var new_text := hybrid.texts.filter(stable)
+	eq(new_text.map(func(t): return t.text), original_text.map(func(t): return t.text), "lives, timer and score values are unchanged")
+	for i in mini(new_text.size(), original_text.size()):
+		var prev: Rect2 = original_text[i].px
+		var next: Rect2 = new_text[i].px
+		ok(absf(next.position.y - prev.position.y + (16.0-HudView.HYBRID_TOP)*hybrid.k)<0.01, "Hybrid top-aligned text moves up only")
+		eq(next.position.x,prev.position.x,"counter horizontal placement unchanged")
+		eq(next.size,prev.size,"counter text size unchanged")
+	eq(hybrid.imported.size(), old_faces.size(), "every player portrait is replaced")
+	# Life portraits retain exactly their old position, size and dimming. The four reserve
+	# portraits are compact badges, and the progress marker stays in its own place.
+	for i in mini(4, hybrid.imported.size()):
+		var pic: Dictionary = hybrid.imported[i]
+		var old: Dictionary = old_faces[i]
+		eq(pic.rect.get_center(), old.at - Vector2(0,16.0-HudView.HYBRID_TOP), "life portrait stays aligned with the raised timer")
+		eq(pic.rect.size.y, old.height, "life portrait height unchanged")
+		eq(pic.mod, old.mod, "portrait tint and dimming unchanged")
+		eq(pic.texture, MenuSkinWiiu.pic(names[i]), "portrait remains attached to the right player")
+	if hybrid.imported.size() == 9:
+		for i in 4:
+			eq(hybrid.imported[4 + i].texture, MenuSkinWiiu.pic(names[i]), "reserve badge belongs to its player")
+		eq(hybrid.imported[8].rect.get_center(), old_faces[4].at, "progress marker stays in place")
+	# Missing only one face leaves that character's usual icon, without affecting the others.
+	DirAccess.remove_absolute(root.path_join("menu/hud_face_toad2.png"))
+	MenuSkinWiiu.refresh()
+	var missing := PortraitTrace.new()
+	missing.record = true
+	h.draw_with(missing)
+	ok(missing.normal.any(func(v): return v.name == PlayerLook.TOADS[1]), "missing Blue Toad portrait falls back")
+	ok(missing.imported.size() < hybrid.imported.size() and missing.imported.size() > 0, "only the missing portrait falls back")
+	# The other visual modes retain the regular icon logic.
+	for mode in [UiStyles.ORIGINAL, UiStyles.WIDE, UiStyles.WIIU, UiStyles.DELUXE, UiStyles.NEW_UI]:
+		UiSettings.values.look = mode
+		ok(HudView.hybrid_face(0, 0) == null, UiStyles.IDS[mode] + " does not enter the Hybrid portrait path")
+	UiSettings.values.look = UiStyles.NEW_UI
+	UiStyles.dress()
+	if before != "": WiiUFiles.use(before)
+	else: DirAccess.remove_absolute(WiiUFiles.NOTE)
+	MenuSkinWiiu.refresh()
+	CoreInput.shared().party = 1
+
+
+## The exact native group is hidden only if the corresponding replacement was made.
+func _hybrid_objects() -> void:
+	for id in [34,35,41,45,104,105,106]:
+		ok(HybridView.is_coin_tile(id),"normal collectible tile is a coin")
+	for id in [0,1,24,48,64,80]:
+		ok(not HybridView.is_coin_tile(id),"unrelated or unsupported tile stays DS")
+	eq(HybridView.is_coin_tile(HdFeed._switched(80,1)),true,"P-switch brick becomes a coin")
+	eq(HybridView.is_coin_tile(HdFeed._switched(34,1)),false,"P-switch coin becomes a brick")
+	eq(HybridView.coin_tile(HdFeed._switched(36,1)),"x:coin_blue","blue switch coin uses its real model")
+	eq(HybridView.coin_tile(HdFeed._switched(36,0)),"","unactivated blue coin stays native")
+	eq(HybridView.coin_tile(1),"","collected/empty tile never leaves a model or mask")
+	eq(HybridView.coin_sprite(["coin",16,0,0,Color(0.79,0.62,0.11),16,16,"green"]),"x:coin","gold OAM coin is not mistaken for green")
+	eq(HybridView.coin_sprite(["coin",16,0,0,Color(0.75,0.15,0.15),16,16,"red"]),"x:coin_red","red coin uses its real model")
+	eq(HybridView.coin_sprite(["coin",16,0,0,Color(0.10,0.40,0.80),16,16,"green"]),"x:coin_blue","blue coin sprite uses its real model")
+	eq(HybridView.coin_sprite(["item",0,0,0,Color.RED,16,16,"red"]),"","red mushroom never matches a coin")
+	var lib := preload("res://scripts/core/hd/wii/library.gd")
+	for key: String in lib.Table.HYBRID_MODELS:
+		var extra: Dictionary = lib.entry("h:"+key)
+		ok(extra.get("hybrid_strict",false) and extra.get("ds","")==key,"exact imported Hybrid model uses original DS geometry")
+		ok(not lib.entry(key).has("hybrid_strict"),"original model table unaffected")
+	eq(HybridView.prop_sprite(0xf2,Rect2i(0,0,16,16),0.9),"h:switch_question","unpressed switch uses its actual model")
+	eq(HybridView.prop_sprite(0xf4,Rect2i(0,0,16,6),1.0),"h:switch_p","pressed switch keeps native height")
+	eq(HybridView.prop_sprite(0xf6,Rect2i(0,0,16,16),0.9),"h:switch_mark","mark switch has its own model")
+	eq(HybridView.prop_sprite(0xf3,Rect2i(0,0,16,16),1.0),"","hidden full brick is not replaced by a switch")
+	eq(HybridView.prop_sprite(0x79,Rect2i(0,0,24,24),0.8),"h:W_yougan","native Lava Bubble uses its exact model")
+	eq(HybridView.prop_sprite(0x79,Rect2i(0,0,8,8),0.8),"","tiny effect never gets a Lava Bubble model")
+	var data := PackedByteArray()
+	data.resize(256+96)
+	data.encode_u32(36,1); data.encode_u32(40,256)
+	var offset := 256
+	data.encode_s32(offset+8,16); data.encode_s32(offset+12,16)
+	data.encode_s32(offset+16,42*4096); data.encode_s32(offset+20,55*4096)
+	data.encode_s32(offset+32,32); data.encode_s32(offset+36,32)
+	data.encode_u32(offset+40,2); data.encode_u32(offset+44,1)
+	data.encode_u32(offset+84,19)
+	var raw := PackedInt32Array()
+	raw.resize(HdSprites.Col.SIZE)
+	raw[HdSprites.Col.OBJECT] = 19; raw[HdSprites.Col.FLAGS] = HdSprites.Flag.AFFINE
+	raw[HdSprites.Col.X] = 42*4096; raw[HdSprites.Col.Y] = 55*4096
+	raw[HdSprites.Col.W] = 16; raw[HdSprites.Col.H] = 16
+	raw[HdSprites.Col.BOX_W] = 32; raw[HdSprites.Col.BOX_H] = 32
+	raw[HdSprites.Col.PRIORITY] = 1
+	eq(HybridView.sprite_group(data,raw,0),offset,"an actual affine bounce resolves to its Classic quad")
+	data.encode_u32(offset+84,0); raw[HdSprites.Col.OBJECT] = 0
+	eq(HybridView.sprite_group(data,raw,0),offset,"unowned but exact native coin/brick quad is safe")
+	data.encode_s32(offset+8,32)
+	eq(HybridView.sprite_group(data,raw,0),-1,"merged quad stays untouched")
+	data.encode_s32(offset+8,16); raw[HdSprites.Col.FLAGS] |= HdSprites.Flag.SCREEN
+	eq(HybridView.sprite_group(data,raw,0),-1,"screen/HUD sprite cannot be hidden")
+	var card := Image.create_empty(256,192,false,Image.FORMAT_RGBA8)
+	card.fill(Color.BLACK)
+	card.fill_rect(Rect2i(97,106,18,20),Color(0.7,0.2,0.1))
+	card.fill_rect(Rect2i(119,110,8,8),Color(0.5,0.5,0.5))
+	card.fill_rect(Rect2i(49,65,150,12),Color.YELLOW)
+	var face := Image.create_empty(48,48,false,Image.FORMAT_RGBA8)
+	face.fill(Color.GREEN)
+	var made := RunnerSource.hybrid_card_image(card,face)
+	ok(made != null,"life card accepts an imported portrait")
+	if made:
+		eq(made.get_size(),Vector2i(512,384),"crisp 2x card")
+		eq(made.get_pixel(100,135),card.get_pixel(50,67),"title stays unchanged")
+		eq(made.get_pixel(240,224),card.get_pixel(120,112),"multiplication glyph stays unchanged")
+		ok(absf(made.get_pixel(212,232).g-0.5)<0.01,"imported portrait follows card fade")
+		ok(card.get_pixel(106,116).r > 0.6 and card.get_pixel(106,116).g < 0.3,"native card image never modified")
+	ok(RunnerSource.hybrid_card_image(card,null)==null,"missing imported portrait falls back")
+	card.set_pixel(94,104,Color.BLUE)
+	ok(RunnerSource.hybrid_card_image(card,face)==null,"unrecognized/nonblack card edge falls back")
+
+
+class ReserveTrace extends PortraitTrace:
+	var keys: Array[String] = []
+	func one_key(w: String, at: Vector2, pad: bool) -> float:
+		keys.append(w)
+		return super(w, at, pad)
+
+
+func _hybrid_reserves() -> void:
+	_fake_input()
+	fake.names = ["Xbox Controller", "PS5 Controller", "Xbox Controller", "Xbox Controller"]
+	for v: Vector2i in SIZES:
+		for wide in [false, true]:
+			await _make(v, "level", wide)
+			UiStyles.use(UiStyles.HYBRID)
+			for n in [1, 2, 3, 4]:
+				CoreInput.shared().party = n
+				game.d.players = _players(n)
+				game.d.together = n
+				await frames(2)
+				var h := app.view.hud
+				h.now += 9.0
+				var d := ReserveTrace.new()
+				d.record = true
+				h.draw_with(d)
+				var what := "%s, %s, %d players, Hybrid reserve" % [v, h.how, n]
+				eq(h.areas.size(), n, what + ": exactly one reserve per player")
+				_check_boxes(h, n, Rect2(Vector2.ZERO, v), what)
+				_check_texts(d, h.area, what)
+				var coin_icons := d.normal.filter(func(q): return q.name == "im_coin_01")
+				var clocks := d.normal.filter(func(q): return q.name == "im_timer_00")
+				if not coin_icons.is_empty():
+					var co: Dictionary = coin_icons[0]
+					var icon_rect := d.px(Rect2(co.at-Vector2.ONE*co.height/2.0,Vector2.ONE*co.height))
+					for box: Rect2 in h.areas.values():
+						ok(not box.intersects(icon_rect),what + ": coin row clears the reserves")
+				if not clocks.is_empty() and not d.imported.is_empty():
+					ok(absf(clocks[0].at.y-d.imported[0].rect.get_center().y)<0.01,what+": life and timer share top baseline")
+				var first: Rect2 = h.areas["item"]
+				ok(first.position.y < v.y * 0.5, what + ": below the lives, not in the bottom corner")
+				if h.how == "side":
+					for r: Rect2 in h.areas.values(): ok(not r.intersects((app.view.place.main as Rect2).grow(-1.0)), what + ": no reserve covers the DS picture")
+				for i in n:
+					var key := "item" if i == 0 else "item%d" % (i + 1)
+					var hit: Rect2 = h.areas[key]
+					eq(h.area_at(hit.get_center()), key, "ring is clickable for the same player")
+					ok(hit.size.x < 80 * d.k and hit.size.y < 80 * d.k, "compact reserve area")
+	# The same input path is used by mouse/touch and by the configured controller binding.
+	await _make(Vector2i(1280, 720), "level", true)
+	UiStyles.use(UiStyles.HYBRID)
+	CoreInput.shared().party = 2
+	game.d.players = _players(2)
+	game.d.together = 2
+	await frames(2)
+	var h := app.view.hud
+	h.now += 9.0
+	var d := ReserveTrace.new()
+	d.record = true
+	h.draw_with(d)
+	var actual := UiPads.item_word(1)
+	ok(actual == "" or d.keys.has(actual), "hint uses the assigned controller's actual item binding")
+	game.touches.clear()
+	click((h.areas["item2"] as Rect2).get_center())
+	await _hold_frames()
+	eq(game.touches, [HudView.ITEM_SPOT + Vector2i(256, 0)] as Array[Vector2i], "clicking the compact second reserve uses player 2's item")
+	game.touches.clear()
+	fake.down["1 b8"] = true
+	await frames(2)
+	fake.down.clear()
+	await _hold_frames()
+	eq(game.touches, [HudView.ITEM_SPOT + Vector2i(256, 0)] as Array[Vector2i], "controller still uses player 2's reserve")
+	game.d.players[1].reserve = 0
+	game.d.players[1].ready = false
+	await frames(2)
+	d = ReserveTrace.new(); d.record = true
+	h.draw_with(d)
+	ok(h.areas.has("item2"), "empty reserve retains its ring")
+	ok(actual == "" or not d.keys.has(actual) or UiPads.item_word(0) == actual, "empty reserve has no hint of its own")
+	UiStyles.use(UiStyles.NEW_UI)
+	h.draw_with(MenuDraw.recorder(1.0))
+	ok((h.areas["item"] as Rect2).position.y > 360.0, "New UI still has its original lower reserve box")
+	CoreInput.shared().party = 1
+
+
+## The six styles: what each one starts with, what is kept, and where the game begins.
 func _styles_flow() -> void:
 	await _make(Vector2i(1280, 720))
 	var runs := [0]
@@ -1198,8 +1443,8 @@ func _styles_flow() -> void:
 	CoreOptions.set_graphics(CoreOptions.Graphics.CLASSIC)
 	app.first_screen()
 	ok(app.top() is StyleScreen and (app.top() as StyleScreen).first, "the first time the player chooses a style")
-	eq([app.top().focus, app.top().items.size()], [0, 5], "five are offered, Original first")
-	for i in 5: eq(app.top().items[i].id, UiStyles.IDS[UiStyles.ORDER[i]], "in their order")
+	eq([app.top().focus, app.top().items.size()], [0, 6], "six are offered, Original first")
+	for i in UiStyles.ORDER.size(): eq(app.top().items[i].id, UiStyles.IDS[UiStyles.ORDER[i]], "in their order")
 	eq(MenuDraw.skin, "ds", "in the look of the DS game")
 	pad(JOY_BUTTON_B)
 	ok(app.top() is StyleScreen, "there is nothing to go back to")
@@ -1283,7 +1528,7 @@ func _styles_flow() -> void:
 	game.show_scene("level")
 	await frames(2)
 	var now := game
-	for n in 5: key(KEY_F8)
+	for n in UiStyles.ORDER.size(): key(KEY_F8)
 	ok(app.game_running() and game == now and app.stack.is_empty(), "F8 goes through the styles without stopping a level")
 	if UiStyles.why_not(UiStyles.WIIU) != "":
 		var was := UiStyles.now()
@@ -1293,6 +1538,30 @@ func _styles_flow() -> void:
 		pad(JOY_BUTTON_A)
 		ok(app.top() is AskScreen and UiStyles.now() == was, "the Wii U style asks for the player's files first")
 		app.resume()
+	# Hybrid appends its ID; the old saved integers, the default DS picture and menus are unchanged.
+	eq(UiStyles.IDS, ["original", "new", "wiiu", "deluxe", "wide", "hybrid"], "saved style IDs stay stable")
+	eq(UiStyles.FIRST[UiStyles.HYBRID], UiStyles.FIRST[UiStyles.NEW_UI], "Hybrid has the New UI defaults")
+	eq(UiStyles.SKINS[UiStyles.HYBRID], UiStyles.SKINS[UiStyles.NEW_UI], "Hybrid has the New UI menus")
+	eq([HybridView.block_face(24), HybridView.block_face(48), HybridView.block_face(79), HybridView.block_face(80), HybridView.block_face(95), HybridView.block_face(96), HybridView.block_face(1)], ["used", "hatena_anime", "hatena_anime", "block_anime", "block_anime", "", ""], "only matching interactive blocks get replacement faces")
+	var previous := WiiUFiles.root()
+	# A missing import must not force Hybrid into the game, and its selection asks for the files.
+	WiiUFiles.use(UiSettings.path.get_base_dir().path_join("absent_hybrid_files"))
+	ok(UiStyles.why_not(UiStyles.HYBRID) != "", "Hybrid asks for the player's assets")
+	eq(UiStyles.next(UiStyles.NEW_UI), UiStyles.DELUXE, "F8 skips missing Wii U and Hybrid files")
+	# A model-only import is enough for Hybrid; the Wii U scenery style stays unavailable.
+	var model_only := UiSettings.path.get_base_dir().path_join("hybrid_models")
+	DirAccess.make_dir_recursive_absolute(model_only.path_join(WiiUFiles.ACTORS))
+	WiiUFiles.use(model_only)
+	eq(UiStyles.why_not(UiStyles.HYBRID), "", "Hybrid accepts an import containing just the actor folder")
+	ok(UiStyles.why_not(UiStyles.WIIU) != "", "Wii U scenery still needs the rest of the import")
+	eq(UiStyles.next(UiStyles.NEW_UI), UiStyles.HYBRID, "F8 finds Hybrid when its assets exist")
+	app.choose_style(UiStyles.HYBRID)
+	UiSettings.load_file()
+	eq([UiStyles.chosen(), MenuDraw.skin], [UiStyles.HYBRID, ""], "Hybrid setting survives reload")
+	app.choose_style(UiStyles.NEW_UI)
+	ok(game == now and app.game_running(), "moving to or from Hybrid does not restart the game")
+	if previous != "": WiiUFiles.use(previous)
+	else: DirAccess.remove_absolute(WiiUFiles.NOTE)
 	# Before 1.0.4 there was no such setting: nothing of it breaks, and the player is asked once
 	var f := FileAccess.open(UiSettings.path, FileAccess.WRITE)
 	f.store_string('{"mode": "vanilla", "music": 4, "kept": 7, "look": "x"}')
@@ -3128,6 +3397,7 @@ func _pads() -> void:
 func _quick_flow() -> void:
 	await _make(Vector2i(1280, 720))
 	UiSettings.values.met = 0
+	UiSettings.values.nicked = 1               # the name was asked for before
 	var made: Array[FakeVisit] = []
 	QuickScreen.stand_in = func() -> NetProviderVisit:
 		made.append(FakeVisit.new())
@@ -3191,6 +3461,7 @@ func _join_flow() -> void:
 	game.d.merge({"kind": 3, "turn": 1}, true)
 	app.view.refresh()
 	UiSettings.values.met = 1
+	UiSettings.values.nicked = 1
 	await get_tree().create_timer(0.25).timeout
 	eq(core.said.size(), 0, "as it comes nobody can join, and nothing is asked")
 	app.open_menu()

@@ -1,5 +1,5 @@
 class_name UiStyles
-## The five styles of the game. Each one is a look of the picture and the menus that belong to it. The game itself, its rules
+## The six styles of the game. Each one is a look of the picture and the menus that belong to it. The game itself, its rules
 ## and the save data are the same in all of them.
 ##
 ##   ORIGINAL  the DS game as it is: its own title, menus and both screens, dot for dot. In levels and on the map both are in
@@ -7,25 +7,27 @@ class_name UiStyles
 ##             online) are drawn with the menu graphics of the DS game
 ##   WIDE      the same on one wide screen: the DS picture fills the window, what the lower screen shows lies over it, in the
 ##             game's own pictures
+##   HYBRID   the Original + New UI presentation with available imported Wii U models and interactive block faces
 ##   NEW_UI    the DS picture redrawn in HD, wide and in one screen, with the menus of this project
 ##   WIIU      models, scenery and menu pictures out of the player's own New Super Mario Bros. U
 ##   DELUXE    the scenery and the menus of this project
 ##
 ## What a player changes inside a style (screens, scenery, ...) is kept for that style.
 
-enum { ORIGINAL, NEW_UI, WIIU, DELUXE, WIDE }      # the numbers are in the settings files: new ones come at the end
+enum { ORIGINAL, NEW_UI, WIIU, DELUXE, WIDE, HYBRID }      # the numbers are in the settings files: new ones come at the end
 
-const IDS := ["original", "new", "wiiu", "deluxe", "wide"]
-const ORDER := [ORIGINAL, WIDE, NEW_UI, WIIU, DELUXE]      # as they are offered
-const SKINS := ["ds", "", "wiiu", "", "ds"]            # drawing of the menus, see MenuDraw.skin
-const COLOURS := [Color8(40, 150, 60), Color8(40, 120, 220), Color8(30, 160, 200), Color8(170, 60, 160), Color8(20, 140, 110)]
+const IDS := ["original", "new", "wiiu", "deluxe", "wide", "hybrid"]
+const ORDER := [ORIGINAL, WIDE, NEW_UI, HYBRID, WIIU, DELUXE]      # as they are offered
+const SKINS := ["ds", "", "wiiu", "", "ds", ""]            # drawing of the menus, see MenuDraw.skin
+const COLOURS := [Color8(40, 150, 60), Color8(40, 120, 220), Color8(30, 160, 200), Color8(170, 60, 160), Color8(20, 140, 110), Color8(28, 142, 156)]
 ## What each style starts with. Only these settings belong to a style.
 const FIRST := [
 	{"graphics": 0, "layout": 4, "picture": 0, "classic": 0, "wall": 0},
 	{"graphics": 0, "layout": 0, "picture": 0, "classic": 2, "wall": 0},
 	{"graphics": 1, "layout": 0, "picture": 0, "classic": 2, "wall": 0, "scenery": "N_wiiu"},
 	{"graphics": 1, "layout": 0, "picture": 0, "classic": 2, "wall": 0, "scenery": "clean"},
-	{"graphics": 0, "layout": 0, "picture": 0, "classic": 0, "wall": 1}]
+	{"graphics": 0, "layout": 0, "picture": 0, "classic": 0, "wall": 1},
+	{"graphics": 0, "layout": 0, "picture": 0, "classic": 2, "wall": 0}]
 
 
 ## Before 1.0.6 Original showed two 4:3 screens on black, and Original + New UI the single dots of the DS. Who never changed that gets
@@ -69,7 +71,7 @@ static func title(i: int) -> String: return UiText.t("style." + IDS[i])
 
 ## "" or what is missing.
 static func why_not(i: int) -> String:
-	return UiText.t("style.wiiu.files") if i == WIIU and not WiiUFiles.has_style() else ""
+	return UiText.t("style.wiiu.files") if ((i == WIIU and not WiiUFiles.has_style()) or (i == HYBRID and WiiUFiles.root() == "")) else ""
 
 
 ## A launcher writes the style it wants into the settings while the game is closed (recomplauncher.json). Called at the start.

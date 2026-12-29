@@ -42,6 +42,7 @@ func unit() -> float: return view.hud.d_unit()
 
 ## Above the head, on the screen
 func _spot(p: Dictionary) -> Vector2:
+	if not p.has("x"): return Vector2.INF
 	var x: float = float(p.x) / 4096.0; var y: float = float(p.y) / 4096.0 + HIGH[clampi(int(p.get("power", 0)), 0, 5)] + 5.0
 	if view.own:
 		var c := get_viewport().get_camera_3d()
