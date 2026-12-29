@@ -468,6 +468,31 @@ func _cycle(figure: String, m, n: String) -> float:
 	return out
 
 
+## Hybrid's block faces are at world z=0, but actors live in HdStage at
+## FRONT. A centre at local z=-18 is only two units behind the block: the
+## visible front of a thick mushroom can still poke through it. Keep the
+## entire actual transformed model on the side indicated by the native item
+## priority. The model's original pivot, vertical position and animation stay
+## unchanged on screen by compensating the extra perspective depth.
+static func hybrid_pickup_depth(placed: Transform3D, bounds: AABB, behind: bool, camera_at: Vector3 = Vector3.ZERO) -> Transform3D:
+	var box: AABB = placed * bounds
+	var plane := -HdStage.FRONT
+	var shift := minf(0.0, plane - 0.5 - box.end.z) if behind else maxf(0.0, plane + 0.5 - box.position.z)
+	if is_zero_approx(shift): return placed
+	var copy := placed
+	copy.origin.z += shift
+	# Maintain the projected pivot and size at the new depth without extending
+	# the mesh along Z, which would undo the depth separation.
+	var original_distance := camera_at.z - placed.origin.z
+	var corrected_distance := camera_at.z - copy.origin.z
+	if camera_at.z > 0.0 and original_distance > 1.0 and corrected_distance > 1.0:
+		var q := corrected_distance / original_distance
+		copy.origin.x = camera_at.x + (placed.origin.x - camera_at.x) * q
+		copy.origin.y = camera_at.y + (placed.origin.y - camera_at.y) * q
+		copy.basis = copy.basis.scaled(Vector3(q, q, 1.0))
+	return copy
+
+
 func _place(r: Dictionary, t: float) -> void:
 	var c: Character = r.character
 	if c == null or not r.seen: return
@@ -479,7 +504,14 @@ func _place(r: Dictionary, t: float) -> void:
 	if not r.faces: yaw = lerpf(r.spin_last, r.get("spin", 0.0), t) if r.has("spin") else 0.0
 	var b := Basis(Vector3.BACK, lerp_angle(r.last_roll, r.roll, t) + lerp_angle(r.last_turn, r.turn, t)) * Basis(Vector3.UP, yaw) * Basis.from_scale(r.squash * r.size * r.grow)
 	p += Basis(Vector3.BACK, lerp_angle(r.last_roll, r.roll, t)) * Vector3(-r.yaw / 52.0 * r.back, 0, 0) * r.grow
-	c.transform = Transform3D(b, p + b.orthonormalized().y * r.up * r.grow)
+	var placed := Transform3D(b, p + b.orthonormalized().y * r.up * r.grow)
+	if imported_only and r.name == "item":
+		var camera_at := Vector3.ZERO
+		if is_inside_tree():
+			var camera := get_viewport().get_camera_3d()
+			if camera: camera_at = to_local(camera.global_position)
+		placed = hybrid_pickup_depth(placed, c.model.bounds, r.place.z < 0.0, camera_at)
+	c.transform = placed
 	if r.clip != "":
 		var f: float = r.frame
 		if r.clip_last == r.clip and r.frame_last != r.frame:         # smooth between two DS pictures, also across the end of the loop

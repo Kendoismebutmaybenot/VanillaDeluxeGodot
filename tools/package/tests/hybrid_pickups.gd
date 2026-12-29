@@ -50,9 +50,24 @@ func _run() -> void:
 			if not r.get("character"): continue
 			check(r.character.model.data.source=="wiiu",key+" genuine model")
 			check((r.character.position.z<0) == (tick<20),key+" native depth "+str(tick))
+			var world_box: AABB = r.character.transform * r.character.model.bounds
+			check(world_box.end.z + HdStage.FRONT <= -0.49 if tick < 20 else world_box.position.z + HdStage.FRONT >= 0.49, key+" whole mesh on native side of block "+str(tick))
 			if tick==0: instance=r.character.get_instance_id()
 			check(instance==r.character.get_instance_id(),key+" no swap mid emergence")
 		f.lists = {}; f.inside = {}; a.step(f)
+	# Regression for a thick mesh such as the real mushroom. An ordinary
+	# behind depth of -18 clears only its origin, not the entire mesh.
+	var thick := AABB(Vector3(-7.8,0,-8.9),Vector3(15.6,15.1,15.6))
+	var origin := Transform3D(Basis.from_scale(Vector3.ONE*1.06),Vector3(360,-420,-18))
+	var eye := Vector3(220,-94,1550)
+	var fixed := Actors.hybrid_pickup_depth(origin,thick,true,eye)
+	var old_z := eye.z-origin.origin.z
+	var new_z := eye.z-fixed.origin.z
+	check(is_equal_approx((origin.origin.x-eye.x)/old_z,(fixed.origin.x-eye.x)/new_z) and is_equal_approx((origin.origin.y-eye.y)/old_z,(fixed.origin.y-eye.y)/new_z), "extra depth retains projected pivot")
+	check(is_equal_approx(origin.basis.x.x/old_z,fixed.basis.x.x/new_z) and is_equal_approx(origin.basis.y.y/old_z,fixed.basis.y.y/new_z), "extra depth retains projected scale")
+	check((fixed*thick).end.z+HdStage.FRONT <= -0.49,"perspective compensation never expands mesh into the brick")
+	origin.origin.z = 1
+	check(Actors.hybrid_pickup_depth(origin,thick,false,eye)==origin,"already fully foreground pickup stays unchanged")
 	for variant: Array in [[0x20,["item",0],null], [HdFeed.ITEM,["item",3],null], [HdFeed.ITEM,["goomba",0],null], [HdFeed.ITEM,["item",2],HdFeed.INTO]]:
 		check(not Actors.hybrid_pickup_behind(variant[0],variant[1],variant[2]),"preserves unrelated, unmapped or foreground-occluded actor")
 	a.small.scenery.free(); a.small.free(); a.players.free(); a.frozen.free()

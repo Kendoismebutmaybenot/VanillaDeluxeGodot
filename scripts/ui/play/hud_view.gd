@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 	now += delta
 	if st and st.reserve > 0: _kinds[1] = st.reserve_kind
 	if visible and (how != "none" or room.has_area()) and st:
-		var sig := [UiStyles.now(), menu_here, st.page if menu_here else 0, room, friend.duplicate(), how, area, gap, taken, counters, picking, UiNav.picture_kind(), st.scene, st.sub, st.panel, st.wallpaper, st.world, st.node, st.lives, st.coins, st.score, st.time, st.star_coins.duplicate(),
+		var sig := [UiStyles.now(), UiSettings.num("hudshow"), menu_here, st.page if menu_here else 0, room, friend.duplicate(), how, area, gap, taken, counters, picking, UiNav.picture_kind(), st.scene, st.sub, st.panel, st.wallpaper, st.world, st.node, st.lives, st.coins, st.score, st.time, st.star_coins.duplicate(),
 			st.star_total, st.battle, st.progress, st.checkpoint, st.character, st.reserve, st.reserve_kind, st.reserve_ready, st.crew, st.look, st.alive, st.challenge, st.bonus, st.worlds.duplicate()]
 		if sig != _drawn or _moves():
 			_drawn = sig
@@ -199,7 +199,7 @@ func _friend(d: MenuDraw, v: Vector2, top := 14.0) -> void:
 		var s := Rect2((v.x - sw) / 2.0, top, sw, 34)
 		d.plate(s, MenuDraw.DARK, 0.5)
 		d.icon("globe", Vector2(s.position.x + 24, s.get_center().y), 24)
-		d.text(friend.sign, Vector2(s.position.x + 42, s.get_center().y), size - 0.02, MenuDraw.WHITE2, 0, 1)
+		_hud_text(d, friend.sign, Vector2(s.position.x + 42, s.get_center().y), size - 0.02, MenuDraw.WHITE2)
 		return
 	var n := MenuOnline.quality(friend.ping, friend.loss)
 	var word: String = friend.name if friend.get("whole", false) else MenuOnline.short(friend.name)
@@ -209,10 +209,10 @@ func _friend(d: MenuDraw, v: Vector2, top := 14.0) -> void:
 	var r := Rect2((v.x - w) / 2.0, top if st.battle.is_empty() else maxf(top, 66.0), w, 38)      # Mario vs. Luigi has a sign of its own up there
 	d.plate(r, MenuDraw.DARK, 0.6)
 	MenuOnline.draw_bars(d, Vector2(r.position.x + 18, r.end.y - 9), 20.0, n)
-	d.text(word, Vector2(r.position.x + 58, r.get_center().y), size, MenuDraw.WHITE2, 0, 1)
+	_hud_text(d, word, Vector2(r.position.x + 58, r.get_center().y), size, MenuDraw.WHITE2)
 	if friend.message != "":
 		var mw := MenuDraw.text_w(friend.message, 0.46) + 80.0
-		d.info(friend.message, Rect2((v.x - mw) / 2.0, v.y / 2.0 - 32, mw, 64), 0.46)
+		_hud_info(d, friend.message, Rect2((v.x - mw) / 2.0, v.y / 2.0 - 32, mw, 64), 0.46)
 
 
 ## Screen pixels per unit. Beside a narrow gap the HUD gets smaller instead of covering the picture.
@@ -240,12 +240,12 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 	for i in maxi(1, st.crew.size()):          # one supply of lives for all
 		_draw_face_of(d, i, Vector2(EDGE + (16 if small else 22) + i * step, y - _pop(life_at) * 7.0), 30 if small else 38, _dim(i))
 	if small: y += 38.0
-	d.text("x%02d" % st.lives, Vector2(EDGE + (2.0 if small else 52.0 + step * maxi(0, st.crew.size() - 1)), y), 0.5, MenuDraw.WHITE2, 0, 1)
+	_hud_text(d, "x%02d" % st.lives, Vector2(EDGE + (2.0 if small else 52.0 + step * maxi(0, st.crew.size() - 1)), y), 0.5, MenuDraw.WHITE2, 0, 0.0, "number")
 	if counters:
 		y += HYBRID_COIN_GAP if compact else 46.0
 		part(d, "coins", Rect2(EDGE, y - 20.0, 126, 40))
-		d.icon("im_coin_01", Vector2(EDGE + 22, y - _pop(coin_at) * 7.0), 36)
-		d.text("x%02d" % st.coins, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
+		_counter_icon(d, "im_coin_01", "hud_coin", Vector2(EDGE + 22, y - _pop(coin_at) * 7.0), 36)
+		_hud_text(d, "x%02d" % st.coins, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 0.0, "number")
 	d.origin = area.position
 	if not st.battle.is_empty():
 		y = _battle(d, y + 50.0)
@@ -261,18 +261,18 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 	if st.has_course() or (compact and st.battle.is_empty()):
 		y += 42.0
 		part(d, "name", Rect2(EDGE, y - 14.0, 150, 28))
-		d.text(level_name(), Vector2(EDGE + 2, y), 0.32, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
+		_hud_text(d, level_name(), Vector2(EDGE + 2, y), 0.32, MenuDraw.WHITE2, 0, SIDE - EDGE - 10 if how == "side" else 300.0, "title")
 	if compact: _compact_reserves(d, y + 24.0)
 	var right := v.x - EDGE
 	y = top_row
 	if counters and st.battle.is_empty():
 		var hurry := st.time < 100 and st.scene == "level" and st.knows("time")
 		part(d, "time", Rect2(right - 106.0, y - 20.0, 106, 40))
-		var tw := d.text("%03d" % st.time, Vector2(right, y), 0.5, [Color8(255, 190, 170), Color8(255, 84, 60)] if hurry and fmod(now, 0.8) < 0.4 else MenuDraw.WHITE2, 2, 1).x
-		d.icon("im_timer_00", Vector2(right - tw - 24, y), 36)
+		var tw := _hud_text(d, "%03d" % st.time, Vector2(right, y), 0.5, [Color8(255, 190, 170), Color8(255, 84, 60)] if hurry and fmod(now, 0.8) < 0.4 else MenuDraw.WHITE2, 2, 0.0, "number").x
+		_counter_icon(d, "im_timer_00", "hud_clock", Vector2(right - tw - 24, y), 36)
 		y += 44.0
 	part(d, "score", Rect2(right - 160.0, y - 16.0, 160, 32))
-	d.text("%08d" % st.score, Vector2(right, y), 0.4, MenuDraw.WHITE2, 2, 1, _room(d))
+	_hud_text(d, "%08d" % st.score, Vector2(right, y), 0.4, MenuDraw.WHITE2, 2, _room(d), "number")
 	d.origin = area.position
 	if st.has_course() and road():
 		part(d, "road", Rect2(EDGE, v.y - EDGE - 44.0, 150 if how == "side" else 230, 44))
@@ -281,7 +281,7 @@ func _level(d: MenuDraw, v: Vector2) -> void:
 		d.text(level_name(), Vector2(EDGE, v.y - EDGE - 14), 0.36, MenuDraw.WHITE2, 0, 1, SIDE - EDGE - 10 if how == "side" else 300.0)
 	d.origin = area.position
 	if st.challenge:
-		d.info(UiText.t("hud.challenge"), Rect2(EDGE, v.y - EDGE - 118, 150, 38), 0.3, MenuDraw.GOLD)
+		_hud_info(d, UiText.t("hud.challenge"), Rect2(EDGE, v.y - EDGE - 118, 150, 38), 0.3, MenuDraw.GOLD)
 	if not compact: _items(d, Vector2(right, v.y - EDGE - 88.0))   # existing styles keep their boxes in the lower corner
 
 
@@ -360,8 +360,49 @@ func _battle(d: MenuDraw, y: float) -> float:
 	return here  # Last baseline: Hybrid places its reserves below both players.
 
 
-## Only the portraits of Hybrid use the imported Wii U display assets. Menus, numbers, item art
-## and other icons still go through the New UI drawing. An incomplete import is fine.
+## These are HUD lines only. Menus, pause prompts and control binding pictures
+## continue using MenuDraw directly. Retain their old space and alignment:
+## the imported letters keep their proportions and only shrink if necessary.
+static func hybrid_font(s: String, preferred: String) -> String:
+	if UiStyles.now() != UiStyles.HYBRID or not MenuSkinWiiu.usable(): return ""
+	if HudWiiu.has_line(preferred, s): return preferred
+	if preferred != "text" and HudWiiu.has_line("text", s): return "text"
+	return ""
+
+
+func _hud_text(d: MenuDraw, s: String, at: Vector2, scale: float, cols: Array, align := 0, max_w := 0.0, preferred := "text") -> Vector2:
+	var line := MenuSkinWiiu.plain(s)
+	if preferred == "number" and s.begins_with("x"): line = "\u00d7" + s.substr(1)
+	var font := hybrid_font(line, preferred)
+	if font == "": return d.text(s, at, scale, cols, align, 1, max_w)
+	var w := MenuDraw.text_w(s, scale)
+	var cap := MenuDraw.CAP * MenuDraw.EM * scale
+	if max_w > 0.0 and w > max_w:
+		cap *= max_w / w
+		scale *= max_w / w
+		w = max_w
+	HudWiiu.say(d, font, line, at, HudWiiu.hybrid_size(font, scale), cols, align, 0.0, w)
+	return Vector2(w, cap)
+
+
+func _hud_info(d: MenuDraw, s: String, r: Rect2, scale: float, cols := MenuDraw.WHITE2) -> void:
+	d.plate(r)
+	_hud_text(d, s, r.get_center(), scale, cols, 1, r.size.x - 40.0)
+
+
+## Hybrid uses the same imported coin and clock textures as Wii U mode, with the
+## existing New UI positions and sizes. Each icon falls back independently.
+func _counter_icon(d: MenuDraw, normal: String, imported: String, at: Vector2, h: float) -> void:
+	if UiStyles.now() == UiStyles.HYBRID and MenuSkinWiiu.folder() != "":
+		var t := MenuSkinWiiu.pic(imported)
+		if t:
+			d.image(t, Rect2(at - Vector2.ONE * h / 2.0, Vector2.ONE * h))
+			return
+	d.icon(normal, at, h)
+
+
+## Hybrid uses imported Wii U life and player portraits where available.
+## Menus, numbers and other icons still use the New UI drawing. An incomplete import is fine.
 static func hybrid_face(character: int, look: int) -> Texture2D:
 	if UiStyles.now() != UiStyles.HYBRID or MenuSkinWiiu.folder() == "": return null
 	return MenuSkinWiiu.pic(PlayerLook.name_of("hud_face", character, look))
@@ -533,15 +574,15 @@ func _stars() -> int:
 func _map(d: MenuDraw, v: Vector2) -> void:
 	var y := EDGE + 16.0
 	# With the level he stands on, as the DS writes it at the top. Where its picture is shown it does so itself
-	d.text(level_name() if counters and picking < 0 else UiText.t("mode.world") % st.world, Vector2(EDGE, y), 0.5, MenuDraw.ORANGE, 0, 1, _room(d))
+	_hud_text(d, level_name() if counters and picking < 0 else UiText.t("mode.world") % st.world, Vector2(EDGE, y), 0.5, MenuDraw.ORANGE, 0, _room(d), "title")
 	y += 48.0
 	_draw_face(d, st.character, st.look, Vector2(EDGE + 22, y), 38)
-	d.text("x%02d" % st.lives, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
+	_hud_text(d, "x%02d" % st.lives, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 0.0, "number")
 	if st.star_total >= 0 and counters:        # the DS picture shows them itself
 		y += 46.0
 		d.icon("im_collectionCoin_01", Vector2(EDGE + 22, y), 38)
-		d.text("x%d" % st.star_total, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 1)
-	d.text("%08d" % st.score, Vector2(v.x - EDGE, EDGE + 16.0), 0.4, MenuDraw.WHITE2, 2, 1, _room(d))
+		_hud_text(d, "x%d" % st.star_total, Vector2(EDGE + 52, y), 0.5, MenuDraw.WHITE2, 0, 0.0, "number")
+	_hud_text(d, "%08d" % st.score, Vector2(v.x - EDGE, EDGE + 16.0), 0.4, MenuDraw.WHITE2, 2, _room(d), "number")
 	if picking >= 0:
 		_worlds(d, v)
 		return
@@ -549,7 +590,7 @@ func _map(d: MenuDraw, v: Vector2) -> void:
 	var w := MenuDraw.text_w(word, 0.36)
 	var x := v.x - EDGE - w
 	var at := Vector2(x, v.y - EDGE - 17)
-	d.text(word, at, 0.36, MenuDraw.WHITE2, 0, 1)
+	_hud_text(d, word, at, 0.36, MenuDraw.WHITE2)
 	var kw := d.key_width("touch") * 34.0 / 42.0
 	_key(d, "touch", Vector2(x - kw - 10, at.y - 17), 34.0)
 	areas["worlds"] = d.px(Rect2(x - kw - 14, at.y - 22, w + kw + 18, 44))
