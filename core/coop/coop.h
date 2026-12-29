@@ -123,6 +123,7 @@ extern int coop_toad_in_shell;      // the player that is drawn now lies inside 
 void coop_toad_banner(void *tiles); // the banner of the goal was put into the memory of the sprites: with the name of a Toad if he took the flag
 extern int solo_look;               // the campaign alone: 0 = one of the brothers, 1 = Yellow Toad, 2 = Blue Toad (sys_start.cpp)
 extern int hw_paint;                // the 3D pictures: 1 = this is player 3, 2 = player 4 (core/hw/hw.h, coop_toad.cpp)
+int coop_zoom(int slot);                  // how far back the picture of all goes, 0x1000 = not at all
 int coop_view_of(int slot);         // whose view shows this player: with one picture for all the first one's
 int coop_own_cameras(void);         // 1 = the campaign with a camera for each player
 int coop_draws_for_both(void);      // 1 = a camera each, and the game draws now: what one of the two sees is drawn by both

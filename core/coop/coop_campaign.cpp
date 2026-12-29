@@ -22,6 +22,7 @@
 #include "ov000/tile_map_view_ov000.h"
 #include "ov010/slot_player.h"
 #include "ov010/slot_zoom.h"
+#include "autoload_3/course_tables_rect_entries.h"
 #include "main/rect_records.h"
 
 enum {
@@ -32,6 +33,10 @@ enum {
     CAMERA_STEP = 0x6000,   // the shared camera moves at most this much faster than the players
     CAMERA_FAR = 384 * PIXEL,
     EDGE = 24 * PIXEL,      // the leader stays this far from the border
+    ZOOM_MOST = 0x1666,     // the picture goes back 1.4 times at most, for players who are far apart
+    ZOOM_WIDE = 320 * PIXEL, ZOOM_HIGH = 192 * PIXEL,  // what is seen without it: nearly all of a wide picture
+    ZOOM_BESIDE = 112 * PIXEL, ZOOM_ABOVE = 88 * PIXEL, // so much stays around them
+    ZOOM_HOLD = 45,         // steps until it comes nearer again
 };
 
 extern "C" {
@@ -43,10 +48,12 @@ static struct {
     s32 valid;
     u32 frames;  // steps in this part of the level: fewer than before means a new part
 } sCamera;
+static struct { s32 want, hold; } sZoom = {0x1000, 0};  // how far back the shared picture wants to be
 
 void coop_player_reset(void);
 void coop_campaign_reset(void) {  // a new game
     sCamera = {};
+    sZoom = {0x1000, 0};
     coop_menu_player = 0;
     coop_player_reset();
 }
@@ -201,6 +208,30 @@ void coop_unfocus(void) {
 // who moves away stays in the picture and the others are held at the border (coop_player.cpp).
 static s32 clamp(s32 v, s32 low, s32 high) { return v < low ? low : v > high ? high : v; }
 
+// As in the newer games: players who go away from each other are both seen, the picture goes back as far as the room allows. The game has
+// this zoom for its own scenes, the level around the picture is there then. Rooms as high as one screen (half of all) have no room for it.
+static void zoom_for(s32 apart_x, s32 apart_y, const SlotPlayer *one) {
+    s32 want = (s32) ((s64) (apart_x + ZOOM_BESIDE) * 0x1000 / ZOOM_WIDE);
+    const s32 high = (s32) ((s64) (apart_y + ZOOM_ABOVE) * 0x1000 / ZOOM_HIGH);
+    if (high > want) want = high;
+    s32 room_x = GetRectWidth(one->mContainingRectId), room_y = GetRectHeight(one->mContainingRectId);
+    // To the sides as far as the camera may go now. Upwards to the top of the room: the game holds the picture down only while it is as high
+    // as the screen, and a higher one stands on the lower limit
+    const s32 free_x = (gSlotRightBounds[0] - gSlotLeftBounds[0]) >> 12, free_y = (gTileMapView->mBottomBound[0] + gSlotRectTopBottomNegatedFixed[0][0]) >> 12;
+    if (free_x < room_x) room_x = free_x;
+    if (free_y < room_y) room_y = free_y;
+    s32 most = ZOOM_MOST;
+    if ((room_x - 8) * 0x1000 / 256 < most) most = (room_x - 8) * 0x1000 / 256;
+    if ((room_y - 8) * 0x1000 / 192 < most) most = (room_y - 8) * 0x1000 / 192;
+    if (most < 0x1080 || coop_rules.no_zoom || coop_rules.alone || (gCourseTables[0].mRecord->mBits & COURSE_TABLE_FLAG_WRAP) != 0) most = 0x1000;
+    want = clamp(want & ~0x1f, 0x1000, most);
+    if (want >= sZoom.want) sZoom.want = want, sZoom.hold = ZOOM_HOLD;
+    else if (sZoom.hold > 0 && sZoom.want <= most) sZoom.hold--;
+    else sZoom.want = want > sZoom.want - 0x10 ? want : sZoom.want - 0x10;
+}
+
+int coop_zoom(int slot) { return coop_campaign() && coop_rules.camera == COOP_CAMERA_SHARED && slot == 0 ? sZoom.want : 0x1000; }
+
 void coop_view_center(int slot) {
     if (!coop_campaign() || coop_rules.camera != COOP_CAMERA_SHARED) return;
     if (slot == 0) {
@@ -233,6 +264,9 @@ void coop_view_center(int slot) {
                     goal.x = left ? a->mPos.x + half : b->mPos.x - half;
                 }
                 goal.y = low->mPos.y / 2 + high->mPos.y / 2;
+                zoom_for(b->mPos.x - a->mPos.x, high->mPos.y - low->mPos.y, in[0]);
+            } else {
+                zoom_for(0, 0, in[0]);
             }
             // Another part of the level, or a pipe to a place far away: there at once. Nothing wakes up before the camera sees it.
             s32 far_x = goal.x - sCamera.x, far_y = goal.y - sCamera.y;

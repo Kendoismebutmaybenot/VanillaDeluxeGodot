@@ -26,13 +26,14 @@ In the minigames for several players every DS also sends what only it knows: its
 ## Rules of the campaign (CoopRules in coop.h)
 | Rule | Default | Other choices |
 |---|---|---|
-| Camera | one picture, looks at the middle of both | everybody has a picture that follows the own player: each PC online, or two on one PC side by side (`LINK_OWN_CAMERAS`, two cores as in the minigames) |
+| Camera | one picture, looks at the middle of both and goes back up to 1.4 times when they are far apart (`coop_zoom`) | everybody has a picture that follows the own player: each PC online, or two on one PC side by side (`LINK_OWN_CAMERAS`, two cores as in the minigames) |
 | Lives and coins | one supply | separate |
 | Touching | bounce on the head, push softly, never hurts | only the bounce, or none |
 | Picking up | on | off |
 | Map | both can walk | only player 1 |
 
 - A lost player floats beside the other one and comes back with a jump button, or by himself after 5 seconds. The level is lost when both are gone. With no life left he stays away until somebody gets a 1-Up.
+- The picture goes back only as far as the room is high: 92 of the 175 rooms have space for 1.25 times and more, the ones as high as a screen have none. It is the zoom of the game itself (`UpdateZoom`), so the level around the picture is there. `no_zoom` switches it off.
 - One picture for all: who is outside the wide picture (52 dots beside that of the DS, or far above or below) for 1.5 seconds floats back to the others. Up to 1.0.93 it was the narrow picture and 0.75 seconds: people disappeared while one saw them.
 - One takes the flag: the others can still reach it, and get their points (`core/coop/coop_goal.cpp`). He holds on to the pole for those who are near, 3 seconds at most (`POLE_WAIT`), then they come down together with the flag. Wish of TeyMax51 (#39).
 - Somebody jumps on the head of another: that one is pressed together for a moment (`coop_squash`), only in the picture. Wish of TeyMax51 (#38).

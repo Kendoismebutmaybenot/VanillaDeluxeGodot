@@ -1,3 +1,4 @@
+#include "coop.h"  // PORT: coop
 #include "autoload_3/slot_and_material_texture_state.h"
 #include "main/rect_records.h"
 #include "types.h"
@@ -267,8 +268,11 @@ void UpdateZoom(void) {
                     break;
                 }
             }
-            if (j < 4) {
-                factorTarget = gZoomFactorLimits[j];
+            const s32 together = coop_zoom(i);  // PORT: coop, players who are far apart
+            if (j < 4 || together > 0x1000) {
+                factorTarget = j < 4 ? gZoomFactorLimits[j] : 0x1000;
+                if (together > factorTarget) factorTarget = together;
+                if (together > 0x1000) gZoomFactorMax[i] = 0x1800;
                 rectId = GetObjectBySlot(i)->mContainingRectId;
                 if (GetRectWidth(rectId) <= 0x100 || GetRectHeight(rectId) <= 0xc0) {
                     factorTarget = 0x1000;
@@ -279,7 +283,7 @@ void UpdateZoom(void) {
                 if (factorTarget != gZoomFactor[i]) {
                     ApproachTargetValue(&gZoomFactor[i], factorTarget, 0x40);
                     changed = 1;
-                    if (gZoomFactor[i] == 0x1000) {
+                    if (gZoomFactor[i] == 0x1000 && j < 4) {
                         gZoomFactorCounts[i][j] = 0;
                     }
                 }
