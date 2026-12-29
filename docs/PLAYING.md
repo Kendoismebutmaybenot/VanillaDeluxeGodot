@@ -59,7 +59,7 @@ The three extra power-ups also get their original sounds. The dump needs its `CA
 It has to be an unpacked dump: a folder, or a zip of it, with the three folders `code`, `content` and `meta` in it. A dump made with Dumpling on the Wii U looks like that. Packed or encrypted files (`.wua`, `.wux`, `.wud`, `.app`) cannot be read. Online, each player sees their own look: it does not matter if only one of you has the files.
 
 ## Render Resolution and HDR
-**Render Resolution** (Options, Video) is the size in which the 3D styles are drawn, from 40 to 200 % of your window. Below 100 % is faster, above it the edges are finer. Automatic finds what your PC can do.
+**Render Resolution** (Options, Video) is the size in which the 3D styles are drawn, from 40 to 200 % of your window. Below 100 % is faster, above it the edges are finer. Automatic finds what your PC can do. Hybrid uses this same choice for its imported 3D models, while its DS scenery and HUD retain their usual resolution.
 
 **HDR** (Options, Video, More) makes the sun, lava and coins brighter than white in the Wii U and Deluxe styles. The game asks once when Windows runs your screen in HDR mode, and has to start again for it. It uses Direct3D 12, so ray tracing and DLSS are not there with it. We could not look at it on a real HDR screen yet.
 

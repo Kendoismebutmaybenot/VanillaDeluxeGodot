@@ -47,8 +47,7 @@ var _tiles_task := -1
 var _tile_source := ""
 var _images := {}
 var _data_ok := false
-var _auto_target := Vector2i.ZERO
-var _auto_percent := 100
+var _fit := GfxFit.new()
 
 func open(rom: PackedByteArray) -> void:
 	disable_3d = true
@@ -103,11 +102,13 @@ func _tiles_ready() -> void:
 	_images.clear()
 
 func _exit_tree() -> void:
+	_fit.stop()
 	if _tiles_task >= 0: WorkerThreadPool.wait_for_task_completion(_tiles_task)
 	frame.core = null
 	frame.lists = {}
 
 func stop() -> void:
+	if render_target_update_mode != SubViewport.UPDATE_DISABLED: _fit.stop()
 	coin_mask.clear()
 	_active_cells.clear(); _gone_cells.clear(); _last_area = ""
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -378,19 +379,14 @@ func _blocks_and_coins(block: PackedByteArray, s: PackedInt32Array) -> void:
 		for i in range(_prop_counts.get(key,0),props[key].size()): props[key][i][0].visible = false
 
 
+static func model_target_size(target: Vector2i) -> Vector2i:
+	return Vector2i(Vector2(target) * CoreOptions.share_of(CoreOptions.deluxe_share(), Vector2(target))).max(Vector2i(2, 2))
+
+
 # Only the transparent actor layer changes resolution. Keep the original DS image, masking,
 # composition, camera framing and HUD at their existing sizes.
 func _size_layers(target: Vector2i) -> void:
-	var percent: int = UiSettings.SHARES[UiSettings.num("hybrid_render")]
-	if percent == 0:
-		if target != _auto_target:
-			_auto_target = target
-			_auto_percent = 100
-			if DisplayServer.get_name() != "headless":
-				var fit := GfxFit.values_for(GfxStart.card(), RenderingServer.get_current_rendering_method(), OS.get_memory_info().get("physical", 0), target)
-				_auto_percent = fit.get("deluxe_share", GfxFit.LEAST if fit.get("graphics", -1) == CoreOptions.Graphics.CLASSIC else 100)
-		percent = _auto_percent
-	var model_size := Vector2i(Vector2(target) * CoreOptions.share_of(percent, Vector2(target))).max(Vector2i(2, 2))
+	var model_size := model_target_size(target)
 	if models.size != model_size: models.size = model_size
 	if size != target: size = target
 	if display.size != Vector2(target): display.size = Vector2(target)
@@ -454,4 +450,6 @@ func apply(core: RefCounted, lists: Dictionary, block: PackedByteArray, target: 
 	stage.line_up(camera.position)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	models.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# Automatic shares the same percentage as Deluxe, but only the model layer can be adjusted here.
+	_fit.watch(models, true)
 	return block
