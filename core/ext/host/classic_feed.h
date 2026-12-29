@@ -58,7 +58,7 @@ typedef struct ClassicSprite {     // 24 numbers. Sprites that belong together a
     int32_t x, y, prev_x, prev_y;                        // fx: level position, or screen position (SCREEN)
     int32_t box_w, box_h, flags, priority;
     float pa, pb, pc, pd, prev_pa, prev_pb, prev_pc, prev_pd;  // from the middle of the box, 1 = 1:1, mirroring inside
-    float alpha; uint32_t object; int32_t reserved[2];
+    float alpha; uint32_t object; int32_t actor_kind, reserved; // renderer hint for a single sprite only
 } ClassicSprite;
 
 typedef struct ClassicLine {       // 8 numbers, see WideBand of wide.h

@@ -270,9 +270,9 @@ func _redraw_pictures() -> void:
 		if not _new[n] and p.force == 0 and look != Look.REDRAWN: continue      # the same as in the last frame
 		if _buffer_dim[n] != dim: continue                   # it comes with the next frame
 		_new[n] = false
-		_redraw(p, 0, _buffer[n])
+		_redraw(p, 0, _buffer[n], n)
 		if look == Look.REDRAWN:
-			for i in 3 if _fresh > 0 else 1: _run_net(p)
+			for i in 3 if _fresh > 0 else 1: _run_net(p, n)
 	_fresh -= 1
 	if look != Look.REDRAWN: _drop_net()
 
@@ -301,13 +301,13 @@ func _drop_picture(p: Variant) -> void:
 		if p.has(k): rd.free_rid(p[k])
 
 
-func _redraw(p: Dictionary, at: int, from: RID) -> void:
+func _redraw(p: Dictionary, at: int, from: RID, layer: int) -> void:
 	if p.sets.is_empty():
 		p.sets.unpack = _uniforms("unpack", [[0, from], [1, p.src, -1], [2, p.dirty]])
 		if p.scale > 0:
 			p.sets.pick = _uniforms("pick", [[0, p.dirty], [1, p.args], [2, p.list], [3, p.todo]])
 			p.sets.rules = _uniforms("smooth_rules", [[0, p.src, POINT], [1, p.rules, -1], [2, p.list]])
-			p.sets.draw = _uniforms("smooth_draw", [[0, p.src, POINT], [1, p.rules, POINT], [2, p.list], [3, p.out, -1]])
+			p.sets.draw = _uniforms("smooth_draw", [[0, p.src, POINT], [1, p.rules, POINT], [2, p.list], [3, p.out, -1], [4, p.todo]])
 	if p.scale > 0:
 		rd.buffer_update(p.args, 0, 32, PackedInt32Array([1, 0, 1, 0, p.scale * p.scale, 0, 1, 0]).to_byte_array())
 	# One list per step: a picture that is written in one step and read in the next needs the change in between
@@ -318,18 +318,28 @@ func _redraw(p: Dictionary, at: int, from: RID) -> void:
 		rd.compute_list_end(); c = rd.compute_list_begin()
 		_dispatch(c, "pick", p.sets.pick, PackedInt32Array([p.blocks.x, p.blocks.y, 0, 0]).to_byte_array(), (p.blocks + Vector2i(7, 7)) / 8)
 		rd.compute_list_end(); c = rd.compute_list_begin()
-		var a := PackedInt32Array([p.dim.x, p.dim.y]).to_byte_array(); a.append_array(PackedFloat32Array([sprite_edge if p == _pic[4] else edge_level, 0]).to_byte_array())
+		# Preserve the narrow colour bands in small faces, highlights and tile borders.
+		# Smooth remains a separate option. Neither pixel mode uses this pass.
+		var atlas := layer == 4
+		var terrain := look == Look.REDRAWN and not atlas and _layers[layer * LAYER_WORDS + 6] != 0
+		var edge := sprite_edge if atlas else edge_level
+		var spread := sprite_softness if atlas else softness
+		if look == Look.REDRAWN:
+			edge = 0.15 if atlas else 0.18
+			spread = 0.145 if atlas else 0.17
+		var a := PackedInt32Array([p.dim.x, p.dim.y]).to_byte_array(); a.append_array(PackedFloat32Array([edge, 0]).to_byte_array())
 		_bind(c, "smooth_rules", p.sets.rules, a)
 		rd.compute_list_dispatch_indirect(c, p.args, 0)
 		rd.compute_list_end(); c = rd.compute_list_begin()
-		a = PackedInt32Array([p.dim.x, p.dim.y, p.scale]).to_byte_array(); a.append_array(PackedFloat32Array([sprite_softness if p == _pic[4] else softness]).to_byte_array())
+		a = PackedInt32Array([p.dim.x, p.dim.y, p.scale]).to_byte_array(); a.append_array(PackedFloat32Array([spread]).to_byte_array())
+		a.append_array(PackedInt32Array([int(atlas and look == Look.REDRAWN), int(terrain), 0, 0]).to_byte_array())
 		_bind(c, "smooth_draw", p.sets.draw, a)
 		rd.compute_list_dispatch_indirect(c, p.args, 16)
 	rd.compute_list_end()
 
 
 ## The network on up to NET_BLOCKS changed blocks of one picture.
-func _run_net(p: Dictionary) -> void:
+func _run_net(p: Dictionary, layer: int) -> void:
 	if _net.is_empty():
 		var w := ClassicNet.weights()
 		_net.weights = rd.storage_buffer_create(w.size(), w)
@@ -353,7 +363,7 @@ func _run_net(p: Dictionary) -> void:
 		_net_step(c, p, 3, side, 0, 0, 40 + 5 * 580)
 	rd.compute_list_end(); c = rd.compute_list_begin()
 	# Half for sprites and blocks: a Koopa is 14 pixels wide, and the full effect washes out what little it has.
-	var a := PackedInt32Array([p.scale]).to_byte_array(); a.append_array(PackedFloat32Array([net_strength * (0.5 if p == _pic[4] else 1.0), 0, 0]).to_byte_array())
+	var a := PackedInt32Array([p.scale]).to_byte_array(); a.append_array(PackedFloat32Array([net_strength * (0.5 if layer == 4 else 1.0), 0, 0]).to_byte_array())
 	_bind(c, "net_draw", p.sets.net_draw, a)
 	rd.compute_list_dispatch_indirect(c, p.net_args, 32)
 	rd.compute_list_end()
@@ -519,7 +529,8 @@ func _draw_sprites(t: float, k: float, origin: float, snap: Vector2, cam: Vector
 		if not _sets.has("sprite"):
 			var atlas = _pic[4]
 			_sets.sprite = _uniforms("sprite", [[0, _block], [1, atlas.out if atlas.scale > 0 else atlas.src, LINEAR], [2, atlas.src, LINEAR]])
-		var pc := PackedFloat32Array([2.0 / size.x, 2.0 / size.y, k, t, cam.x, cam.y, zoom, origin, snap.x, snap.y, 0, 0, _head[12], _head[13], 1.0 if dots else 0.0, 1.0 if hide_counters else 0.0, middle]).to_byte_array()
+		var pixels := 1.0 if dots else (-1.0 if look == Look.REDRAWN else 0.0)
+		var pc := PackedFloat32Array([2.0 / size.x, 2.0 / size.y, k, t, cam.x, cam.y, zoom, origin, snap.x, snap.y, 0, 0, _head[12], _head[13], pixels, 1.0 if hide_counters else 0.0, middle]).to_byte_array()
 		pc.encode_s32(40, _head[10] >> 2); pc.encode_s32(44, pick)
 		var l := rd.draw_list_begin(_sprites[pick].fb, RenderingDevice.DRAW_CLEAR_ALL, [Color(0, 0, 0, 0)])
 		rd.draw_list_bind_render_pipeline(l, _pipe.sprite)

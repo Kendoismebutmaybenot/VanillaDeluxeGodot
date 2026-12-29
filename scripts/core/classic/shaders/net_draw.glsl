@@ -6,6 +6,7 @@ layout(set = 0, binding = 0, std430) readonly buffer List { uint item[]; };
 layout(set = 0, binding = 1, std430) readonly buffer Light { float light[]; };
 layout(set = 0, binding = 2, rgba8) uniform image2D result;
 layout(push_constant) uniform Push { int scale; float strength; int pad0; int pad1; } p;
+
 vec4 weights(float t) {  // Catmull-Rom
 	float a = t * t, b = a * t;
 	return vec4(-.5 * b + a - .5 * t, 1.5 * b - 2.5 * a + 1., -1.5 * b + 2. * a + .5 * t, .5 * b - .5 * a);
@@ -20,15 +21,19 @@ void main() {
 	ivec2 i = ivec2(floor(at));
 	vec4 wx = weights(at.x - float(i.x)), wy = weights(at.y - float(i.y));
 	int base = int(gl_WorkGroupID.y) * 68 * 68;
-	float l = 0., low = 1., high = 0.;
+	float l = 0., low = 1., high = 0., average = 0.;
 	for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
 		ivec2 n = clamp(i + ivec2(x - 1, y - 1), ivec2(0), ivec2(67));
 		float v = light[base + n.y * 68 + n.x];
 		l += wx[x] * wy[y] * v;
+		average += v * .0625;
 		if (x > 0 && x < 3 && y > 0 && y < 3) low = min(low, v), high = max(high, v);
 	}
-	l = clamp(l, low, high);
+	// Recover local contrast from the same samples. Bound it to avoid bright or dark rims.
+	l = clamp(l + (l - average) * 1.35, low, high);
 	vec3 own = c.rgb / c.a;
-	own = clamp(own + (l - dot(own, vec3(.299, .587, .114))) * p.strength, 0., 1.);
+	float original = dot(own, vec3(.299, .587, .114));
+	float correction = clamp(l - original, -.16, .16);
+	own = clamp(own + correction * p.strength * .48, 0., 1.);
 	imageStore(result, o, vec4(own * c.a, c.a));
 }

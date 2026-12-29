@@ -305,7 +305,7 @@ func do_update(_a := "") -> bool:
 		if i > 40 and i % 8 == 0 and NewVersion.found != "": await tap(KEY_F2)      # the title of the DS game is there: the menu cannot ask
 		await get_tree().create_timer(0.25).timeout
 	if not app.top() is AskScreen: return false
-	says.call("asked: %s" % app.top().text.get_slice(".", 0))
+	says.call("asked: %s" % app.top().text.get_slice(". ", 0))  # Keep decimal points in version numbers.
 	await shot("asks")
 	await tap(KEY_ENTER)
 	for i in 240:

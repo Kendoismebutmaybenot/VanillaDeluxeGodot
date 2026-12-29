@@ -273,6 +273,8 @@ int put_sprites(const WideFrame &f, s32 out) {
         o.prev_pa = affine ? a.prev_pa / 256.0f : 1, o.prev_pb = affine ? a.prev_pb / 256.0f : 0;
         o.prev_pc = affine ? a.prev_pc / 256.0f : 0, o.prev_pd = affine ? a.prev_pd / 256.0f : 1;
         o.alpha = a.alpha ? (a.alpha + 1) / 16.0f : 1, o.object = a.object;
+        if (w == a.w && h == a.h && !affine && !(a.flags & (WIDE_SPR_SCREEN | WIDE_SPR_WINDOW)))
+            o.actor_kind = a.kind;
         at<ClassicSprite>(out)[made++] = o;
     }
     return made;
