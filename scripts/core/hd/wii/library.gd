@@ -12,12 +12,14 @@ extends RefCounted
 ## Folders with the player's extracted files: environment WIIU_DIR and WII_DIR, or one line in user://wiiu_dir.txt and
 ## user://wii_dir.txt, or wiiu_files/ and wii_files/ beside the project. Wii U: the folder that has content/ in it.
 ## Wii: the folder that has Object/ in it. Encrypted files are not opened.
+## Toads alone: a .zip with their models as .dae (dae.gd), see own_toads.gd.
 
 const Packs := preload("packs.gd")
 const Stages := preload("wiiu_stages.gd")
 const Table := preload("table.gd")
 const Brres := preload("brres.gd")
 const Bfres := preload("bfres.gd")
+const Dae := preload("dae.gd")
 const Model := preload("model.gd")
 const Data := preload("model_data.gd")
 const Clip := preload("clip.gd")
@@ -28,10 +30,12 @@ const Retarget := preload("retarget.gd")
 const Character := preload("character.gd")
 
 
+const TOADS := "KinopioMdl"               # the archive with the Toads
+
 ## Gives the bytes of a file of the DS game: func(path: String) -> PackedByteArray, path as "/enemy/wanwan.nsbmd".
 var ds_file := Callable()
 ## Only these sources, best first. The options menu can take some out.
-var sources: Array[String] = ["wiiu", "wii", "ds"]
+var sources: Array[String] = ["wiiu", "toads", "wii", "ds"]
 var round_shapes := true
 var log_lines := PackedStringArray()
 
@@ -52,6 +56,8 @@ func _init() -> void:
 	for s in ["wiiu", "wii"]:
 		var r := _find_root(s)
 		if r != "": _roots[s] = r
+	var z := OwnToads.zip()
+	if z != "": _roots["toads"] = z
 
 
 # ---------------------------------------------------------------- where the files are
@@ -99,6 +105,7 @@ func _models_in(source: String, archive: String) -> Dictionary:
 
 
 func _path(source: String, archive: String) -> String:
+	if source == "toads": return _roots[source] if archive == TOADS else ""
 	for e in ["szs", "arc", "arc.LZ", "sarc", "bfres", "brres"]:
 		var p := folder_of(source, _roots[source]).path_join(archive + "." + e)
 		if FileAccess.file_exists(p): return p
@@ -106,14 +113,16 @@ func _path(source: String, archive: String) -> String:
 
 
 static func _contents(path: String) -> Dictionary:
+	if path.get_extension().to_lower() == "zip": return {path.get_file(): path}      # dae.gd reads it itself
 	var raw := Packs.unpack(FileAccess.get_file_as_bytes(path))
 	var out := Packs.files(raw)
 	if out.is_empty() and raw.size() > 8: out[path.get_file()] = raw
 	return out
 
 
-static func _reader(d: PackedByteArray) -> RefCounted:
-	d = Packs.unpack(d)
+static func _reader(from: Variant) -> RefCounted:
+	if from is String: return Dae.open(from)
+	var d := Packs.unpack(from)
 	if d.size() < 16: return null
 	var tag := d.slice(0, 4).get_string_from_ascii()
 	return Brres.open(d) if tag == "bres" else Bfres.open(d) if tag == "FRES" else null
@@ -141,7 +150,7 @@ static func entry(key) -> Dictionary:
 	if key is String and key.contains("%"):
 		var ds: String = key.get_slice("%", 0)
 		var toad: Dictionary = entry(ds).duplicate()
-		toad.pack = ["KinopioMdl"]
+		toad.pack = [TOADS]
 		toad.find = [Table.TOAD[int(key.get_slice("%", 1))][Table.toad_part(ds)]]
 		toad.ds = ds
 		return toad

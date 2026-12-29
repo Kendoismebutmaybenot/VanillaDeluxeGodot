@@ -84,6 +84,7 @@ func step(feed) -> void:
 	var m: PackedInt32Array = l.get("d3_model", PackedInt32Array())
 	if m.is_empty(): return
 	var only_round := not (from_ds or library.available("wiiu") or library.available("wii"))      # no better files: only DS models that are made rounder
+	var own_toads := library.available("toads")      # a file with nothing but the Toads
 	var names := String(l.get("d3_names", "")).split("\n")
 	if l.has("coop_carry"):
 		carry.prepare(library)
@@ -97,7 +98,7 @@ func step(feed) -> void:
 	for i in m.size() / MODEL:
 		var n := names[i].get_slice("\t", 0) if i < names.size() else ""
 		var hybrid_model := imported_only and Library.Table.HYBRID_MODELS.has(n)
-		if not (is_player(n) or hybrid_model) or only_round and not Library.entry(n).has("rounded"): continue
+		if not (is_player(n) or hybrid_model) or only_round and not Library.entry(n).has("rounded") and not (own_toads and m[i * MODEL + PAINT] > 0): continue
 		var r := {"row": i, "name": n, "now": _place(f, i * 24), "last": _place(f, i * 24 + 12), "anims": _anims(l, m, i)}
 		if hybrid_model or Library.Table.SAME_BONES.has(n) or Library.Table.BY_CLIPS.has(n) or Library.entry(n).get("player", 0) or Library.entry(n).get("solo", 0): r.group = [r]; bodies.append(r)
 		else: parts.append(r)

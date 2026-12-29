@@ -74,9 +74,13 @@ extern const int *snd_effect_type;        // where the game keeps its choice: 0 
 // it around the drawing of a player. Every polygon that is sent meanwhile remembers it.
 // Bits 2 and 3: a suit of the Deluxe mode (ExtraPower), its cloth takes the place of the white one of the fire suit.
 // HW_SOLID: a polygon without a picture has colour number PLTT_BASE of hw_solid (0xRRGGBB), as if its picture were all in that colour.
-enum { HW_SOLID = 64 };
+enum { HW_SOLID = 64, HW_PICTURE = 128, HW_PICTURES = 32 };
 extern int hw_paint;
 extern const uint32_t *hw_solid;
+// From number HW_PICTURE on it is one of these pictures instead: the sides are powers of two, px 0xRRGGBB.
+typedef struct HwPicture { int32_t w, h; const uint32_t *px; } HwPicture;
+extern const HwPicture *hw_pictures;
+extern int hw_picture_count;
 extern int hw_hidden;                     // 1 = nobody will ever see this step or the next one: no corners, no light, only the matrices that the game reads back
 extern int hw_quiet;                      // 1 = the draw list does not take what is sent: only its matrices are wanted
 

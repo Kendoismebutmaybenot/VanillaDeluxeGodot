@@ -514,7 +514,7 @@ func _character(who: int, px: int, cam := 34.0, cam_y := 14.0) -> Dictionary:
 	px = maxi(px, _sizes.get(key, 0))
 	_sizes[key] = px
 	var v: Dictionary = _live.get(key, {})
-	if _own_figures():
+	if _own_figures() or look > 0 and OwnToads.zip() != "" and StylePicture._can_draw():
 		var own := _figure(who, look, px, cam, cam_y)
 		if not own.is_empty(): return own
 		if not MenuFigure.is_ready(who, look): _early[key] = [who, look]

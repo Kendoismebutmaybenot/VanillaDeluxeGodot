@@ -918,6 +918,30 @@ static void test_solid() {
     gfx3d_list_enable(false);
 }
 
+// hw_pictures: a whole picture by number, as the player's own Toads are drawn
+static void test_pictures() {
+    static uint32_t dots[16 * 8];
+    for (int i = 0; i < 16 * 8; i++) dots[i] = (uint32_t) (i * 0x020103);
+    static const HwPicture PICTURE = {16, 8, dots};
+    hw_pictures = &PICTURE;
+    hw_picture_count = 1;
+    auto want = [&](uint32_t c) { return 0x1f000000 | ((c >> 16) * 63 + 127) / 255 | ((c >> 8 & 255) * 63 + 127) / 255 << 8 | ((c & 255) * 63 + 127) / 255 << 16; };
+    begin_scene();
+    cmd(0x2a, 1 << 20);
+    hw_paint = 1 | HW_SOLID;
+    cmd(0x2b, HW_PICTURE);
+    rect(0, 0, 16, 8, 0, 16, 8);
+    cmd(0x2b, HW_PICTURE + 1);  // there is no such picture: no crash, no colour of another one
+    rect(32, 0, 40, 8, 0, 8, 8);
+    hw_paint = 0;
+    end_scene();
+    int same = 0;
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 16; x++) same += px(x, y) == want(dots[y * 16 + x]);
+    check(same == 16 * 8, "every dot of a picture by number");
+    hw_picture_count = 0;
+}
+
 static void test_limits() {
     begin_scene();
     cmd(0x40, 1);
@@ -1120,6 +1144,7 @@ static void own_tests() {
     test_blend();
     test_textures();
     test_solid();
+    test_pictures();
     test_limits();
     test_views();
     test_states();

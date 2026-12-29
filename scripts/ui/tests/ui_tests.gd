@@ -58,7 +58,7 @@ func _ready() -> void:
 	for t in [_texts, _settings, _rom_files, _rom_versions, _chinese, _spanish, _fixed_pictures, _wide_both, _saves, _state, _nav_repeat, _plans, _gate, _bottom_screen, _new_version]:
 		part = t.get_method()
 		t.call()
-	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow, _updater]:
+	for t in [_walk, _layout, _hud_layout, _first_start_flow, _play_flow, _map_flow, _wallpapers, _touch_flow, _menu_flow, _options_flow, _pick_flow, _secret_flow, _gamecube_pad, _save_flow, _online_flow, _online_texts, _online_paste, _online_seats, _options_few, _look_flow, _wiiu_flow, _close_flow, _controls, _pads, _two_players, _four_players, _hud_together, _hybrid_portraits, _hybrid_reserves, _hybrid_objects, _consoles, _versus_here, _microphone, _styles_flow, _own_cameras, _stop_menu, _one_menu, _states, _pause_shapes, _quick_flow, _join_flow, _updater, _own_toads]:
 		part = t.get_method()
 		if OS.get_environment("VD_ONLY") == "" or part in OS.get_environment("VD_ONLY").split(",") or OS.get_environment("VD_ONLY").begins_with("-") and not part in OS.get_environment("VD_ONLY").trim_prefix("-").split(","):
 			await t.call()
@@ -509,6 +509,34 @@ func _new_version() -> void:
 
 
 ## A new version is loaded, checked and put in the place of the old one. And everything that can go wrong on the way: afterwards all is as it was.
+## A .zip with Toads of the player's own: only the right files are taken, and a damaged one changes nothing
+func _own_toads() -> void:
+	var here := ProjectSettings.globalize_path("user://toads_test.zip")
+	var pack := func(files: Dictionary) -> void:
+		var z := ZIPPacker.new(); z.open(here)
+		for n: String in files: z.start_file(n); z.write_file(files[n]); z.close_file()
+		z.close()
+	var was: String = OwnToads._zip
+	ok(not OwnToads.is_toads("user://no_such_file.zip"), "own Toads: a file that is not there")
+	pack.call({"Toads/README.txt": "x".to_utf8_buffer()})
+	ok(not OwnToads.is_toads(here), "own Toads: a zip with something else")
+	var all := {}
+	for n: String in OwnToads.NEEDS: all["Toads/" + n] = "<COLLADA><library".to_utf8_buffer()
+	pack.call(all)
+	ok(OwnToads.is_toads(here), "own Toads: the names are right")
+	OwnToads._zip = here
+	ok(OwnToads.shape_file() == "", "own Toads: broken models give no shape")
+	var lib = load("res://scripts/core/hd/wii/library.gd").new()
+	ok(lib.available("toads"), "own Toads: the library looks into the zip")
+	lib._read("mario_model%0")
+	ok(lib._models.get("mario_model%0") == null or lib._models["mario_model%0"].data.source != "wiiu", "own Toads: and draws ours when it cannot read them")
+	OwnToads._zip = ""
+	ok(OwnToads.shape_file() == "" and not load("res://scripts/core/hd/wii/library.gd").new()._roots.has("toads"), "own Toads: without a zip nothing changes")
+	DirAccess.remove_absolute(here)
+	ok(OwnToads.picture_names().size() == 21, "own Toads: as many pictures as core/platform/host_toads.h has")
+	OwnToads._zip = was
+
+
 func _updater() -> void:
 	await _make(Vector2i(1280, 720))
 	var page = preload("release_page.gd").new()

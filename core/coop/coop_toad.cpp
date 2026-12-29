@@ -4,6 +4,9 @@
 // The Toad of the later games is a body of 0.6 (small: 0.693) times the size of Mario's with a head as large as before, and his bones
 // go the same way in that size. So the bones are asked for twice: once as ever, because the game looks where hands and feet are,
 // and once in his size for the picture. Nothing of the rules changes with that.
+//
+// A player can have Toads of his own (scripts/core/hd/wii/own_toads.gd): then VD_TOADS names a file with their shape and pictures, and those are
+// drawn here in place of ours. They go straight to the hardware, past the buffer in the game's memory: that has to be the same on all PCs online.
 #include "coop.h"
 #include "hw.h"
 #include "types.h"
@@ -15,6 +18,7 @@
 #include "geometry_buffer_op_write.h"
 #include "geometry_flush_and_node_opcodes.h"
 #include "linked_list_ops.h"
+#include "host_toads.h"
 
 int coop_toad_in_shell;  // slot_player.cpp: he is inside his shell, nothing of himself is seen
 
@@ -68,17 +72,93 @@ void send(const u32 *p, u32 count, bool on_bones) {
     NNS_G3dGeFlushBuffer();
     hw_paint &= ~HW_SOLID;
 }
+
+// ---------------------------------------------------------------- Toads of the player's own
+int own_outfit() { return sNow.small && sNow.outfit > 2 ? 0 : sNow.outfit; }
+const ToadShape &own_shape(const HostToads *toads, bool head) {
+    if (sNow.small) return toads->shape[head ? TOAD_SMALL_HEAD : TOAD_SMALL_BODY];
+    const int first = sNow.outfit == 3 ? TOAD_PROPELLER_BODY : sNow.outfit == 4 ? TOAD_ACORN_BODY : -1;
+    return toads->shape[first < 0 ? head ? TOAD_BIG_HEAD : TOAD_BIG_BODY : first + head];
+}
+
+// His shoulders and legs are wider apart than those of the brothers: each joint sits on the one before where his own model has it
+void own_joints(HostToads *toads, ModelRender *body) {
+    static const s8 kParent[16] = {-1, -1, 1, 2, 3, 1, 5, 6, 1, 8, 9, 10, 8, 12, 13, 8};
+    const s32 *joint = own_shape(toads, false).joint;
+    float at[16][3], axis[16][3][3];
+    for (int i = 1; i < 16; i++) {
+        MtxFx43 m;
+        for (int k = 0; k < 3; k++) toads->shift[i][k] = 0;
+        if (!body->TryGetNodeMatrix(i, &m)) return;
+        const s32 *v = (const s32 *) &m;
+        for (int r = 0; r < 3; r++)
+            for (int k = 0; k < 3; k++) axis[i][r][k] = (float) v[r * 3 + k] / 4096;
+        for (int k = 0; k < 3; k++) at[i][k] = (float) v[9 + k] / 4096;
+        const int p = kParent[i];
+        if (p < 0) continue;
+        float to[3];
+        for (int k = 0; k < 3; k++) {
+            const float was = at[i][k];
+            at[i][k] = at[p][k];
+            for (int r = 0; r < 3; r++) at[i][k] += axis[p][r][k] * (float) joint[i * 3 + r] / 4096;
+            to[k] = at[i][k] - was;
+        }
+        for (int r = 0; r < 3; r++) {
+            const float *a = axis[i][r], long2 = a[0] * a[0] + a[1] * a[1] + a[2] * a[2];
+            if (long2 > 1e-6f) toads->shift[i][r] = (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) / long2;
+        }
+    }
+}
+
+void direct(u32 command, u32 word) { hw_g3_write(0x400 + command * 4, word); }
+void own_shift(const HostToads *toads, u32 bone) {
+    for (int k = 0; k < 3; k++) direct(0x1c, (u32) (s32) (toads->shift[bone][k] * 4096));
+}
+
+void send_own(const HostToads *toads, bool head) {
+    const ToadShape &shape = own_shape(toads, head);
+    const u32 *p = shape.words, *end = p + shape.count;
+    u32 bone = ~0u;
+    NNS_G3dGeFlushBuffer();
+    hw_paint |= HW_SOLID;
+    while (p < end) {
+        const u32 slot = p[0], corners = p[1];
+        const u32 number = slot == 2 ? TOAD_EYES : (u32) (sNow.who * TOAD_OUTFITS + own_outfit()) * 2 + slot;
+        const HwPicture &t = toads->picture[number];
+        u32 wide = 0, high = 0;
+        while (8 << wide < t.w) wide++;
+        while (8 << high < t.h) high++;
+        direct(0x2a, 0x30000 | wide << 20 | high << 23);
+        direct(0x2b, HW_PICTURE + number);
+        direct(0x40, 0);
+        p += 2;
+        for (u32 i = 0; i < corners; i++, p += 4) {
+            if (!head && p[1] >> 16 != bone) {
+                direct(0x14, bone = p[1] >> 16);
+                own_shift(toads, bone);
+            }
+            direct(0x22, p[3]);
+            direct(0x21, p[2]);
+            direct(0x23, p[0]);
+            direct(0x23, p[1] & 0xffff);
+        }
+        direct(0x41, 0);
+    }
+    hw_paint &= ~HW_SOLID;
+}
 }  // namespace
 
 // The game is about to send a shape of a model, its material is set
 extern "C" int coop_toad_shape(void) {
     if (sNow.part == NOTHING) return 0;
     if (sNow.part == BODY) {
-        if (sNow.small) send(SMALL_BODY, sizeof SMALL_BODY / 4, true);
+        if (const HostToads *toads = host_toads()) send_own(toads, false);
+        else if (sNow.small) send(SMALL_BODY, sizeof SMALL_BODY / 4, true);
         else send(BIG_BODY, sizeof BIG_BODY / 4, true);
     } else if (sNow.part == HEAD) {
         scale_by(HEAD_SCALE * sNow.unscale);  // the game has set the scale of its own corners already
-        if (sNow.small) send(SMALL_HEAD, sizeof SMALL_HEAD / 4, false);
+        if (const HostToads *toads = host_toads()) send_own(toads, true);
+        else if (sNow.small) send(SMALL_HEAD, sizeof SMALL_HEAD / 4, false);
         else send(BIG_HEAD, sizeof BIG_HEAD / 4, false);
         sNow.part = HEAD_DONE;  // a head of the game has several shapes
     }
@@ -98,14 +178,15 @@ void coop_toad_draw(CharacterModel *model, Vector *scale, u32 paletteRow, BOOL h
     body->mRenderObject.mFlag |= 4;
     body->DrawWithScale(scale);
     model->RefreshNodeMatrices();
-    NNS_G3dGeFlushBuffer();
-    hw_quiet = 0;
-    body->mRenderObject.mFlag = flags;
-
     sNow.small = model->mBodyIndex;
     sNow.who = (hw_paint & 3) - 1;
     sNow.outfit = OUTFIT_USUAL;
     if (paletteRow == 1) sNow.outfit = OUTFIT_FIRE + (hw_paint >> 2 & 3);
+    if (HostToads *toads = host_toads()) own_joints(toads, body);
+    NNS_G3dGeFlushBuffer();
+    hw_quiet = 0;
+    body->mRenderObject.mFlag = flags;
+
     if (shine) {
         model->SetBodyPolygonModeTwo(body);
         model->SetPartPolygonModeTwo(part);
@@ -119,6 +200,10 @@ void coop_toad_draw(CharacterModel *model, Vector *scale, u32 paletteRow, BOOL h
 
     // The head is as large as the brothers', and hangs on its bone without the place Luigi's has in his own model
     body->TryRestoreNodeMatrix(15);
+    if (const HostToads *toads = host_toads()) {
+        NNS_G3dGeFlushBuffer();
+        own_shift(toads, 15);
+    }
     scale_by(MUL_FIXED12_ROUNDED(back, between(0x1000, kHeadMega, mega)));
     const NNSG3dResDict *nodes = part->GetNodeDict();
     const NNSG3dResDictEntryHeader *entry = PTR_AT(NNSG3dResDictEntryHeader, nodes, nodes->mOfsEntry);

@@ -1,6 +1,6 @@
 class_name MenuFigure
 extends Node3D
-## Mario, Luigi or a Toad for the menus, out of the player's Wii U files, standing as in the game: his bones take their places from the waiting
+## Mario, Luigi or a Toad for the menus, out of the player's Wii U files (a Toad also out of OwnToads), standing as in the game: his bones take their places from the waiting
 ## movement of the DS figure, exactly as LivePose does it in a level.
 ##
 ##   MenuFigure.make(who, look)      look: which Toad, see PlayerLook. null while the files are still being read, or when there is no such figure
@@ -21,11 +21,11 @@ var _neck := 0
 var _size := 1.0
 
 
-static func there() -> bool: return WiiUFiles.root() != ""
+static func there(look := 0) -> bool: return WiiUFiles.root() != "" or look > 0 and OwnToads.zip() != ""
 
 
 static func make(who: int, look := 0) -> MenuFigure:
-	if not there(): return null
+	if not there(look): return null
 	if _lib == null: _lib = Library.new()
 	var name: String = ["mario", "luigi"][who]
 	var ready_now := true

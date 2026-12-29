@@ -28,6 +28,8 @@ extern "C" int hw_paint, hw_quiet;
 extern "C" const uint32_t *hw_solid;
 int hw_paint, hw_quiet, hw_hidden;
 const uint32_t *hw_solid;
+const HwPicture *hw_pictures;
+int hw_picture_count;
 
 typedef int8_t s8;
 typedef uint8_t u8;

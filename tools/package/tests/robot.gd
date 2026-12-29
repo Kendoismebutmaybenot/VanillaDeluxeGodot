@@ -310,7 +310,7 @@ func do_update(_a := "") -> bool:
 	await tap(KEY_ENTER)
 	for i in 240:
 		if app.top() is UpdateScreen and i % 4 == 0: await shot("loads")
-		if app.top() is AskScreen:
+		if app.top() is AskScreen and not app.top() is UpdateScreen:
 			says.call("stopped: " + app.top().text)
 			return false
 		await get_tree().create_timer(0.25).timeout

@@ -393,12 +393,33 @@ void decode(Texture &t) {
 
 Buf<Texture *> g_to_decode;
 
-// A small picture in one colour, see hw_solid
+// A small picture in one colour, see hw_solid, or one of hw_pictures
 const Texture *solid_texture(u32 pal) {
-    enum { COLOURS = 128, SIZE = 8 };
-    static Texture made[COLOURS];
+    enum { COLOURS = HW_PICTURE, SIZE = 8 };
+    static Texture made[COLOURS + HW_PICTURES];
     const u32 number = pal & 0x1fff;
-    if (!hw_solid || number >= COLOURS) return nullptr;
+    if (number >= COLOURS) {
+        const int at = (int) number - COLOURS;
+        if (at >= hw_picture_count || at >= HW_PICTURES) return nullptr;
+        Texture &t = made[number];
+        if (!t.px) {
+            const HwPicture &p = hw_pictures[at];
+            t.w = p.w;
+            t.h = p.h;
+            while (1 << t.shift < t.w) t.shift++;
+            t.px = (u32 *) malloc((size_t) (t.w * t.h) * 4);
+            if (!t.px) abort();
+            for (int i = 0; i < t.w * t.h; i++) {
+                const u32 c = p.px[i];
+                t.px[i] = ((c >> 16 & 255) * 63 + 127) / 255 | ((c >> 8 & 255) * 63 + 127) / 255 << 8 | ((c & 255) * 63 + 127) / 255 << 16 | 31u << 24;
+            }
+            t.pal = pal;
+            t.made = 1;
+        }
+        t.used = g_render_no;
+        return &t;
+    }
+    if (!hw_solid) return nullptr;
     Texture &t = made[number];
     if (!t.px) {
         t.px = (u32 *) malloc(SIZE * SIZE * 4);
