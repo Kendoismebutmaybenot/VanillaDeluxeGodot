@@ -121,7 +121,10 @@ func _begin() -> void:
 	if RomCheck.remembered(): open_play.ask_again()
 	if Updater.is_fresh():               # the first start of a new version: when it stands here, the one before is not needed any more
 		toast(UiText.t("update.done") % NewVersion.here().get_slice(" ", 0), 8.0)
-	get_tree().create_timer(6.0).timeout.connect(func() -> void: Updater.tidy())
+	get_tree().create_timer(6.0).timeout.connect(func() -> void:
+		# The player can accept the prompt before this timer fires. From that
+		# moment the updater owns its work folder, including cancellation.
+		if not _update_started: Updater.tidy())
 	var asks := NewVersion.new()
 	asks.said = _new_version
 	add_child(asks)
@@ -142,6 +145,8 @@ func _new_version(v: String) -> void:
 	if view.game == null or at_title(): toast(UiText.t("new.toast") % v, 12.0)
 
 
+var _update_started := false
+
 ## A new version is out: shall the game put it in? Where it cannot, its page opens.
 func ask_update() -> void:
 	if NewVersion.found == "" or top() is AskScreen: return
@@ -150,6 +155,7 @@ func ask_update() -> void:
 		return
 	var q := AskScreen.choose(UiText.t("update.ask") % [NewVersion.found, NewVersion.here().get_slice(" ", 0), roundi(Updater.pick(NewVersion.release).size / 1000000.0)], [
 		[UiText.t("update.now"), Color8(70, 180, 40), func() -> void:
+			_update_started = true
 			end_title()
 			push(UpdateScreen.make(NewVersion.release))],
 		[UiText.t("update.what"), Color8(40, 120, 220), NewVersion.open],

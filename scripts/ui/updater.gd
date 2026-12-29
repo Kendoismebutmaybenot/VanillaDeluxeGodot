@@ -266,7 +266,7 @@ func swap() -> String:
 
 static func _move(from: String, to: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
-	for i in 50:                                  # A temporary Windows file lock can last several seconds.
+	for i in 15:                                  # a virus scanner looks into a new file for a moment
 		if not FileAccess.file_exists(to) and DirAccess.rename_absolute(from, to) == OK: return true
 		OS.delay_msec(100)
 	return false
