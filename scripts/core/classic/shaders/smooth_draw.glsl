@@ -78,13 +78,14 @@ int identify(ivec2 tile) {
 		if (distance(end.rgb,vec3(0,.094,.475)) < .025 && corner.b > .49 && corner.b > corner.r+.26) return 3;
 	}
 	if (corner.a > .01 || end.a > .01) return 0;
-	if (top.r > .64 && top.g > .39 && top.b < .15 && rim.g > .23 && rim.b < .14 &&
+	if (top.r > .64 && top.g > .39 && top.b < .49 && rim.g > .23 && rim.b < .14 &&
 		texelFetch(source,tile+ivec2(3,0),0).a < .01 && texelFetch(source,tile+ivec2(12,0),0).a < .01 &&
 		texelFetch(source,tile+ivec2(0,8),0).a < .01 && texelFetch(source,tile+ivec2(15,8),0).a < .01) {
 		for (int x = 1; x <= 6; ++x) {
 			vec4 a = texelFetch(source,tile+ivec2(x,8),0);
 			vec4 b = texelFetch(source,tile+ivec2(15-x,8),0);
-			if (a.a+b.a < .01) continue;
+			// A tilted frame has a single extra column on the lit edge.
+			if (a.a*b.a < .01) continue;
 			if (a.a*b.a > .99 && min(a.r,b.r) > .34 && max(a.b,b.b) < .26) return x-8;
 			break;
 		}
