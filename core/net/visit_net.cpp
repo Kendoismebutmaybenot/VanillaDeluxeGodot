@@ -176,6 +176,7 @@ struct Host {                                 // the host's game, written by the
     bool runs = false;                        // the game is open (visit_on)
     int seat = 0, count = 1;                  // the own places
     int starts = -1;
+    int not_here = -1;                        // visit_starts() of a place that was closed for others: its record has a hole, they come in at the next one
     std::vector<uint8_t> start;
     uint32_t start_step = 0;
     std::deque<Rec> rec;                      // of the steps from rec_first on
@@ -1241,6 +1242,7 @@ int find_seat(uint32_t used, int count, int old, bool rival) {
 }
 void host_work(int64_t now) {                 // with the lock, before the scheduler works
     const Micros us = now_us();
+    if (visit_on && visit_starts() == sHost.not_here) return;
     if (visit_starts() != sHost.starts || sHost.runs != (visit_on != 0)) take_start();
     if (!visit_on) return;
     const uint32_t due = ahead_due_step(now);
@@ -1307,7 +1309,7 @@ void host_work(int64_t now) {                 // with the lock, before the sched
     }
 }
 void host_after(int64_t now, int did) {       // with the lock, after the scheduler has worked
-    if (!visit_on) return;
+    if (!visit_on || visit_starts() == sHost.not_here) return;
     const Micros us = now_us();
     bool send = false;
     AheadStamp s;
@@ -1776,8 +1778,13 @@ int visit_net_command(const char *line) {
             sGeneration = 0, sKeepsFile = true;
             sEvents.clear();
             for (auto &n : sSeen) n.clear();
+            // Closed and opened again in the same level: the game still has its four places. Who plays at this PC is known from before, else all
+            // four would count as his and nobody could ever come in
+            const bool again = visit_on != 0;
+            const auto seat = sHost.seat, count = sHost.count;
             become_host(who, rivals != 0, partners != 0, "");
             sHost.count = coop_campaign() ? coop_players : 1;
+            if (again) sHost.seat = seat, sHost.count = count, sHost.not_here = visit_starts();
         }
         sHost.open = who, sHost.rivals = rivals != 0;
         sHost.members++;

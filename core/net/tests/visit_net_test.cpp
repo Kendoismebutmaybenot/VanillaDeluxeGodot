@@ -14,7 +14,8 @@
 //   --at PLACE WHAT      in the game and at the map, card, start, middle or goal of a level: leave, vanish or cut (for 6 seconds). Not before second 4
 //   --who HEX            the secret number of this PC: with the same one a program that starts again gets its old place back
 //   --players N          guest: so many players at this PC
-//   --pause FROM TO      host: his game stands during these seconds, while nobody visits him
+//   --pause FROM TO      host: his game stands during these seconds, while nobody visits him. Then it has to go on at once, else the result is 6
+//   --again AT           host: opens the game again then, after --close
 //   --stall AT MS        this program stands still for so long, like a busy PC. MS below 0: again and again, up to -MS
 //   --close AT           host: closes the game for others then   --remove AT      host: sends everybody home
 //   --wrong AT           guest: something in his game changes by itself: he has to notice and to catch up again
@@ -85,7 +86,7 @@ int main(int argc, char **argv) {
     const bool host = !strcmp(argv[2], "host");
     const double seconds = atof(argv[3]);
     std::string book, space = "word", code_file, at_place, at_what, who, name = host ? "Host" : "Guest", log_path, save;
-    double bad[3] = {}, begin_after = 0, stay = 1e9, vanish = 1e9, pause[2] = {1e9, 1e9}, stall[2] = {1e9, 0}, close_at = 1e9, remove_at = 1e9, wrong = 1e9;
+    double bad[3] = {}, begin_after = 0, stay = 1e9, vanish = 1e9, pause[2] = {1e9, 1e9}, stall[2] = {1e9, 0}, close_at = 1e9, remove_at = 1e9, wrong = 1e9, again_at = 1e9;
     bool rival = false, rivals = false, mash = false, partners = false;
     double cut[2] = {1e9, 0};
     int players = 1;
@@ -117,6 +118,7 @@ int main(int argc, char **argv) {
         else if (a == "--pause") pause[0] = atof(next()), pause[1] = atof(next());
         else if (a == "--stall") stall[0] = atof(next()), stall[1] = atof(next());
         else if (a == "--close") close_at = atof(next());
+        else if (a == "--again") again_at = atof(next());
         else if (a == "--remove") remove_at = atof(next());
         else if (a == "--wrong") wrong = atof(next());
         else return printf("unknown option %s\n", a.c_str()), 2;
@@ -208,6 +210,7 @@ int main(int argc, char **argv) {
         }
         if (s > vanish) { say("vanishes"); if (log) fclose(log); fflush(nullptr); TerminateProcess(GetCurrentProcess(), 0); }
         if (s > close_at && !closed) closed = true, say("closes the game"), net_command("visit open 0 0");
+        if (s > again_at) again_at = 1e9, say("opens it again"), net_command(code_file.empty() ? "visit open 2 0 0" : "visit open 1 0 0");
         if (s > remove_at && !removed) removed = true, say("sends them home"), net_command("visit remove 1"), net_command("visit remove 2"), net_command("visit remove 3");
         if (s > stall[0] && !stalled) {
             if (stall[1] < 0) stall[0] = s + 1 + rnd(3000) / 1000.0, Sleep((DWORD) (rnd((uint32_t) -stall[1])));      // again and again, up to so long
@@ -217,7 +220,9 @@ int main(int argc, char **argv) {
         if (s > cut[0] && !cutting) cutting = 1, say("the cable is out"), net_command("visit cut 1");
         if (s > cut[0] + cut[1] && cutting == 1) cutting = 2, say("the cable is in"), net_command("visit cut 0");
         const bool stop = host && s > pause[0] && s < pause[1] && !visit_net_remote();
-        if (stop != paused) paused = stop, say(stop ? "pauses" : "goes on"), ahead_pause(stop, now()), visit_net_stands(stop);
+        static double goes_on = -1;
+        if (stop != paused) paused = stop, goes_on = stop ? -1 : s, say(stop ? "pauses" : "goes on"), ahead_pause(stop, now()), visit_net_stands(stop);
+        if (goes_on >= 0 && s - goes_on > 1) goes_on = -1, result = 6, say("STANDS STILL after the pause");
         // The buttons of a player, about every 60 ms something new
         if (s > next_press) {
             next_press = s + 0.03 + rnd(60) / 1000.0;
@@ -239,6 +244,7 @@ int main(int argc, char **argv) {
             const uint32_t final = ahead_final_step();
             if (told && s - last_step_at > worst_gap && !paused) worst_gap = s - last_step_at;
             last_step_at = s;
+            goes_on = -1;
             if (!told || final - told > 200) told = final - 1;
             for (; told != final; told++) if (log && sStep[(told + 1) % 256] == told + 1) fprintf(log, "%u %d %08x\n", told + 1, sSceneOf[(told + 1) % 256], sSum[(told + 1) % 256]);
         }
