@@ -86,6 +86,9 @@ struct Local {
 
 int64_t due_time(uint32_t step) { return sStart + (int64_t) llround((double) (int32_t) (step - sStartStep) * sPerStep); }
 
+// While the game is held its time stands still, for everybody who asks. ahead_pause() makes up for the pause at its end. An open game that
+// saw itself further and further behind in the pause moved its clock as well: afterwards it stood still for as long again (4 reports of 28 Dec)
+int64_t held_time(int64_t now) { return sPaused && now > sPausedAt ? sPausedAt : now; }
 uint32_t due_at(int64_t now) {
     if (now < sStart) return sStartStep - 1;
     uint32_t n = sStartStep + (uint32_t) ((double) (now - sStart) / sPerStep);
@@ -315,12 +318,12 @@ void ahead_restart(int64_t now) {
 
 void ahead_pause(int on, int64_t now) {
     if (!sRunning || (on != 0) == sPaused) return;
+    Locked lock;
     sPaused = on != 0;
     if (sPaused) {
         sPausedAt = now;
         return;
     }
-    Locked lock;
     sStart += now - sPausedAt;
 }
 
@@ -374,8 +377,9 @@ uint32_t ahead_stamp(uint32_t player, uint32_t held, int touch_x, int touch_y, i
     Local &l = sLocal[player];
     if (l.held == held && l.touch_x == touch_x && l.touch_y == touch_y) return 0;
     // The first step that is not due at `time`, and that the game has not closed.
-    uint32_t step = due_at(time) + 1;
-    if (due_time(step - 1) == time) step--;  // read exactly when it is due: still in time
+    const int64_t read = held_time(time);
+    uint32_t step = due_at(read) + 1;
+    if (due_time(step - 1) == read) step--;  // read exactly when it is due: still in time
     if ((int32_t) (step - sClosed) <= 0) step = sClosed + 1;
     step += (uint32_t) sConfig.delay;
     // The first change of a button after a step decides what it is in the next step. A second one within the same step
@@ -569,7 +573,7 @@ int64_t ahead_next_time(void) {
 
 uint32_t ahead_due_step(int64_t now) {
     Locked lock;
-    return due_at(now);
+    return due_at(held_time(now));
 }
 uint32_t ahead_final_step(void) { return sFinal; }
 uint32_t ahead_live_step(void) { return sLive; }
